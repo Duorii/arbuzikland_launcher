@@ -1,0 +1,104 @@
+# Сборка Windows-установщика лаунчера Arbuzik Land Client на серверах GitHub.
+#
+# Как запустить вручную:
+#   GitHub → вкладка Actions → «Сборка лаунчера (Windows)» → Run workflow
+#   → выбрать demo или full → готовый exe будет внизу страницы запуска в блоке Artifacts.
+#
+# Как выпустить релиз:
+#   поднимите "version" в launcher/package.json, затем создайте и отправьте тег:
+#     git tag v1.0.1 && git push origin v1.0.1
+#   → exe, latest.yml и .blockmap появятся во вкладке Releases.
+#
+# Подпись кода (по желанию): добавьте секреты репозитория
+#   CSC_LINK          — сертификат .pfx в base64
+#   CSC_KEY_PASSWORD  — пароль от него
+# Без них exe соберётся неподписанным (Windows SmartScreen предупредит игрока,
+# а автообновление полной сборки не примет неподписанный установщик).
+
+name: Сборка лаунчера (Windows)
+
+on:
+  workflow_dispatch:
+    inputs:
+      variant:
+        description: "Какую сборку сделать"
+        type: choice
+        options:
+          - demo
+          - full
+        default: demo
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: launcher
+    env:
+      # Тег всегда собирает полную версию, ручной запуск — выбранную.
+      VARIANT: ${{ github.event_name == 'push' && 'full' || inputs.variant }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Получить код
+        uses: actions/checkout@v4
+
+      - name: Установить Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: launcher/package-lock.json
+
+      - name: Установить зависимости
+        run: npm ci --no-audit --no-fund
+
+      - name: Собрать демо-версию
+        if: env.VARIANT == 'demo'
+        run: npm run dist:win:demo
+
+      - name: Собрать полную версию
+        if: env.VARIANT == 'full'
+        shell: pwsh
+        env:
+          CSC_LINK: ${{ secrets.CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+        run: |
+          if (-not $env:CSC_LINK) {
+            Remove-Item Env:CSC_LINK -ErrorAction SilentlyContinue
+            Remove-Item Env:CSC_KEY_PASSWORD -ErrorAction SilentlyContinue
+            $env:CSC_IDENTITY_AUTO_DISCOVERY = "false"
+            Write-Host "::warning::Секрет CSC_LINK не задан — exe будет без подписи кода."
+          }
+          npm run dist:win
+
+      - name: Выложить exe как артефакт запуска
+        uses: actions/upload-artifact@v4
+        with:
+          name: ArbuzikLandClient-${{ env.VARIANT }}-windows
+          path: |
+            launcher/release/*.exe
+            launcher/release/*.blockmap
+            launcher/release/latest.yml
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Создать релиз (только для тегов v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Arbuzik Land Client ${{ github.ref_name }}
+          files: |
+            launcher/release/*.exe
+            launcher/release/*.blockmap
+            launcher/release/latest.yml
