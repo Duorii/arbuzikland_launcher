@@ -1,0 +1,29 @@
+{
+  "name": "arbuzik-land-backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Пример бэкенда Arbuzik Land: аккаунты, Yggdrasil (authlib-injector), API лаунчера, подпись manifest.json",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "dev": "tsx watch --env-file=.env src/server.ts",
+    "start": "node --env-file=.env dist/src/server.js",
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "keygen": "tsx scripts/keygen.ts",
+    "seed": "tsx --env-file=.env scripts/seed.ts",
+    "client:prepare": "tsx --env-file=.env scripts/prepare-client.ts",
+    "client:sign": "tsx --env-file=.env scripts/sign-manifest.ts",
+    "test": "tsx --test test/*.test.ts"
+  },
+  "dependencies": {
+    "@fastify/rate-limit": "^11.3.0",
+    "fastify": "^5.12.8",
+    "jose": "^6.3.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.0"
+  }
+}

@@ -1,0 +1,59 @@
+# Демо-сборка для показа интерфейса: ARBUZIK_DEMO_BUILD=1 — см. package.json → dist:win:demo
+appId: fun.arbuzikland.client
+productName: Arbuzik Land Client
+copyright: © 2023–2026 Arbuzik Land · _ontopia_
+directories:
+  output: release
+  buildResources: build
+files:
+  - dist/**/*
+  - package.json
+  - "!**/*.map"
+asar: true
+electronFuses:
+  runAsNode: false
+  enableCookieEncryption: true
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
+
+# Автообновление: electron-builder кладёт latest.yml + установщик в release/,
+# их нужно загрузить в https://arbuzikland.fun/launcher/
+publish:
+  provider: generic
+  url: https://arbuzikland.fun/launcher/
+  channel: latest
+
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+  icon: build/icon.png
+  artifactName: ArbuzikLandClient-Demo-Setup-${version}.${ext}
+  # Демо-сборка: без подписи кода и без автообновления.
+
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: always
+  createStartMenuShortcut: true
+  shortcutName: Arbuzik Land
+  deleteAppDataOnUninstall: false
+  license: build/license_ru.txt
+
+linux:
+  target: [AppImage]
+  category: Game
+  icon: build/icon.png
+  artifactName: ArbuzikLandClient-${version}.${ext}
+
+mac:
+  target:
+    - target: dmg
+      arch: [arm64, x64]
+  category: public.app-category.games
+  icon: build/icon.png
+  hardenedRuntime: true
+  notarize: true

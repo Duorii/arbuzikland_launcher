@@ -1,0 +1,96 @@
+import type { ArbuzikApi, NewsItem, PlayState, Settings, WipeInfo } from '../../shared/ipc';
+
+/** Мок моста для разработки интерфейса в браузере (без Electron). В прод-сборку не попадает. */
+export function createDevBridge(): ArbuzikApi {
+  const wait = (ms = 250) => new Promise((r) => setTimeout(r, ms));
+  const days = (n: number) => new Date(Date.now() + n * 86400000).toISOString();
+  let logged = new URLSearchParams(location.search).get('auth') !== '0';
+  let settings: Settings = { memoryMb: 4096, width: 1280, height: 720, fullscreen: false, animatedBackground: true, lang: 'ru', closeOnLaunch: false };
+  let play: PlayState = { phase: 'idle' };
+  const listeners = new Set<(s: PlayState) => void>();
+  const setPlay = (s: PlayState) => {
+    play = s;
+    listeners.forEach((l) => l(s));
+    return s;
+  };
+  let wipe: WipeInfo = { nextWipeAt: days(17.4), votes: { plan: 41, w1: 23, w2: 12, w3: 7 }, myVote: null, votingOpen: true };
+  const news: NewsItem[] = [
+    { id: 'n1', kind: 'event', title: 'Зимний ивент: снежные бои и подарки под ёлкой', date: days(-1), body: '**Зимний ивент стартовал!** На спавне выросла ёлка, а под ней — подарки за ежедневные задания.\n\n- снежные бои на арене каждый вечер в 20:00\n- новый квест «Морозный арбуз»\n- шапки и шарфы в магазине за арбузики' },
+    { id: 'n2', kind: 'update', title: 'Обновление 1.21.11 и новые арбузные грядки', date: days(-4), body: 'Сервер переехал на **Minecraft 1.21.11**. Грядки теперь растут быстрее рядом с фонарями.\n\n> Лаунчер обновит клиент сам — ничего делать не нужно.' },
+    { id: 'n3', kind: 'news', title: 'Голосование за дату вайпа открыто', date: days(-7), body: 'Выберите в профиле: вайп по плану или перенос на 1–3 недели.' },
+    { id: 'n4', kind: 'news', title: 'Кастомная рыбалка: 40 новых рыб', date: days(-12), body: 'Ловите редкую **ледяную форель** в замёрзших озёрах.' },
+  ];
+  const ok = <T,>(data: T) => ({ ok: true, data });
+  const account = { name: 'Arbuzik', uuid: '0f5e2b6c7d8e4f00a1b2c3d4e5f60718', rank: 'Арбузный лорд', rankColor: '#ff5a6e' };
+
+  return {
+    app: {
+      info: async () => ({ version: '1.0.0', platform: 'win32', arch: 'x64', demoMode: true, totalMemoryMb: 16384, gameDir: 'C:\\Users\\player\\AppData\\Roaming\\.arbuzikland' }),
+      minimize: () => undefined,
+      toggleMaximize: () => undefined,
+      close: () => undefined,
+      openExternal: async (u) => (console.info('open', u), true),
+      copyText: async (t) => console.info('copy', t),
+    },
+    auth: {
+      current: async () => (logged ? account : null),
+      login: async (n) => (await wait(400), (logged = true), { ok: true, account: { ...account, name: n } }),
+      register: async (n) => (await wait(400), (logged = true), { ok: true, account: { ...account, name: n } }),
+      logout: async () => {
+        logged = false;
+      },
+      logoutAll: async () => ((logged = false), ok(null)),
+      sessions: async () => ok([
+        { id: 's1', device: 'Windows 11 · Arbuzik Land Client', ip: '91.***.***.12', lastSeen: days(0), current: true },
+        { id: 's2', device: 'Сайт · Chrome', ip: '91.***.***.12', lastSeen: days(-1), current: false },
+      ]),
+      revokeSession: async () => ok(null),
+      changePassword: async () => (await wait(300), ok(null)),
+    },
+    data: {
+      status: async () => (await wait(), ok({ online: true, players: 42, max: 150, version: '1.21.11' })),
+      news: async () => (await wait(), ok(news)),
+      wipe: async () => ok(wipe),
+      voteWipe: async (o) => {
+        const v = { ...wipe.votes };
+        if (wipe.myVote) v[wipe.myVote]--;
+        v[o]++;
+        wipe = { ...wipe, votes: v, myVote: o };
+        return ok(wipe);
+      },
+      profile: async () => (await wait(300), ok({
+        ...account, balance: 1280, createdAt: '2023-06-14T12:00:00Z',
+        stats: [{ label: 'Наиграно', value: '312 ч' }, { label: 'Арбузов собрано', value: '18 450' }, { label: 'Рыб поймано', value: '1 204' }, { label: 'Квестов', value: '64' }, { label: 'Место в топе', value: '#7' }, { label: 'Приватов', value: '3' }],
+        links: [{ id: 'telegram', title: 'Telegram', linked: true, handle: '@arbuzik' }, { id: 'discord', title: 'Discord', linked: false }, { id: 'email', title: 'E-mail', linked: true, handle: 'a***@mail.ru' }],
+      })),
+      redeemPromo: async (c) => (c.toUpperCase() === 'WINTER2026' ? ok({ message: 'Промокод активирован: +150 арбузиков!' }) : { ok: false, error: 'Промокод не найден или уже использован' }),
+      changelog: async () => ok([{ version: '1.0.0', date: '2026-12-01', changes: ['Первый релиз Arbuzik Land Client', 'Проверка файлов по подписанному манифесту', 'Вход через аккаунт сайта'] }]),
+    },
+    game: {
+      state: async () => play,
+      check: async () => {
+        for (let i = 0; i <= 10; i++) (setPlay({ phase: 'checking', progress: i / 10 }), await wait(60));
+        return setPlay({ phase: 'ready' });
+      },
+      play: async () => {
+        for (let i = 0; i <= 40; i++) (setPlay({ phase: 'downloading', progress: i / 40, bytesDone: i * 1e7, bytesTotal: 4e8, speedBps: 1.8e7 }), await wait(60));
+        setPlay({ phase: 'running' });
+        setTimeout(() => setPlay({ phase: 'ready' }), 6000);
+        return play;
+      },
+      repair: async () => setPlay({ phase: 'ready' }),
+      openFolder: async () => undefined,
+      readLog: async () => '[INFO] demo log',
+      onState: (cb) => (listeners.add(cb), () => listeners.delete(cb)),
+    },
+    settings: {
+      get: async () => settings,
+      set: async (p) => (settings = { ...settings, ...p }),
+    },
+    updater: {
+      state: async () => ({ status: 'idle' }),
+      install: () => undefined,
+      onState: () => () => undefined,
+    },
+  };
+}

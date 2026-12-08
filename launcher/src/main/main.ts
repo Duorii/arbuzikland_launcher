@@ -1,0 +1,59 @@
+import { app, BrowserWindow, Menu } from 'electron';
+import { createWindow, hardenSession } from './window';
+import { registerIpc } from './ipc';
+import { initUpdater } from './updater';
+import { gameService } from './game/service';
+import { getSettings } from './settings';
+import { log } from './log';
+
+app.setAppUserModelId('fun.arbuzikland.client');
+// Глобальные запреты до создания окон.
+app.enableSandbox();
+Menu.setApplicationMenu(null);
+
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  let win: BrowserWindow | null = null;
+
+  app.on('second-instance', () => {
+    if (!win) return;
+    if (win.isMinimized()) win.restore();
+    win.show();
+    win.focus();
+  });
+
+  app.on('web-contents-created', (_e, contents) => {
+    contents.on('will-attach-webview', (ev) => ev.preventDefault());
+    contents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  });
+
+  void app.whenReady().then(() => {
+    log.info(`Arbuzik Land Client ${app.getVersion()} (${process.platform}-${process.arch}) старт`);
+    hardenSession();
+    win = createWindow();
+    registerIpc(win);
+    initUpdater(win);
+
+    gameService.onLaunched = () => {
+      if (getSettings().closeOnLaunch) win?.hide();
+      else win?.minimize();
+    };
+    gameService.onExited = () => {
+      win?.show();
+      win?.focus();
+    };
+  });
+
+  app.on('window-all-closed', () => {
+    // Если игра запущена — лаунчер остаётся в фоне до её закрытия, затем выходит.
+    if (gameService.isRunning()) {
+      gameService.onExited = () => app.quit();
+      return;
+    }
+    app.quit();
+  });
+
+  process.on('uncaughtException', (e) => log.error('uncaughtException', e));
+  process.on('unhandledRejection', (e) => log.error('unhandledRejection', e));
+}

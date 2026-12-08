@@ -1,0 +1,24 @@
+{
+  "$comment": "Состав клиента. Версии модов берутся из Modrinth автоматически (последний релиз под minecraft+fabric). Чтобы зафиксировать версию — укажите \"version\": \"<id версии на Modrinth>\".",
+  "minecraft": "1.21.11",
+  "fabricLoader": "latest",
+  "mods": [
+    { "slug": "fabric-api" },
+    { "slug": "sodium" },
+    { "slug": "lithium" },
+    { "slug": "ferrite-core" },
+    { "slug": "immediatelyfast" },
+    { "slug": "entityculling" },
+    { "slug": "iris" },
+    { "slug": "modmenu" }
+  ],
+  "authlibInjector": {
+    "$comment": "Последняя версия: https://authlib-injector.yushi.moe/artifact/latest.json",
+    "latestJson": "https://authlib-injector.yushi.moe/artifact/latest.json"
+  },
+  "java": {
+    "featureVersion": 21,
+    "platforms": ["win-x64", "linux-x64", "mac-x64", "mac-arm64"]
+  },
+  "overridesDir": "client-overrides"
+}

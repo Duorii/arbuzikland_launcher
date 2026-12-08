@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "arbuzik-guard",
+  "version": "${version}",
+  "name": "Arbuzik Guard",
+  "description": "Клиентская часть защиты сервера Arbuzik Land: подписанный отчёт о модах, закреплённый адрес сервера.",
+  "authors": ["_ontopia_"],
+  "contact": { "homepage": "https://arbuzikland.fun" },
+  "license": "All-Rights-Reserved",
+  "icon": "assets/arbuzik-guard/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["fun.arbuzikland.guard.ArbuzikGuard"]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "fabric-api": "*",
+    "minecraft": "~1.21.11",
+    "java": ">=21"
+  }
+}

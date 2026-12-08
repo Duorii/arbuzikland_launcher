@@ -1,0 +1,127 @@
+/**
+ * Сквозной тест бэкенда: регистрация → refresh с ротацией → игровая сессия → Yggdrasil join/hasJoined
+ * → проверка отчёта arbuzik-guard по подписанному манифесту → выход со всех устройств.
+ * Запуск: npm test (поднимает приложение в памяти, сеть не нужна).
+ */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'arbuzik-test-'));
+const ed = crypto.generateKeyPairSync('ed25519');
+const rsa = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
+Object.assign(process.env, {
+  DB_FILE: path.join(tmp, 'test.db'),
+  CLIENT_DIR: tmp,
+  JWT_SECRET: crypto.randomBytes(48).toString('base64url'),
+  YGG_PRIVATE_KEY: rsa.privateKey.export({ type: 'pkcs8', format: 'pem' }).toString(),
+  MANIFEST_PUBLIC_KEY: ed.publicKey.export({ type: 'spki', format: 'der' }).toString('base64'),
+  SERVER_API_SECRET: 'test-server-secret-0123456789',
+  LOG_LEVEL: 'silent',
+});
+
+const modA = crypto.randomBytes(64);
+const modB = crypto.randomBytes(64);
+const h = (b: Buffer) => crypto.createHash('sha256').update(b).digest('hex');
+const { signManifest } = await import('../scripts/sign-manifest.js');
+fs.writeFileSync(
+  path.join(tmp, 'manifest.json'),
+  JSON.stringify(
+    signManifest(
+      {
+        format: 1,
+        version: 7,
+        files: [
+          { path: 'mods/sodium.jar', size: 64, sha256: h(modA) },
+          { path: 'mods/arbuzik-guard.jar', size: 64, sha256: h(modB) },
+          { path: 'config/x.json', size: 1, sha256: '0'.repeat(64) },
+        ],
+        guard: { modIds: ['sodium', 'arbuzik-guard', 'fabric-api'] },
+      },
+      ed.privateKey,
+    ),
+  ),
+);
+
+const { buildApp } = await import('../src/server.js');
+const app = await buildApp();
+
+const json = async (method: string, url: string, body?: unknown, headers: Record<string, string> = {}) => {
+  const r = await app.inject({ method: method as any, url, payload: body as any, headers });
+  return { status: r.statusCode, body: r.body ? JSON.parse(r.body) : null };
+};
+
+test('полный сценарий входа и защиты', async () => {
+  const reg = await json('POST', '/api/auth/register', { name: 'Arbuzik_1', password: 'correct-horse', device: 'test', client: 'launcher' });
+  assert.equal(reg.status, 200, JSON.stringify(reg.body));
+  assert.ok(reg.body.accessToken && reg.body.refreshToken);
+
+  assert.equal((await json('POST', '/api/auth/register', { name: 'arbuzik_1', password: 'correct-horse' })).status, 409, 'ник регистронезависим');
+  assert.equal((await json('POST', '/api/auth/register', { name: 'ab', password: 'correct-horse' })).status, 400);
+  assert.equal((await json('POST', '/api/auth/register', { name: 'Valid_Name', password: 'short' })).status, 400);
+  assert.equal((await json('POST', '/api/auth/login', { name: 'Arbuzik_1', password: 'wrong-pass' })).status, 401);
+
+  // ротация refresh: старый токен после использования недействителен, повторное использование отзывает сессию
+  const r1 = await json('POST', '/api/auth/refresh', { refreshToken: reg.body.refreshToken });
+  assert.equal(r1.status, 200);
+  const reuse = await json('POST', '/api/auth/refresh', { refreshToken: reg.body.refreshToken });
+  assert.equal(reuse.status, 401);
+  assert.equal((await json('POST', '/api/auth/refresh', { refreshToken: r1.body.refreshToken })).status, 401, 'сессия отозвана после повторного использования');
+
+  const login = await json('POST', '/api/auth/login', { name: 'arbuzik_1', password: 'correct-horse', device: 'pc', client: 'launcher' });
+  assert.equal(login.status, 200);
+  const auth = { authorization: `Bearer ${login.body.accessToken}` };
+
+  const prof = await json('GET', '/api/profile/me', undefined, auth);
+  assert.equal(prof.body.profile.name, 'Arbuzik_1');
+
+  // authserver/authenticate закрыт
+  assert.equal((await json('POST', '/api/yggdrasil/authserver/authenticate', { username: 'Arbuzik_1', password: 'correct-horse' })).status, 403);
+
+  const gs = await json('POST', '/api/launcher/game-session', {}, auth);
+  assert.equal(gs.status, 200);
+  const { accessToken, uuid, guardKey } = gs.body;
+
+  const meta = await json('GET', '/api/yggdrasil/');
+  assert.match(meta.body.signaturePublickey, /BEGIN PUBLIC KEY/);
+
+  assert.equal((await json('POST', '/api/yggdrasil/sessionserver/session/minecraft/join', { accessToken: 'nope', selectedProfile: uuid, serverId: 'abc' })).status, 403);
+  assert.equal((await json('POST', '/api/yggdrasil/sessionserver/session/minecraft/join', { accessToken, selectedProfile: uuid, serverId: 'srv123' })).status, 204);
+  const hj = await json('GET', '/api/yggdrasil/sessionserver/session/minecraft/hasJoined?username=Arbuzik_1&serverId=srv123');
+  assert.equal(hj.status, 200);
+  assert.equal(hj.body.id, uuid);
+  const prop = hj.body.properties[0];
+  const pub = crypto.createPublicKey(meta.body.signaturePublickey);
+  assert.ok(crypto.verify('sha1', Buffer.from(prop.value), pub, Buffer.from(prop.signature, 'base64')), 'подпись текстур валидна');
+  assert.equal((await json('GET', '/api/yggdrasil/sessionserver/session/minecraft/hasJoined?username=Arbuzik_1&serverId=srv123')).status, 204, 'serverId одноразовый');
+
+  // отчёт arbuzik-guard
+  const sec = { 'x-server-secret': 'test-server-secret-0123456789' };
+  const report = (jars: Buffer[], modIds: string[], nonce = 'n-1') =>
+    JSON.stringify({ v: 1, nonce, uuid, name: 'Arbuzik_1', ts: Date.now(), launcher: '1.0.0', manifest: 7, jars: jars.map((b, i) => ({ file: `m${i}.jar`, sha256: h(b) })), modIds });
+  const mac = (p: string, key = guardKey) => crypto.createHmac('sha256', Buffer.from(key, 'hex')).update(p).digest('hex');
+  const verify = (payload: string, m = mac(payload), nonce = 'n-1') => json('POST', '/api/internal/guard/verify', { uuid, nonce, payload, mac: m }, sec);
+
+  const good = report([modA, modB], ['minecraft', 'fabricloader', 'java', 'sodium', 'arbuzik-guard', 'fabric-api']);
+  assert.equal((await verify(good)).body.valid, true);
+  assert.equal((await verify(good, mac(good, '00'.repeat(32)))).body.reason, 'bad_signature');
+  assert.equal((await verify(good, undefined, 'other')).body.reason, 'bad_nonce');
+  const extraJar = report([modA, modB, crypto.randomBytes(8)], ['sodium']);
+  assert.equal((await verify(extraJar)).body.reason, 'unknown_mod_jar');
+  const missing = report([modA], ['sodium']);
+  assert.equal((await verify(missing)).body.reason, 'missing_mod_jar');
+  const cheat = report([modA, modB], ['sodium', 'arbuzik-guard', 'meteor-client']);
+  assert.match((await verify(cheat)).body.reason, /unknown_mod_id:meteor-client/);
+  assert.equal((await json('POST', '/api/internal/guard/verify', {}, { 'x-server-secret': 'wrong' })).status, 403);
+
+  // выход со всех устройств убивает и access-, и игровые токены
+  assert.equal((await json('POST', '/api/auth/logout-all', {}, auth)).status, 200);
+  assert.equal((await json('GET', '/api/profile/me', undefined, auth)).status, 401);
+  assert.equal((await json('POST', '/api/yggdrasil/authserver/validate', { accessToken })).status, 403);
+  assert.equal((await verify(good)).body.reason, 'no_game_session');
+
+  await app.close();
+});

@@ -1,0 +1,15 @@
+node_modules/
+dist/
+release/
+.env
+*.log
+backend/data/
+backend/client-dist/
+backend/client-work/
+guard-mod/build/
+guard-mod/.gradle/
+guard-mod/run/
+server-plugin/build/
+server-plugin/.gradle/
+.idea/
+.vscode/

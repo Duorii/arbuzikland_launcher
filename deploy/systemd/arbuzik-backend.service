@@ -1,0 +1,18 @@
+[Unit]
+Description=Arbuzik Land backend (API, Yggdrasil)
+After=network.target
+
+[Service]
+Type=simple
+User=arbuzik
+WorkingDirectory=/srv/arbuzik/backend
+ExecStart=/usr/bin/node --env-file=.env dist/src/server.js
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/srv/arbuzik/backend/data
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

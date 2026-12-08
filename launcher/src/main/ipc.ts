@@ -1,0 +1,144 @@
+import { BrowserWindow, app, clipboard, ipcMain, net, shell, type IpcMainInvokeEvent } from 'electron';
+import fs from 'node:fs';
+import path from 'node:path';
+import { CONFIG } from '../shared/config';
+import type { AppInfo, InvokeChannel, WipeVote } from '../shared/ipc';
+import { INVOKE_CHANNELS } from '../shared/ipc';
+import * as account from './auth/account';
+import { backend } from './auth/account';
+import { gameService } from './game/service';
+import { gameDir, gameLogFile, launcherLogFile } from './paths';
+import { getSettings, setSettings, totalMemoryMb } from './settings';
+import { getUpdateState, installUpdate } from './updater';
+import { openExternalSafe } from './window';
+import { log } from './log';
+
+const str = (v: unknown, max = 256): string => (typeof v === 'string' ? v.slice(0, max) : '');
+
+/** Регистрирует обработчик, проверяя, что запрос пришёл из нашего главного окна и нашей страницы. */
+function handle(channel: InvokeChannel, fn: (...args: any[]) => unknown): void {
+  if (!INVOKE_CHANNELS.includes(channel)) throw new Error(`channel not whitelisted: ${channel}`);
+  ipcMain.handle(channel, (e: IpcMainInvokeEvent, ...args: unknown[]) => {
+    const url = e.senderFrame?.url ?? '';
+    const trusted = url.startsWith('file://') || (!app.isPackaged && !!process.env.VITE_DEV_SERVER_URL && url.startsWith(process.env.VITE_DEV_SERVER_URL));
+    if (!trusted) {
+      log.warn(`IPC ${channel} от недоверенного источника ${url}`);
+      throw new Error('forbidden');
+    }
+    return fn(...args);
+  });
+}
+
+async function skinDataUrl(url?: string): Promise<string | undefined> {
+  if (!url) return undefined;
+  try {
+    const u = new URL(url);
+    if (u.protocol !== 'https:' || !(u.hostname === 'arbuzikland.fun' || u.hostname.endsWith('.arbuzikland.fun'))) return undefined;
+    const res = await net.fetch(u.toString(), { redirect: 'error' });
+    if (!res.ok) return undefined;
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (buf.length > 512 * 1024 || buf.subarray(1, 4).toString() !== 'PNG') return undefined;
+    return `data:image/png;base64,${buf.toString('base64')}`;
+  } catch {
+    return undefined;
+  }
+}
+
+function tail(file: string, maxBytes = 200_000): string {
+  try {
+    const st = fs.statSync(file);
+    const fd = fs.openSync(file, 'r');
+    const len = Math.min(st.size, maxBytes);
+    const buf = Buffer.alloc(len);
+    fs.readSync(fd, buf, 0, len, st.size - len);
+    fs.closeSync(fd);
+    return buf.toString('utf8');
+  } catch {
+    return '';
+  }
+}
+
+export function registerIpc(win: BrowserWindow): void {
+  // ---- окно (send, без ответа) ----
+  ipcMain.on('win:minimize', (e) => BrowserWindow.fromWebContents(e.sender)?.minimize());
+  ipcMain.on('win:toggleMaximize', (e) => {
+    const w = BrowserWindow.fromWebContents(e.sender);
+    if (w) (w.isMaximized() ? w.unmaximize() : w.maximize());
+  });
+  ipcMain.on('win:close', (e) => BrowserWindow.fromWebContents(e.sender)?.close());
+  ipcMain.on('updater:install', () => installUpdate(gameService.isRunning()));
+
+  // ---- приложение ----
+  handle('app:info', (): AppInfo => ({
+    version: app.getVersion(),
+    platform: process.platform,
+    arch: process.arch,
+    demoMode: CONFIG.demoMode,
+    totalMemoryMb: totalMemoryMb(),
+    gameDir: gameDir(),
+  }));
+  handle('app:openExternal', (url) => openExternalSafe(url));
+  handle('app:copyText', (text) => clipboard.writeText(str(text, 200)));
+
+  // ---- аккаунт ----
+  handle('auth:current', () => account.currentAccount());
+  handle('auth:login', (name, password) => account.login(name, password));
+  handle('auth:register', (name, password, email) => account.register(name, password, email));
+  handle('auth:logout', () => account.logout());
+  handle('auth:logoutAll', () => account.logoutAll());
+  handle('auth:sessions', () => account.authed((t) => backend.sessions(t)));
+  handle('auth:revokeSession', (id) => account.authed(async (t) => (await backend.revokeSession(t, str(id, 64)), null)));
+  handle('auth:changePassword', (oldP, newP) => {
+    const o = str(oldP, 128);
+    const n = str(newP, 128);
+    if (n.length < 8) return { ok: false, error: 'Новый пароль — от 8 символов' };
+    return account.authed(async (t) => (await backend.changePassword(t, o, n), null));
+  });
+
+  // ---- данные ----
+  handle('data:status', () => account.open(() => backend.status()));
+  handle('data:news', () => account.open(() => backend.news()));
+  handle('data:wipe', async () => account.open(async () => backend.wipe(await account.accessToken())));
+  handle('data:voteWipe', (opt) => {
+    const valid: WipeVote[] = ['plan', 'w1', 'w2', 'w3'];
+    if (!valid.includes(opt)) return { ok: false, error: 'Некорректный вариант' };
+    return account.authed((t) => backend.voteWipe(t, opt));
+  });
+  handle('data:profile', () =>
+    account.authed(async (t) => {
+      const p = await backend.profile(t);
+      return { ...p, skinDataUrl: await skinDataUrl(p.skinUrl) };
+    }),
+  );
+  handle('data:redeemPromo', (code) => {
+    const c = str(code, 64).trim();
+    if (!/^[A-Za-z0-9_-]{3,64}$/.test(c)) return { ok: false, error: 'Некорректный промокод' };
+    return account.authed(async (t) => ({ message: await backend.redeemPromo(t, c) }));
+  });
+  handle('data:changelog', () => account.open(() => backend.changelog()));
+
+  // ---- игра ----
+  handle('game:state', () => gameService.getState());
+  handle('game:check', () => gameService.check());
+  handle('game:play', () => gameService.play());
+  handle('game:repair', () => gameService.repair());
+  handle('game:openFolder', async (which) => {
+    const allowed = ['resourcepacks', 'shaderpacks', 'logs', 'screenshots', 'root'];
+    if (!allowed.includes(which)) return;
+    const dir = which === 'root' ? gameDir() : path.join(gameDir(), which);
+    fs.mkdirSync(dir, { recursive: true });
+    await shell.openPath(dir);
+  });
+  handle('game:readLog', () => {
+    const game = tail(gameLogFile(), 120_000);
+    const launcher = tail(launcherLogFile(), 60_000);
+    return `===== launcher.log =====\n${launcher}\n\n===== игра =====\n${game || '(игра ещё не запускалась)'}`;
+  });
+
+  // ---- настройки ----
+  handle('settings:get', () => getSettings());
+  handle('settings:set', (patch) => setSettings(patch));
+  handle('updater:state', () => getUpdateState());
+
+  gameService.subscribe((s) => win.webContents.send('game:state', s));
+}

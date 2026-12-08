@@ -1,0 +1,18 @@
+name: ArbuzikGuard
+version: ${version}
+main: fun.arbuzikland.guard.ArbuzikGuardPlugin
+api-version: '1.21'
+description: Проверка клиента Arbuzik Land (arbuzik-guard) при входе на сервер
+author: _ontopia_
+website: https://arbuzikland.fun
+commands:
+  arbuzikguard:
+    description: Перезагрузка конфига ArbuzikGuard
+    usage: /arbuzikguard reload
+    permission: arbuzikguard.admin
+permissions:
+  arbuzikguard.admin:
+    default: op
+  arbuzikguard.bypass:
+    description: Пропускать проверку клиента (только для отладки!)
+    default: false
