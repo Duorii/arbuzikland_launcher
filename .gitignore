@@ -13,3 +13,4 @@ server-plugin/build/
 server-plugin/.gradle/
 .idea/
 .vscode/
+*.zip
