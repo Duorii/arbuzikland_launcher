@@ -9,7 +9,7 @@ import { backend } from './auth/account';
 import { gameService } from './game/service';
 import { gameDir, gameLogFile, launcherLogFile } from './paths';
 import { getSettings, setSettings, totalMemoryMb } from './settings';
-import { getUpdateState, installUpdate } from './updater';
+import { checkUpdates, getUpdateState, installUpdate } from './updater';
 import { openExternalSafe } from './window';
 import { log } from './log';
 
@@ -89,6 +89,7 @@ export function registerIpc(win: BrowserWindow): void {
   });
   ipcMain.on('win:close', (e) => BrowserWindow.fromWebContents(e.sender)?.close());
   ipcMain.on('updater:install', () => installUpdate(gameService.isRunning()));
+  ipcMain.on('updater:check', () => checkUpdates());
 
   // ---- приложение ----
   handle('app:info', (): AppInfo => ({

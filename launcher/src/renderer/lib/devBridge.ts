@@ -109,6 +109,7 @@ export function createDevBridge(): ArbuzikApi {
     updater: {
       state: async () => ({ status: 'idle' }),
       install: () => undefined,
+      check: () => undefined,
       onState: () => () => undefined,
     },
     admin: {

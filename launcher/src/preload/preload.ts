@@ -67,6 +67,7 @@ const api: ArbuzikApi = {
   updater: {
     state: () => invoke('updater:state'),
     install: () => send('updater:install'),
+    check: () => send('updater:check'),
     onState: (cb) => on<UpdateState>('updater:state', cb),
   },
   admin: {
