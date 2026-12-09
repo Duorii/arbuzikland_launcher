@@ -8,6 +8,11 @@ files:
   - dist/**/*
   - package.json
   - "!**/*.map"
+# Наши Fabric-моды (arbuzik-client), CI кладёт их в launcher/resources/mods перед сборкой.
+extraResources:
+  - from: resources/mods
+    to: mods
+    filter: ["*.jar"]
 asar: true
 electronFuses:
   runAsNode: false

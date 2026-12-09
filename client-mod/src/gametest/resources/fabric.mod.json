@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "arbuzik-client-test",
+  "version": "1.0.0",
+  "name": "Arbuzik Land Client — скриншот-тесты",
+  "environment": "client",
+  "entrypoints": {
+    "fabric-client-gametest": ["fun.arbuzikland.client.test.PauseMenuScreenshots"]
+  },
+  "depends": { "arbuzik-client": "*", "fabric-client-gametest-api-v1": "*" }
+}

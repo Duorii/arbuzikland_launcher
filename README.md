@@ -46,6 +46,7 @@ backend/         Пример бэкенда (Node 22 + Fastify + SQLite)
   client-overrides/      ваши файлы в клиент (мод arbuzik-guard, зафиксированные конфиги)
   test/e2e.test.ts       сквозной тест всей цепочки
 guard-mod/       Fabric-мод arbuzik-guard (клиент)
+client-mod/      Fabric-мод arbuzik-client: интерфейс сервера (арбузное меню паузы) — docs/client-mod.md
 server-plugin/   Paper-плагин ArbuzikGuard (сервер)
 deploy/          nginx, systemd, скрипт запуска Paper с authlib-injector
 docs/PLAN.md     структура и план
@@ -231,7 +232,7 @@ curl -X POST https://api.arbuzikland.fun/api/admin/wipe -H "X-Admin-Token: $ADMI
 
 Клиент (моды, конфиги, Java) обновляется через `manifest.json` — без переустановки лаунчера.
 
-1. **Соберите мод** `arbuzik-guard` (см. ниже) и положите jar в `backend/client-overrides/mods/`.
+1. **Соберите моды** `arbuzik-guard` и `arbuzik-client` (см. ниже) и положите jar в `backend/client-overrides/mods/`.
    Свои фиксированные конфиги модов — в `backend/client-overrides/config/`.
 2. **Состав клиента** — `backend/client.config.json`. Моды указываются слагами Modrinth; скрипт берёт
    последний релиз под `minecraft` + Fabric. Чтобы закрепить версию — добавьте `"version": "<id или номер>"`.
@@ -284,6 +285,7 @@ curl -X POST https://api.arbuzikland.fun/api/admin/wipe -H "X-Admin-Token: $ADMI
 ```bash
 cd server-plugin && ./gradlew build     # → build/libs/ArbuzikGuard-1.0.0.jar
 cd guard-mod && ./gradlew build         # → build/libs/arbuzik-guard-1.0.0.jar → в backend/client-overrides/mods/
+cd client-mod && ./gradlew build        # → build/libs/arbuzik-client-0.1.0.jar → туда же
 ```
 
 Перед сборкой мода сверьте версии в `guard-mod/gradle.properties` (`yarn_mappings`, `loader_version`,

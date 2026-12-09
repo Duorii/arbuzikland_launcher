@@ -1,0 +1,44 @@
+package fun.arbuzikland.client;
+
+import fun.arbuzikland.client.data.ClientConfig;
+import fun.arbuzikland.client.data.ServerState;
+import fun.arbuzikland.client.data.SessionStats;
+import fun.arbuzikland.client.net.MenuStatePayload;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.loader.api.FabricLoader;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+/**
+ * Arbuzik Land Client — интерфейс сервера: арбузное меню паузы (первый этап),
+ * дальше — настройки, экраны загрузки/отключения, меню сервера и HUD.
+ *
+ * Мод только про интерфейс: никаких игровых преимуществ, всё честно для всех.
+ */
+public final class ArbuzikClient implements ClientModInitializer {
+    public static final String MOD_ID = "arbuzik-client";
+    public static final Logger LOG = LoggerFactory.getLogger(MOD_ID);
+    public static final String VERSION = FabricLoader.getInstance().getModContainer(MOD_ID)
+            .map(c -> c.getMetadata().getVersion().getFriendlyString()).orElse("dev");
+
+    public static final String SITE = "https://arbuzikland.fun";
+
+    @Override
+    public void onInitializeClient() {
+        ClientConfig.load();
+
+        PayloadTypeRegistry.playS2C().register(MenuStatePayload.ID, MenuStatePayload.CODEC);
+        ClientPlayNetworking.registerGlobalReceiver(MenuStatePayload.ID, (payload, context) -> ServerState.applyServerJson(payload.json()));
+
+        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
+            SessionStats.onJoin();
+            ServerState.refreshAsync();
+        });
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> ServerState.onDisconnect());
+
+        LOG.info("Arbuzik Land Client {} — арбузы на месте 🍉", VERSION);
+    }
+}

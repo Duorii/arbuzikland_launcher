@@ -1,0 +1,47 @@
+package fun.arbuzikland.client.data;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import fun.arbuzikland.client.ArbuzikClient;
+import net.fabricmc.loader.api.FabricLoader;
+
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+/** Настройки мода: config/arbuzik-client.json. */
+public final class ClientConfig {
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+    private static ClientConfig instance = new ClientConfig();
+
+    /** Плавные анимации интерфейса (как настройка «Анимации интерфейса» в лаунчере). */
+    public boolean animations = true;
+
+    public static ClientConfig get() {
+        return instance;
+    }
+
+    private static Path file() {
+        return FabricLoader.getInstance().getConfigDir().resolve("arbuzik-client.json");
+    }
+
+    public static void load() {
+        try {
+            Path f = file();
+            if (Files.exists(f)) {
+                ClientConfig c = GSON.fromJson(Files.readString(f, StandardCharsets.UTF_8), ClientConfig.class);
+                if (c != null) instance = c;
+            }
+        } catch (Exception e) {
+            ArbuzikClient.LOG.warn("Не удалось прочитать config/arbuzik-client.json — беру настройки по умолчанию", e);
+        }
+    }
+
+    public static void save() {
+        try {
+            Files.writeString(file(), GSON.toJson(instance), StandardCharsets.UTF_8);
+        } catch (Exception e) {
+            ArbuzikClient.LOG.warn("Не удалось сохранить config/arbuzik-client.json", e);
+        }
+    }
+}

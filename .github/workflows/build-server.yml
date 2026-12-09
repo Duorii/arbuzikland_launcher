@@ -1,9 +1,11 @@
 # Сборка всего, что нужно игровому серверу и клиенту, кроме самого лаунчера:
 #   - бэкенд: проверка типов и сквозной тест (вход, Yggdrasil, проверка отчёта мода);
 #   - мод arbuzik-guard (Fabric) → кладётся в backend/client-overrides/mods/ перед client:prepare;
-#   - плагин ArbuzikGuard (Paper) → plugins/ на Minecraft-сервере.
+#   - плагин ArbuzikGuard (Paper) → plugins/ на Minecraft-сервере;
+#   - мод arbuzik-client (интерфейс: арбузное меню паузы) → тоже в backend/client-overrides/mods/,
+#     плюс скриншоты меню из настоящего Minecraft (блок Artifacts → arbuzik-client-screenshots).
 # Готовые jar — внизу страницы запуска, блок Artifacts.
-# Запускается сама при изменениях в backend/, guard-mod/, server-plugin/, или вручную: Actions → «Сборка сервера» → Run workflow.
+# Запускается сама при изменениях в backend/, guard-mod/, client-mod/, server-plugin/, или вручную: Actions → «Сборка сервера» → Run workflow.
 
 name: Сборка сервера
 
@@ -11,9 +13,9 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["backend/**", "guard-mod/**", "server-plugin/**", ".github/workflows/build-server.yml"]
+    paths: ["backend/**", "guard-mod/**", "client-mod/**", "server-plugin/**", ".github/workflows/build-server.yml"]
   pull_request:
-    paths: ["backend/**", "guard-mod/**", "server-plugin/**", ".github/workflows/build-server.yml"]
+    paths: ["backend/**", "guard-mod/**", "client-mod/**", "server-plugin/**", ".github/workflows/build-server.yml"]
 
 permissions:
   contents: read
@@ -52,6 +54,9 @@ jobs:
           - dir: guard-mod
             title: Мод arbuzik-guard
             artifact: arbuzik-guard-mod
+          - dir: client-mod
+            title: Мод arbuzik-client
+            artifact: arbuzik-client-mod
           - dir: server-plugin
             title: Плагин ArbuzikGuard
             artifact: ArbuzikGuard-plugin
@@ -73,4 +78,31 @@ jobs:
             ${{ matrix.dir }}/build/libs/*.jar
             !${{ matrix.dir }}/build/libs/*-sources.jar
           if-no-files-found: error
+          retention-days: 30
+
+  client-screenshots:
+    name: Мод arbuzik-client — скриншоты меню
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: client-mod
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - run: sudo apt-get update && sudo apt-get install -y xvfb mesa-utils
+      # Настоящий Minecraft под виртуальным экраном: открывает меню паузы и сохраняет скриншоты и кадры видео.
+      - run: xvfb-run -a -s "-screen 0 1920x1080x24" ./gradlew runClientGameTest --no-daemon --stacktrace
+        env:
+          LP_NUM_THREADS: "2"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: arbuzik-client-screenshots
+          path: client-mod/build/run/clientGameTest/screenshots/0*.png
+          if-no-files-found: warn
           retention-days: 30
