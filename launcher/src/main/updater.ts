@@ -1,11 +1,11 @@
 import { app, type BrowserWindow } from 'electron';
 import { autoUpdater } from 'electron-updater';
 import type { UpdateState } from '../shared/ipc';
-import { CONFIG } from '../shared/config';
 import { log } from './log';
 
 /**
- * Автообновление лаунчера: generic provider (см. electron-builder.yml → publish.url).
+ * Автообновление лаунчера: боевая сборка — generic provider (electron-builder.yml → publish.url),
+ * тестовая — GitHub Releases (electron-builder.demo.yml).
  * Проверка при запуске и каждые 30 минут, тихая загрузка, затем окно «Доступно обновление».
  * На Windows electron-updater сверяет подпись установщика с publisherName из конфига сборки:
  * неподписанное или подписанное чужим сертификатом обновление НЕ будет установлено.
@@ -24,8 +24,8 @@ export function getUpdateState(): UpdateState {
 
 export function initUpdater(w: BrowserWindow): void {
   win = w;
-  if (!app.isPackaged || CONFIG.demoMode) {
-    log.info('Автообновление отключено (dev или демо-режим)');
+  if (!app.isPackaged) {
+    log.info('Автообновление отключено (запуск из исходников)');
     return;
   }
   autoUpdater.logger = { info: (m: unknown) => log.info('[updater]', m), warn: (m: unknown) => log.warn('[updater]', m), error: (m: unknown) => log.error('[updater]', m), debug: () => undefined };

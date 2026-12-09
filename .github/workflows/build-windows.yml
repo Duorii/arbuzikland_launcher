@@ -4,6 +4,10 @@
 #   GitHub → вкладка Actions → «Сборка лаунчера (Windows)» → Run workflow
 #   → выбрать demo или full → готовый exe будет внизу страницы запуска в блоке Artifacts.
 #
+# Автообновление: каждый пуш в main (папка launcher/) сам собирает тестовую версию 1.2.<N> и выкладывает
+#   её во вкладку Releases. Установленный лаунчер при запуске видит новый релиз, качает его и ставит
+#   при перезапуске. Ничего настраивать не нужно: репозиторий публичный, токен — встроенный GITHUB_TOKEN.
+#
 #   demo = ТЕСТОВАЯ сборка: аккаунт/новости — встроенные демо-данные, а «Играть» по-настоящему ставит
 #          Minecraft 1.21.11 + Fabric + моды + Java 21 (с Mojang/Fabric/Modrinth) и запускает игру офлайн
 #          с подключением к localhost:25565. Для теста нужен свой Paper 1.21.11 с online-mode=false.
@@ -38,6 +42,12 @@ on:
           - full
         default: demo
   push:
+    # Каждый пуш в main с изменениями лаунчера → новая тестовая версия, лаунчеры обновятся сами.
+    branches:
+      - main
+    paths:
+      - "launcher/**"
+      - ".github/workflows/build-windows.yml"
     tags:
       - "v*"
 
@@ -56,8 +66,8 @@ jobs:
       run:
         working-directory: launcher
     env:
-      # Тег всегда собирает полную версию, ручной запуск — выбранную.
-      VARIANT: ${{ github.event_name == 'push' && 'full' || inputs.variant }}
+      # Тег v* — полная версия, пуш в main — тестовая, ручной запуск — выбранная.
+      VARIANT: ${{ startsWith(github.ref, 'refs/tags/v') && 'full' || (github.event_name == 'push' && 'demo') || inputs.variant }}
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - name: Получить код
@@ -91,7 +101,16 @@ jobs:
           done
           ls -la ../launcher/resources/mods
 
-      - name: Собрать демо-версию
+      - name: Номер версии тестовой сборки
+        if: env.VARIANT == 'demo' && github.ref == 'refs/heads/main'
+        shell: pwsh
+        run: |
+          # 1.2.0 из package.json → 1.2.<номер запуска>: номер только растёт, поэтому лаунчер видит «новее».
+          $base = (node -p "require('./package.json').version.split('.').slice(0,2).join('.')")
+          npm version "$base.${{ github.run_number }}" --no-git-tag-version --allow-same-version
+          "ARBUZIK_PUBLISH=1" >> $env:GITHUB_ENV
+
+      - name: Собрать тестовую версию (и выложить релиз, если это main)
         if: env.VARIANT == 'demo'
         run: npm run dist:win:demo
 
