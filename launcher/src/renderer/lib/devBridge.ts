@@ -5,7 +5,7 @@ export function createDevBridge(): ArbuzikApi {
   const wait = (ms = 250) => new Promise((r) => setTimeout(r, ms));
   const days = (n: number) => new Date(Date.now() + n * 86400000).toISOString();
   let logged = new URLSearchParams(location.search).get('auth') !== '0';
-  let settings: Settings = { memoryMb: 4096, width: 1280, height: 720, fullscreen: false, animatedBackground: true, lang: 'ru', closeOnLaunch: false };
+  let settings: Settings = { memoryMb: 4096, width: 1280, height: 720, fullscreen: false, animatedBackground: true, motion: true, lang: 'ru', closeOnLaunch: false, serverAddress: '' };
   let play: PlayState = { phase: 'idle' };
   const listeners = new Set<(s: PlayState) => void>();
   const setPlay = (s: PlayState) => {
@@ -13,21 +13,37 @@ export function createDevBridge(): ArbuzikApi {
     listeners.forEach((l) => l(s));
     return s;
   };
-  let wipe: WipeInfo = { nextWipeAt: days(17.4), votes: { plan: 41, w1: 23, w2: 12, w3: 7 }, myVote: null, votingOpen: true };
+  const early = new URLSearchParams(location.search).get('season') === 'early';
+  let wipe: WipeInfo = {
+    nextWipeAt: days(early ? 25 : 14),
+    seasonStartAt: days(early ? -5 : -16),
+    votingOpensAt: days(early ? 10 : -1),
+    votes: { m1: 6, plan: 41, w1: 23, w2: 12, w3: 7 },
+    myVote: null,
+    votingOpen: !early,
+  };
   const news: NewsItem[] = [
-    { id: 'n1', kind: 'event', title: 'Зимний ивент: снежные бои и подарки под ёлкой', date: days(-1), body: '**Зимний ивент стартовал!** На спавне выросла ёлка, а под ней — подарки за ежедневные задания.\n\n- снежные бои на арене каждый вечер в 20:00\n- новый квест «Морозный арбуз»\n- шапки и шарфы в магазине за арбузики' },
-    { id: 'n2', kind: 'update', title: 'Обновление 1.21.11 и новые арбузные грядки', date: days(-4), body: 'Сервер переехал на **Minecraft 1.21.11**. Грядки теперь растут быстрее рядом с фонарями.\n\n> Лаунчер обновит клиент сам — ничего делать не нужно.' },
-    { id: 'n3', kind: 'news', title: 'Голосование за дату вайпа открыто', date: days(-7), body: 'Выберите в профиле: вайп по плану или перенос на 1–3 недели.' },
+    { id: 'n1', kind: 'event', art: 'winter', title: 'Зимний ивент: снежные бои и подарки под ёлкой', date: days(-1), body: '**Зимний ивент стартовал!** На спавне выросла ёлка, а под ней — подарки за ежедневные задания.\n\n- снежные бои на арене каждый вечер в 20:00\n- новый квест «Морозный арбуз»\n- шапки и шарфы в магазине за арбузики' },
+    { id: 'n2', kind: 'update', art: 'update', title: 'Обновление 1.21.11 и новые арбузные грядки', date: days(-4), body: 'Сервер переехал на **Minecraft 1.21.11**. Грядки теперь растут быстрее рядом с фонарями.\n\n> Лаунчер обновит клиент сам — ничего делать не нужно.' },
+    { id: 'n3', kind: 'news', art: 'vote', title: 'Голосование за дату вайпа открыто', date: days(-7), body: 'Выберите в профиле: вайп по плану или перенос на 1–3 недели.' },
     { id: 'n4', kind: 'news', title: 'Кастомная рыбалка: 40 новых рыб', date: days(-12), body: 'Ловите редкую **ледяную форель** в замёрзших озёрах.' },
   ];
   const ok = <T,>(data: T) => ({ ok: true, data });
-  const account = { name: 'Arbuzik', uuid: '0f5e2b6c7d8e4f00a1b2c3d4e5f60718', rank: 'Арбузный лорд', rankColor: '#ff5a6e' };
+  const account = { name: 'Arbuzik', uuid: '0f5e2b6c7d8e4f00a1b2c3d4e5f60718', rank: 'Арбузный лорд', rankColor: '#ff5a6e', admin: true };
+  let fs = false;
+  const winL = new Set<(s: { maximized: boolean; fullscreen: boolean }) => void>();
 
   return {
     app: {
       info: async () => ({ version: '1.0.0', platform: 'win32', arch: 'x64', demoMode: true, totalMemoryMb: 16384, gameDir: 'C:\\Users\\player\\AppData\\Roaming\\.arbuzikland' }),
       minimize: () => undefined,
       toggleMaximize: () => undefined,
+      toggleFullscreen: () => {
+        fs = !fs;
+        winL.forEach((l) => l({ maximized: false, fullscreen: fs }));
+      },
+      windowState: async () => ({ maximized: false, fullscreen: fs }),
+      onWindowState: (cb) => (winL.add(cb), () => winL.delete(cb)),
       close: () => undefined,
       openExternal: async (u) => (console.info('open', u), true),
       copyText: async (t) => console.info('copy', t),
@@ -60,7 +76,7 @@ export function createDevBridge(): ArbuzikApi {
       },
       profile: async () => (await wait(300), ok({
         ...account, balance: 1280, createdAt: '2023-06-14T12:00:00Z',
-        stats: [{ label: 'Наиграно', value: '312 ч' }, { label: 'Арбузов собрано', value: '18 450' }, { label: 'Рыб поймано', value: '1 204' }, { label: 'Квестов', value: '64' }, { label: 'Место в топе', value: '#7' }, { label: 'Приватов', value: '3' }],
+        stats: [{ key: 'playtime', label: 'Наиграно', value: '312 ч' }, { key: 'melons', label: 'Арбузов собрано', value: '18 450' }, { key: 'fish', label: 'Рыб поймано', value: '1 204' }, { key: 'quests', label: 'Квестов', value: '64' }, { key: 'top', label: 'Место в топе', value: '#7' }, { key: 'claims', label: 'Приватов', value: '3' }],
         links: [{ id: 'telegram', title: 'Telegram', linked: true, handle: '@arbuzik' }, { id: 'discord', title: 'Discord', linked: false }, { id: 'email', title: 'E-mail', linked: true, handle: 'a***@mail.ru' }],
       })),
       redeemPromo: async (c) => (c.toUpperCase() === 'WINTER2026' ? ok({ message: 'Промокод активирован: +150 арбузиков!' }) : { ok: false, error: 'Промокод не найден или уже использован' }),
@@ -73,8 +89,11 @@ export function createDevBridge(): ArbuzikApi {
         return setPlay({ phase: 'ready' });
       },
       play: async () => {
-        for (let i = 0; i <= 40; i++) (setPlay({ phase: 'downloading', progress: i / 40, bytesDone: i * 1e7, bytesTotal: 4e8, speedBps: 1.8e7 }), await wait(60));
-        setPlay({ phase: 'running' });
+        for (let i = 0; i <= 10; i++) (setPlay({ phase: 'checking', progress: i / 10, filesDone: i * 42, filesTotal: 420 }), await wait(50));
+        for (let i = 0; i <= 40; i++) (setPlay({ phase: 'downloading', progress: i / 40, bytesDone: i * 1e7, bytesTotal: 4e8, filesDone: i * 10, filesTotal: 400, speedBps: 1.8e7 }), await wait(90));
+        setPlay({ phase: 'launching', message: settings.serverAddress || 'play.arbuzikland.fun:25565' });
+        await wait(900);
+        setPlay({ phase: 'running', message: settings.serverAddress || 'play.arbuzikland.fun:25565' });
         setTimeout(() => setPlay({ phase: 'ready' }), 6000);
         return play;
       },
@@ -91,6 +110,21 @@ export function createDevBridge(): ArbuzikApi {
       state: async () => ({ status: 'idle' }),
       install: () => undefined,
       onState: () => () => undefined,
+    },
+    admin: {
+      news: async (n) => (await wait(300), news.unshift({ id: 'a' + Date.now(), date: new Date().toISOString(), ...n }), ok(null)),
+      wipe: async (w) => {
+        await wait(300);
+        wipe = {
+          ...wipe,
+          seasonStartAt: w.seasonStartAt ?? wipe.seasonStartAt,
+          nextWipeAt: w.nextWipeAt ?? wipe.nextWipeAt,
+          votingOpen: w.votingOpen ?? wipe.votingOpen,
+          ...(w.resetVotes ? { votes: { m1: 0, plan: 0, w1: 0, w2: 0, w3: 0 }, myVote: null } : {}),
+        };
+        return ok(wipe);
+      },
+      promo: async () => (await wait(300), ok(null)),
     },
   };
 }

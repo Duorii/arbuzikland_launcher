@@ -81,7 +81,7 @@ export function AuthModal({ onClose, onDone }: { onClose: () => void; onDone: (a
           {busy ? t('common.loading') : mode === 'login' ? t('auth.submit.login') : t('auth.submit.register')}
         </button>
         {mode === 'login' && (
-          <button type="button" className="btn btn--ghost btn--sm" onClick={() => bridge().app.openExternal(`${CONFIG.site}/#reset`)}>
+          <button type="button" className="btn btn--ghost btn--sm" onClick={() => bridge().app.openExternal(CONFIG.supportUrl)}>
             {t('auth.forgot')}
           </button>
         )}

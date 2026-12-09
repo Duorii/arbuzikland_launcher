@@ -19,10 +19,10 @@ electronFuses:
   onlyLoadAppFromAsar: true
 
 # Автообновление: electron-builder кладёт latest.yml + установщик в release/,
-# их нужно загрузить в https://arbuzikland.fun/launcher/
+# их нужно загрузить в https://api.arbuzikland.fun/launcher/
 publish:
   provider: generic
-  url: https://arbuzikland.fun/launcher/
+  url: https://api.arbuzikland.fun/launcher/
   channel: latest
 
 win:

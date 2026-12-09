@@ -2,9 +2,9 @@ import type { Account, UpdateState } from '../../shared/ipc';
 import { CONFIG } from '../../shared/config';
 import { bridge } from '../lib/bridge';
 import { useI18n, type TKey } from '../lib/i18n';
-import { IconChat, IconGear, IconHeart, IconHome, IconNews, IconStar, IconUser } from './Icons';
+import { IconChat, IconCrown, IconGear, IconHeart, IconHome, IconNews, IconStar, IconUser, Watermelon } from './Icons';
 
-export type Tab = 'home' | 'news' | 'features' | 'profile' | 'community' | 'settings';
+export type Tab = 'home' | 'news' | 'features' | 'profile' | 'community' | 'settings' | 'admin';
 export const TABS: { id: Tab; label: TKey; Icon: typeof IconHome }[] = [
   { id: 'home', label: 'nav.home', Icon: IconHome },
   { id: 'news', label: 'nav.news', Icon: IconNews },
@@ -13,6 +13,8 @@ export const TABS: { id: Tab; label: TKey; Icon: typeof IconHome }[] = [
   { id: 'community', label: 'nav.community', Icon: IconChat },
   { id: 'settings', label: 'nav.settings', Icon: IconGear },
 ];
+/** Вкладка админки видна только тем, кому бэкенд выдал admin: true. */
+const ADMIN_TAB = { id: 'admin' as Tab, label: 'nav.admin' as TKey, Icon: IconCrown };
 
 interface Props {
   tab: Tab;
@@ -22,15 +24,46 @@ interface Props {
   update: UpdateState;
 }
 
+/** Карточка обновления лаунчера: кольцо прогресса с арбузом внутри, затем — «перезапустить». */
+function UpdateCard({ update }: { update: UpdateState }) {
+  const { t } = useI18n();
+  if (update.status !== 'downloading' && update.status !== 'ready') return null;
+  const ready = update.status === 'ready';
+  const p = ready ? 100 : Math.max(0, Math.min(100, update.percent));
+  const R = 19;
+  const C = 2 * Math.PI * R;
+  return (
+    <div className={`upd${ready ? ' upd--ready' : ''}`} role="status" aria-live="polite">
+      <div className="upd__ring">
+        <svg viewBox="0 0 48 48" aria-hidden="true">
+          <circle className="upd__track" cx="24" cy="24" r={R} />
+          <circle className="upd__bar" cx="24" cy="24" r={R} strokeDasharray={C} strokeDashoffset={C * (1 - p / 100)} />
+        </svg>
+        <Watermelon className="upd__melon" />
+      </div>
+      <div className="upd__text">
+        <b>{ready ? t('update.ready', { v: update.version }) : t('update.downloading', { p })}</b>
+        <span>{ready ? t('update.readyHint') : update.version ? `v${update.version}` : '…'}</span>
+      </div>
+      {ready && (
+        <button className="btn btn--rind btn--sm btn--block upd__btn" onClick={() => bridge().updater.install()}>
+          {t('update.restart')}
+        </button>
+      )}
+    </div>
+  );
+}
+
 export function Sidebar({ tab, onTab, account, onLogin, update }: Props) {
   const { t } = useI18n();
-  const idx = TABS.findIndex((x) => x.id === tab);
+  const tabs = account?.admin ? [...TABS, ADMIN_TAB] : TABS;
+  const idx = Math.max(0, tabs.findIndex((x) => x.id === tab));
   return (
     <aside className="sidebar">
       <nav className="nav" aria-label="Разделы">
         <div className="nav__pill" style={{ transform: `translateY(${8 + idx * 52}px)` }} />
-        {TABS.map(({ id, label, Icon }) => (
-          <button key={id} className="nav__item" aria-current={tab === id ? 'page' : undefined} onClick={() => onTab(id)}>
+        {tabs.map(({ id, label, Icon }) => (
+          <button key={id} className={`nav__item${id === 'admin' ? ' nav__item--admin' : ''}`} aria-current={tab === id ? 'page' : undefined} onClick={() => onTab(id)}>
             <Icon />
             {t(label)}
           </button>
@@ -38,15 +71,7 @@ export function Sidebar({ tab, onTab, account, onLogin, update }: Props) {
       </nav>
 
       <div className="sidebar__foot">
-        {update.status === 'ready' && (
-          <div className="update-banner">
-            {t('update.ready', { v: update.version })}
-            <button className="btn btn--rind btn--sm" onClick={() => bridge().updater.install()}>
-              {t('update.restart')}
-            </button>
-          </div>
-        )}
-        {update.status === 'downloading' && <div className="hint">{t('update.downloading', { p: update.percent })}</div>}
+        <UpdateCard update={update} />
 
         <button className="btn btn--lantern btn--block" onClick={() => bridge().app.openExternal(CONFIG.donateUrl)}>
           <IconHeart />

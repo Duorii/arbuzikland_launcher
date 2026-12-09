@@ -6,6 +6,8 @@
 Electron + TypeScript + React (Vite), Fabric + Sodium/Iris, Java 21 (Temurin) в комплекте,
 свой Yggdrasil-сервер авторизации, подписанный манифест файлов, мод-проверка `arbuzik-guard`.
 
+> **Открыть вход для всех игроков** — пошаговая инструкция: [docs/OPEN-FOR-PLAYERS.md](docs/OPEN-FOR-PLAYERS.md).
+
 ---
 
 ## Содержание
@@ -58,7 +60,7 @@ docs/PLAN.md     структура и план
      ├─▶ manifest.json (Ed25519) ─▶ проверка подписи публичным ключом из config.ts
      │      └─ SHA-256 каждого файла: недостающие/изменённые перекачать, лишние .jar удалить
      ├─▶ /api/launcher/game-session ─▶ Yggdrasil accessToken + guardKey (одна сессия на аккаунт)
-     └─▶ java -javaagent:authlib-injector.jar=https://arbuzikland.fun/api/yggdrasil …
+     └─▶ java -javaagent:authlib-injector.jar=https://api.arbuzikland.fun/api/yggdrasil …
              │
   Minecraft-клиент ──join──▶ /api/yggdrasil/sessionserver/…/join
   Paper (online-mode=true + authlib-injector) ──hasJoined──▶ /api/yggdrasil/…/hasJoined
@@ -141,12 +143,13 @@ npm test                    # сквозной тест: вход, ротаци�
 
 | Поле | Что это |
 | --- | --- |
-| `site`, `donateUrl`, `registerUrl`, `supportUrl` | ссылки сайта; донат открывается в браузере, в лаунчере платежей нет |
-| `apiBase` | API сайта (`https://arbuzikland.fun/api`), только HTTPS |
+| `site`, `donateUrl`, `supportUrl` | ссылки сайта; донат открывается в браузере, в лаунчере платежей нет. Регистрация — прямо в лаунчере |
+| `BACKEND_HOST` | поддомен бэкенда (`api.arbuzikland.fun`): из него собираются `apiBase`, `yggdrasilUrl`, `gameUpdatesBase`, `launcherUpdatesBase` |
+| `apiBase` | API сайта (`https://api.arbuzikland.fun/api`), только HTTPS |
 | `server.host`, `server.port` | адрес Minecraft-сервера (quick play при запуске). Тот же адрес — в `guard-mod/.../ArbuzikGuard.java` (`SERVER_ADDRESS`) |
 | `yggdrasilUrl` | Yggdrasil для authlib-injector |
 | `gameUpdatesBase` | где лежит `manifest.json` клиента |
-| `manifestPublicKey` | публичный Ed25519-ключ (вывод `npm run keygen`) |
+| `manifestPublicKey` | публичный Ed25519-ключ (вывод `npm run keygen`); при сборке берётся из `ARBUZIK_MANIFEST_PUBLIC_KEY`, без него `dist:*` остановится |
 | `downloadHosts` | хосты, с которых можно качать файлы игры |
 | `externalHosts` | хосты, которые можно открывать в браузере |
 | `socials` | соцсети. **Пустой `url` → карточка «скоро»**. `kind: 'copy'` — копирование ника (Discord `duorii`) |
@@ -209,16 +212,18 @@ npm ci && npm run build
 cp .env.example .env && npm run keygen -- --write     # или перенесите .env с машины разработчика
 sudo cp ../deploy/systemd/arbuzik-backend.service /etc/systemd/system/
 sudo systemctl enable --now arbuzik-backend
-sudo cp ../deploy/nginx/arbuzikland.conf /etc/nginx/sites-available/ && sudo nginx -t && sudo systemctl reload nginx
+sudo certbot certonly --nginx -d api.arbuzikland.fun
+sudo cp ../deploy/nginx/arbuzikland.conf /etc/nginx/sites-available/ && sudo ln -s ../sites-available/arbuzikland.conf /etc/nginx/sites-enabled/
+sudo nginx -t && sudo systemctl reload nginx
 ```
 
 В nginx закройте `/api/internal/` от внешнего мира (в примере уже), отдавайте `manifest.json` и `latest.yml`
 с `Cache-Control: no-store`. Админ-операции:
 
 ```bash
-curl -X POST https://arbuzikland.fun/api/admin/news -H "X-Admin-Token: $ADMIN_TOKEN" -H "Content-Type: application/json" \
+curl -X POST https://api.arbuzikland.fun/api/admin/news -H "X-Admin-Token: $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d '{"kind":"update","title":"Новый сезон","body":"**Markdown** текст","cover":"https://arbuzikland.fun/img/s5.jpg"}'
-curl -X POST https://arbuzikland.fun/api/admin/wipe -H "X-Admin-Token: $ADMIN_TOKEN" -H "Content-Type: application/json" \
+curl -X POST https://api.arbuzikland.fun/api/admin/wipe -H "X-Admin-Token: $ADMIN_TOKEN" -H "Content-Type: application/json" \
   -d '{"nextWipeAt":"2027-01-15T12:00:00Z","votingOpen":true}'
 ```
 
@@ -238,7 +243,7 @@ curl -X POST https://arbuzikland.fun/api/admin/wipe -H "X-Admin-Token: $ADMIN_TO
    npm run client:sign      # проверяет файлы, ставит version = опубликованная + 1, подписывает
    ```
    Итоговые версии модов — в `client-work/mods.lock.json`.
-4. **Загрузка** содержимого `CLIENT_DIR` (`client-dist/`) в `https://arbuzikland.fun/client/`:
+4. **Загрузка** содержимого `CLIENT_DIR` (`client-dist/`) в `https://api.arbuzikland.fun/client/`:
    сначала все файлы, **последним** — `manifest.json`. Например:
    `rsync -a --exclude manifest.json client-dist/ srv:/srv/arbuzik/client-dist/ && rsync client-dist/manifest.json srv:/srv/arbuzik/client-dist/`
 5. Лаунчеры игроков увидят новый манифест при следующей проверке (кнопка станет «Обновить»).
@@ -258,7 +263,7 @@ curl -X POST https://arbuzikland.fun/api/admin/wipe -H "X-Admin-Token: $ADMIN_TO
 
 1. Поднимите `version` в `launcher/package.json` (semver: 1.0.0 → 1.0.1).
 2. `npm run dist:win` (подписанная сборка, см. выше).
-3. Загрузите из `launcher/release/` в `https://arbuzikland.fun/launcher/`:
+3. Загрузите из `launcher/release/` в `https://api.arbuzikland.fun/launcher/`:
    `ArbuzikLandClient-Setup-<версия>.exe`, `ArbuzikLandClient-Setup-<версия>.exe.blockmap` и **последним** `latest.yml`.
 4. Лаунчеры проверяют обновления при запуске и каждые 30 минут, качают тихо и показывают
    «Доступно обновление — Перезапустить». Если игра запущена, обновление установится при выходе.
@@ -267,7 +272,7 @@ curl -X POST https://arbuzikland.fun/api/admin/wipe -H "X-Admin-Token: $ADMIN_TO
 ## Minecraft-сервер: Paper + authlib-injector + ArbuzikGuard
 
 1. Paper 1.21.11, рядом `authlib-injector.jar` ([authlib-injector.yushi.moe](https://authlib-injector.yushi.moe/)).
-2. Запуск — `deploy/minecraft/start.sh` (ключевое: `-javaagent:authlib-injector.jar=https://arbuzikland.fun/api/yggdrasil`).
+2. Запуск — `deploy/minecraft/start.sh` (ключевое: `-javaagent:authlib-injector.jar=https://api.arbuzikland.fun/api/yggdrasil`).
 3. `server.properties`: `online-mode=true`, `enforce-secure-profile=false` (подпись чата Mojang у нас не используется).
    Если сервер за Velocity/BungeeCord — authlib-injector и `online-mode` ставятся на прокси, ArbuzikGuard — на бэкенд-серверы,
    а forwarding должен быть modern (Velocity) с секретом.
@@ -317,7 +322,7 @@ cd guard-mod && ./gradlew build         # → build/libs/arbuzik-guard-1.0.0.jar
 | * | `/admin/…` | X-Admin-Token | новости, вайп, промокоды, changelog, лог проверок |
 
 Статистика профиля (`user_stats`) и привязки (`user_links`) заполняются вашим игровым плагином/сайтом —
-бэкенд только отдаёт их лаунчеру. Скины: `SKIN_URL_TEMPLATE` (по умолчанию `https://arbuzikland.fun/skins/{name}.png`).
+бэкенд только отдаёт их лаунчеру. Скины: `SKIN_URL_TEMPLATE` (по умолчанию `https://api.arbuzikland.fun/skins/{name}.png`).
 
 ## Дизайн и фон
 
@@ -330,6 +335,28 @@ cd guard-mod && ./gradlew build         # → build/libs/arbuzik-guard-1.0.0.jar
 - Заменить видео: положите новый файл с тем же именем. Держите его в пределах 20–40 МБ — он входит в установщик.
   Сжать и склеить стык: `ffmpeg -ss 1 -i src.mp4 -t 1 -i src.mp4 -filter_complex "[0:v]setpts=PTS-STARTPTS[a];[1:v]setpts=PTS-STARTPTS[b];[a][b]xfade=transition=fade:duration=1:offset=<длина-2>,format=yuv420p[v]" -map "[v]" -an -c:v libx264 -crf 27 -maxrate 4500k -bufsize 9M -movflags +faststart background.mp4`,
   постер: `ffmpeg -i background.mp4 -frames:v 1 -q:v 4 background-poster.jpg`.
+
+## Админ-режим, вайп и живые обложки
+
+**Админ-режим.** В `backend/.env` впишите ники: `ADMIN_NAMES=_ontopia_,Duorii`. Бэкенд отдаёт таким игрокам
+`admin: true`, и в лаунчере появляется вкладка «Админ»: куда подключаться по кнопке «Играть» (основной сервер,
+`localhost:25565` или свой адрес), сезон и вайп, новости с живой обложкой, промокоды. Каждое действие уходит на
+`/api/admin/*` с токеном игрока, и сервер заново проверяет ник — подправленный лаунчер ничего не сделает.
+Свой адрес сервера у не-админов игнорируется. В демо-сборке админы — `_ontopia_`, `Duorii`, `vsbyte`, `Arbuzik`.
+
+**Голосование за вайп** открывается через `WIPE_VOTE_AFTER_DAYS` (по умолчанию 15) дней от начала сезона.
+Варианты: `m1` (на неделю раньше), `plan`, `w1`–`w3`. Начало сезона — `seasonStartAt` в `POST /api/admin/wipe`
+(или кнопка «Новый сезон с сегодня» в админке).
+
+**Обложки новостей.** Поле `art` (`winter`, `update`, `wipe`, `vote`, `fishing`, `farm`, `event`, `build`, `news`) —
+анимированная сценка, которую рисует лаунчер. Или `cover` — своя картинка (в т.ч. анимированная webp/gif) или видео
+mp4/webm, только `https://` с `arbuzikland.fun` и его поддоменов. Без обоих полей тема подбирается по тексту.
+
+**Фишки сервера и 3D-скин** — те же сцены, что на сайте: `launcher/src/renderer/public/site/` (см. README там).
+
+**Анимации** включаются настройкой лаунчера «Анимации интерфейса». Системную «уменьшить движение» лаунчер больше
+не слушает: в Windows она включается вместе с выключенными «Эффектами анимации», и из-за неё у части игроков
+стояли видео-фон и все анимации.
 
 ## Что проверено, а что нет
 

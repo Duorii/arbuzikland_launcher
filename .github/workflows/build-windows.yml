@@ -9,6 +9,11 @@
 #     git tag v1.0.1 && git push origin v1.0.1
 #   → exe, latest.yml и .blockmap появятся во вкладке Releases.
 #
+# Ключ манифеста (обязательно для full): Settings → Secrets and variables → Actions → вкладка Variables →
+#   New repository variable  MANIFEST_PUBLIC_KEY = значение MANIFEST_PUBLIC_KEY из backend/.env
+#   (это публичный ключ, он не секретный). Без него полная сборка остановится с ошибкой:
+#   лаунчер с ключом-заглушкой не сможет проверить файлы игры, и игроки не запустят игру.
+#
 # Подпись кода (по желанию): добавьте секреты репозитория
 #   CSC_LINK          — сертификат .pfx в base64
 #   CSC_KEY_PASSWORD  — пароль от него
@@ -73,6 +78,7 @@ jobs:
         env:
           CSC_LINK: ${{ secrets.CSC_LINK }}
           CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+          ARBUZIK_MANIFEST_PUBLIC_KEY: ${{ vars.MANIFEST_PUBLIC_KEY }}
         run: |
           if (-not $env:CSC_LINK) {
             Remove-Item Env:CSC_LINK -ErrorAction SilentlyContinue

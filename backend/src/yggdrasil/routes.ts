@@ -9,7 +9,7 @@ import { authenticate } from '../lib/auth.js';
  * Yggdrasil-совместимый сервер авторизации для authlib-injector
  * (спецификация: https://github.com/yushijinhun/authlib-injector/wiki).
  *
- * Корень API: https://arbuzikland.fun/api/yggdrasil
+ * Корень API: https://api.arbuzikland.fun/api/yggdrasil
  *   - клиент (через authlib-injector в лаунчере) вызывает sessionserver/.../join;
  *   - Minecraft-сервер (тоже с authlib-injector, online-mode=true) вызывает .../hasJoined.
  * Токен для join выдаёт ТОЛЬКО эндпоинт лаунчера /api/launcher/game-session.
@@ -96,7 +96,7 @@ export async function yggdrasilRoutes(app: FastifyInstance) {
         serverName: 'Arbuzik Land',
         implementationName: 'arbuzik-yggdrasil',
         implementationVersion: '1.0.0',
-        links: { homepage: env.publicUrl, register: `${env.publicUrl}/#register` },
+        links: { homepage: env.publicUrl, register: env.publicUrl }, // регистрация — прямо в лаунчере
         'feature.non_email_login': true,
         'feature.no_mojang_namespace': true,
         'feature.enable_profile_key': false,

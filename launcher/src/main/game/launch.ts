@@ -5,6 +5,7 @@ import { app, net } from 'electron';
 import { CONFIG } from '../../shared/config';
 import type { Settings } from '../../shared/ipc';
 import type { GameSession } from '../auth/backend';
+import { isAdminAccount } from '../auth/account';
 import type { Manifest } from './manifest';
 import { gameLogFile, platformKey, safeJoin } from '../paths';
 import { log } from '../log';
@@ -20,6 +21,16 @@ async function prefetchYggdrasil(): Promise<string | null> {
   } catch {
     return null;
   }
+}
+
+/**
+ * Куда подключаться сразу после запуска. Свой адрес (например localhost:25565 для теста сервера на своём ПК)
+ * работает только у админов — флаг admin приходит от бэкенда. Остальные всегда идут на основной сервер.
+ */
+export function serverAddress(settings: Settings): string {
+  const main = `${CONFIG.server.host}:${CONFIG.server.port}`;
+  if (!settings.serverAddress || !isAdminAccount()) return main;
+  return settings.serverAddress.includes(':') ? settings.serverAddress : `${settings.serverAddress}:25565`;
 }
 
 export interface LaunchOptions {
@@ -94,7 +105,7 @@ export async function launchGame(o: LaunchOptions): Promise<ChildProcess> {
     '--width', String(settings.width),
     '--height', String(settings.height),
     ...(settings.fullscreen ? ['--fullscreen'] : []),
-    '--quickPlayMultiplayer', `${CONFIG.server.host}:${CONFIG.server.port}`,
+    '--quickPlayMultiplayer', serverAddress(settings),
   ];
 
   const env: NodeJS.ProcessEnv = { ...process.env };
@@ -108,7 +119,7 @@ export async function launchGame(o: LaunchOptions): Promise<ChildProcess> {
   fs.mkdirSync(path.dirname(logFile), { recursive: true });
   const out = fs.openSync(logFile, 'w');
 
-  log.info(`Запуск игры: manifest v${m.version}, RAM ${settings.memoryMb}M`);
+  log.info(`Запуск игры: manifest v${m.version}, RAM ${settings.memoryMb}M, сервер ${serverAddress(settings)}`);
   const child = spawn(java, [...jvmArgs, m.launch.mainClass, ...gameArgs], {
     cwd: root,
     env,

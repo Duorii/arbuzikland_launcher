@@ -19,6 +19,7 @@ export default defineConfig({
   define: {
     // config.ts общий для main и renderer; в renderer мок-режим определяется через app.info().
     'process.env.ARBUZIK_DEMO': JSON.stringify(process.env.ARBUZIK_DEMO ?? ''),
+    'process.env.ARBUZIK_MANIFEST_PUBLIC_KEY': JSON.stringify(process.env.ARBUZIK_MANIFEST_PUBLIC_KEY ?? ''),
   },
   build: {
     outDir: '../../dist/renderer',

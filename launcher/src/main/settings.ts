@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { CONFIG } from '../shared/config';
 import type { Settings } from '../shared/ipc';
+import { SERVER_ADDRESS_RE } from '../shared/ipc';
 import { launcherDataDir } from './paths';
 
 const file = () => path.join(launcherDataDir(), 'settings.json');
@@ -28,8 +29,10 @@ function defaults(): Settings {
     height: 720,
     fullscreen: false,
     animatedBackground: true,
+    motion: true,
     lang: 'ru',
     closeOnLaunch: false,
+    serverAddress: '',
   };
 }
 
@@ -58,8 +61,10 @@ function sanitize(s: Partial<Settings>): Settings {
     height: clampInt(s.height, 480, 4320, d.height),
     fullscreen: typeof s.fullscreen === 'boolean' ? s.fullscreen : d.fullscreen,
     animatedBackground: typeof s.animatedBackground === 'boolean' ? s.animatedBackground : d.animatedBackground,
+    motion: typeof s.motion === 'boolean' ? s.motion : d.motion,
     lang: s.lang === 'en' ? 'en' : 'ru',
     closeOnLaunch: typeof s.closeOnLaunch === 'boolean' ? s.closeOnLaunch : d.closeOnLaunch,
+    serverAddress: typeof s.serverAddress === 'string' && SERVER_ADDRESS_RE.test(s.serverAddress.trim()) ? s.serverAddress.trim().toLowerCase() : '',
   };
 }
 

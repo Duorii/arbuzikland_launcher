@@ -3,6 +3,17 @@
  * Все ссылки, соцсети, адреса API и сервера меняются только здесь.
  * Секретов здесь быть не должно: файл попадает в сборку и виден любому.
  */
+/**
+ * Хост бэкенда: API, Yggdrasil, файлы клиента, обновления лаунчера, скины.
+ * Отдельный поддомен, потому что сам сайт arbuzikland.fun живёт на Vercel.
+ * DNS: A-запись api.arbuzikland.fun → IP сервера, где запущены backend и nginx (deploy/nginx).
+ */
+const BACKEND_HOST = 'api.arbuzikland.fun';
+const BACKEND = `https://${BACKEND_HOST}`;
+
+/** Плейсхолдер ключа манифеста: с ним лаунчер не сможет проверить файлы игры и не запустит её. */
+export const MANIFEST_KEY_PLACEHOLDER = 'MCowBQYDK2VwAyEAREPLACE_WITH_OUTPUT_OF_npm_run_keygen_______=';
+
 export const CONFIG = {
   projectName: 'Arbuzik Land',
   clientName: 'Arbuzik Land Client',
@@ -14,33 +25,36 @@ export const CONFIG = {
   demoMode: process.env.ARBUZIK_DEMO === '1',
 
   site: 'https://arbuzikland.fun',
-  /** Тот же API, что у сайта. Только HTTPS. */
-  apiBase: 'https://arbuzikland.fun/api',
+  backendHost: BACKEND_HOST,
+  /** API аккаунтов, профиля, новостей. Только HTTPS. */
+  apiBase: `${BACKEND}/api`,
   /** Страница доната открывается в браузере — в лаунчере платежи не принимаются. */
   donateUrl: 'https://arbuzikland.fun/donate',
-  registerUrl: 'https://arbuzikland.fun/#register',
+  /** Поддержка: сюда ведёт и «Забыли пароль?» (сброса пароля на сайте пока нет). */
   supportUrl: 'https://t.me/vsbyte',
 
   /** Адрес Minecraft-сервера, вшит в лаунчер (quick play + список серверов в моде). */
   server: { host: 'play.arbuzikland.fun', port: 25565 },
 
   /** Yggdrasil API для authlib-injector (наш сервер авторизации). */
-  yggdrasilUrl: 'https://arbuzikland.fun/api/yggdrasil',
+  yggdrasilUrl: `${BACKEND}/api/yggdrasil`,
 
   /** Сервер обновлений клиента игры. Внутри: manifest.json и файлы. */
-  gameUpdatesBase: 'https://arbuzikland.fun/client/',
+  gameUpdatesBase: `${BACKEND}/client/`,
   /** Сервер обновлений самого лаунчера (electron-updater, generic provider) — см. electron-builder.yml. */
-  launcherUpdatesBase: 'https://arbuzikland.fun/launcher/',
+  launcherUpdatesBase: `${BACKEND}/launcher/`,
 
   /**
    * Публичный ключ Ed25519 для проверки подписи manifest.json (SPKI, base64 DER).
-   * Генерируется командой `npm run keygen` в backend/. Приватная часть — только в backend/.env.
+   * Генерируется командой `npm run keygen` в backend/ (MANIFEST_PUBLIC_KEY). Приватная часть — только в backend/.env.
+   * Подставляется при сборке из переменной окружения ARBUZIK_MANIFEST_PUBLIC_KEY
+   * (в GitHub Actions — переменная репозитория MANIFEST_PUBLIC_KEY), либо впишите значение сюда вместо плейсхолдера.
    */
-  manifestPublicKey: 'MCowBQYDK2VwAyEAREPLACE_WITH_OUTPUT_OF_npm_run_keygen_______=',
+  manifestPublicKey: process.env.ARBUZIK_MANIFEST_PUBLIC_KEY || MANIFEST_KEY_PLACEHOLDER,
 
   /** Хосты, с которых лаунчеру разрешено качать файлы игры (всё — только по HTTPS). */
   downloadHosts: [
-    'arbuzikland.fun',
+    BACKEND_HOST,
     'cdn.modrinth.com',
     'piston-meta.mojang.com',
     'piston-data.mojang.com',
@@ -52,6 +66,7 @@ export const CONFIG = {
   /** Хосты, которые можно открывать во внешнем браузере. */
   externalHosts: [
     'arbuzikland.fun',
+    BACKEND_HOST,
     't.me',
     'vk.com',
     'www.youtube.com',

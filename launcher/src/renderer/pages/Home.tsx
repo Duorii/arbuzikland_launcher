@@ -5,7 +5,8 @@ import { bridge } from '../lib/bridge';
 import { useI18n } from '../lib/i18n';
 import { useApi } from '../lib/useApi';
 import { useCountdown } from '../components/Countdown';
-import { IconClock, Watermelon } from '../components/Icons';
+import { Watermelon } from '../components/Icons';
+import { StatIcon } from '../components/StatIcon';
 import { NewsModal, NewsRow } from '../components/News';
 import { PlayButton } from '../components/PlayButton';
 
@@ -48,7 +49,7 @@ export function Home({ account, play, onPlay, onAllNews }: Props) {
           <PlayButton state={play} loggedIn={!!account} onPlay={onPlay} />
 
           <div className="home__meta">
-            <div className="chip" title={online ? `${status.data?.players}/${status.data?.max}` : undefined}>
+            <div className="chip chip--online" title={online ? `${status.data?.players}/${status.data?.max}` : undefined}>
               <div className={`orb${online ? '' : ' orb--off'}`}>
                 <div className="orb__cap" />
                 <div className="orb__ball">{online ? status.data?.players : '–'}</div>
@@ -58,9 +59,9 @@ export function Home({ account, play, onPlay, onAllNews }: Props) {
                 <div className="chip__label">{online ? t('home.online') : t('home.offline')}</div>
               </div>
             </div>
-            <div className="chip">
+            <div className="chip chip--timer stat--playtime" tabIndex={0}>
               <div className="timer-ico">
-                <IconClock />
+                <StatIcon kind="playtime" />
               </div>
               <div>
                 <div className="chip__value">{left}</div>
@@ -79,7 +80,7 @@ export function Home({ account, play, onPlay, onAllNews }: Props) {
           </div>
           {news.loading && !news.data && [0, 1, 2].map((i) => <div key={i} className="skeleton" style={{ height: 114 }} />)}
           {news.error && !news.data && <div className="glass card--md muted">{t('common.error')}</div>}
-          {news.data?.slice(0, 3).map((n) => <NewsRow key={n.id} item={n} onOpen={() => setOpen(n)} />)}
+          {news.data?.slice(0, 3).map((n, i) => <NewsRow key={n.id} item={n} index={i} onOpen={() => setOpen(n)} />)}
         </aside>
       </div>
       {open && <NewsModal item={open} onClose={() => setOpen(null)} />}

@@ -1,5 +1,8 @@
 import type {
   Account,
+  AdminNewsInput,
+  AdminPromoInput,
+  AdminWipeInput,
   ChangelogEntry,
   NewsItem,
   Profile,
@@ -44,4 +47,9 @@ export interface Backend {
   redeemPromo(token: string, code: string): Promise<string>;
   changelog(): Promise<ChangelogEntry[]>;
   gameSession(token: string): Promise<GameSession>;
+
+  /** Админ-режим: сервер сам проверяет, что ник игрока в ADMIN_NAMES. */
+  adminNews(token: string, n: AdminNewsInput): Promise<void>;
+  adminWipe(token: string, w: AdminWipeInput): Promise<void>;
+  adminPromo(token: string, p: AdminPromoInput): Promise<void>;
 }

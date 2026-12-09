@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { db, userByName } from '../db.js';
-import { dummyVerify, hashPassword, newUuid, sha256, verifyPassword } from '../lib/crypto.js';
+import { env } from '../env.js';
+import { dummyVerify, hashPassword, newUuid, offlineUuid, sha256, verifyPassword } from '../lib/crypto.js';
 import { ApiError, authenticate, createSession, revokeAll, rotateSession, type SessionRow } from '../lib/auth.js';
 
 export const NAME_RE = /^[A-Za-z0-9_]{3,16}$/;
@@ -37,7 +38,7 @@ export async function authRoutes(app: FastifyInstance) {
     if (userByName(name)) throw new ApiError(409, 'Этот ник уже занят', 'name_taken');
     const pass = await hashPassword(password);
     try {
-      db.prepare('INSERT INTO users (name, uuid, pass, email) VALUES (?, ?, ?, ?)').run(name, newUuid(), pass, email);
+      db.prepare('INSERT INTO users (name, uuid, pass, email) VALUES (?, ?, ?, ?)').run(name, env.uuidMode === 'offline' ? offlineUuid(name) : newUuid(), pass, email);
     } catch {
       throw new ApiError(409, 'Этот ник уже занят', 'name_taken');
     }

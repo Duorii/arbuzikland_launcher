@@ -12,8 +12,10 @@ import { Features } from './pages/Features';
 import { Home } from './pages/Home';
 import { NewsPage } from './pages/NewsPage';
 import { Settings } from './pages/Settings';
+import { Admin } from './pages/Admin';
+import { setReducedMotion } from './lib/site3d';
 
-// skinview3d тяжёлый — грузим профиль отдельным чанком.
+// Профиль — отдельным чанком (3D-скин подгружает three.js только при открытии).
 const Profile = lazy(() => import('./pages/Profile').then((m) => ({ default: m.Profile })));
 
 export function App({ info, initialSettings }: { info: AppInfo; initialSettings: S }) {
@@ -24,6 +26,15 @@ export function App({ info, initialSettings }: { info: AppInfo; initialSettings:
   const [play, setPlay] = useState<PlayState>({ phase: 'idle' });
   const [update, setUpdate] = useState<UpdateState>({ status: 'idle' });
   const [afterLogin, setAfterLogin] = useState<(() => void) | null>(null);
+  // Витрина фишек (WebGL) создаётся один раз и дальше просто прячется — сцены не пересобираются.
+  const [featuresSeen, setFeaturesSeen] = useState(false);
+  useEffect(() => {
+    if (tab === 'features') setFeaturesSeen(true);
+  }, [tab]);
+  // Админ вышел из аккаунта — вкладка админки закрывается.
+  useEffect(() => {
+    if (tab === 'admin' && !account?.admin) setTab('home');
+  }, [tab, account]);
 
   useEffect(() => {
     const offGame = bridge().game.onState(setPlay);
@@ -41,6 +52,13 @@ export function App({ info, initialSettings }: { info: AppInfo; initialSettings:
   useEffect(() => {
     document.documentElement.lang = settings.lang;
   }, [settings.lang]);
+
+  // Анимации — своя настройка лаунчера. Раньше лаунчер слушался «эффектов анимации» Windows,
+  // и если они выключены, замирало всё: видео-фон, наведение, скин. Теперь решает только игрок.
+  useEffect(() => {
+    document.documentElement.classList.toggle('reduce-motion', !settings.motion);
+    setReducedMotion(!settings.motion);
+  }, [settings.motion]);
 
   const changeSettings = useCallback(async (p: Partial<S>) => {
     setSettings((s) => ({ ...s, ...p }));
@@ -61,13 +79,14 @@ export function App({ info, initialSettings }: { info: AppInfo; initialSettings:
       <ToastProvider>
         <Background animated={settings.animatedBackground} paused={play.phase === 'running'} deep={tab !== 'home'} />
         <div className="app">
-          <TitleBar demo={info.demoMode} />
+          <TitleBar />
           <div className="app__body">
             <Sidebar tab={tab} onTab={onTab} account={account} onLogin={() => setAuthOpen(true)} update={update} />
-            <main className="content" key={tab}>
+            <main className="content">
+              {featuresSeen && <Features active={tab === 'features'} />}
+              <div className="content__page" key={tab}>
               {tab === 'home' && <Home account={account} play={play} onPlay={onPlay} onAllNews={() => setTab('news')} />}
               {tab === 'news' && <NewsPage />}
-              {tab === 'features' && <Features />}
               {tab === 'profile' && account && (
                 <Suspense fallback={null}>
                 <Profile
@@ -81,6 +100,8 @@ export function App({ info, initialSettings }: { info: AppInfo; initialSettings:
               )}
               {tab === 'community' && <Community />}
               {tab === 'settings' && <Settings settings={settings} onChange={changeSettings} info={info} play={play} onRepair={() => requireLogin(() => void bridge().game.repair().then(setPlay))} />}
+              {tab === 'admin' && account?.admin && <Admin settings={settings} onChange={changeSettings} />}
+              </div>
             </main>
           </div>
         </div>

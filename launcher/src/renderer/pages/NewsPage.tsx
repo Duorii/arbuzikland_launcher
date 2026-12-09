@@ -57,8 +57,8 @@ export function NewsPage() {
       )}
       {news.data && items.length === 0 && <div className="glass card empty">{t('news.empty')}</div>}
       <div className="news-grid" key={filter}>
-        {items.map((n) => (
-          <NewsTile key={n.id} item={n} onOpen={() => setOpen(n)} />
+        {items.map((n, i) => (
+          <NewsTile key={n.id} item={n} index={i} onOpen={() => setOpen(n)} />
         ))}
       </div>
 

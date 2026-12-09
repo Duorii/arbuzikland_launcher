@@ -21,6 +21,7 @@ Object.assign(process.env, {
   MANIFEST_PUBLIC_KEY: ed.publicKey.export({ type: 'spki', format: 'der' }).toString('base64'),
   SERVER_API_SECRET: 'test-server-secret-0123456789',
   LOG_LEVEL: 'silent',
+  ADMIN_NAMES: 'Boss_Melon, other',
 });
 
 const modA = crypto.randomBytes(64);
@@ -84,6 +85,10 @@ test('полный сценарий входа и защиты', async () => {
   const gs = await json('POST', '/api/launcher/game-session', {}, auth);
   assert.equal(gs.status, 200);
   const { accessToken, uuid, guardKey } = gs.body;
+  // UUID_MODE=offline по умолчанию: тот же UUID, что дал бы offline-mode сервер (прогресс старых игроков не теряется).
+  const { offlineUuid } = await import('../src/lib/crypto.js');
+  assert.equal(offlineUuid('Notch'), 'b50ad385829d3141a2167e7d7539ba7f');
+  assert.equal(uuid, offlineUuid('Arbuzik_1'));
 
   const meta = await json('GET', '/api/yggdrasil/');
   assert.match(meta.body.signaturePublickey, /BEGIN PUBLIC KEY/);
@@ -122,6 +127,46 @@ test('полный сценарий входа и защиты', async () => {
   assert.equal((await json('GET', '/api/profile/me', undefined, auth)).status, 401);
   assert.equal((await json('POST', '/api/yggdrasil/authserver/validate', { accessToken })).status, 403);
   assert.equal((await verify(good)).body.reason, 'no_game_session');
+
+});
+
+test('админ-режим по нику и правила голосования за вайп', async () => {
+  const boss = await json('POST', '/api/auth/register', { name: 'boss_melon', password: 'correct-horse', device: 'test', client: 'launcher' });
+  const user = await json('POST', '/api/auth/register', { name: 'Simple_1', password: 'correct-horse', device: 'test', client: 'launcher' });
+  assert.equal(boss.body.account.admin, true, 'ник из ADMIN_NAMES (без учёта регистра) — админ');
+  assert.equal(user.body.account.admin, false);
+  const bossAuth = { authorization: `Bearer ${boss.body.accessToken}` };
+  const userAuth = { authorization: `Bearer ${user.body.accessToken}` };
+
+  // обычный игрок не может ничего в админке, даже если лаунчер подделан
+  assert.equal((await json('POST', '/api/admin/wipe', { votingOpen: true }, userAuth)).status, 403);
+  assert.equal((await json('POST', '/api/admin/news', { kind: 'event', title: 't', body: 'b' }, userAuth)).status, 403);
+
+  // сезон начался 5 дней назад — голосовать рано
+  const day = 86400000;
+  const r1 = await json('POST', '/api/admin/wipe', { seasonStartAt: new Date(Date.now() - 5 * day).toISOString(), nextWipeAt: new Date(Date.now() + 25 * day).toISOString(), votingOpen: true, resetVotes: true }, bossAuth);
+  assert.equal(r1.status, 200, JSON.stringify(r1.body));
+  const early = await json('GET', '/api/wipe', undefined, userAuth);
+  assert.equal(early.body.wipe.votingOpen, false);
+  assert.ok(early.body.wipe.votingOpensAt);
+  const denied = await json('POST', '/api/wipe/vote', { option: 'w1' }, userAuth);
+  assert.equal(denied.status, 403);
+  assert.match(denied.body.error, /откроется через 10 дн/);
+
+  // прошло 16 дней — голосование открыто, работает и «−1 неделя»
+  await json('POST', '/api/admin/wipe', { seasonStartAt: new Date(Date.now() - 16 * day).toISOString() }, bossAuth);
+  const v = await json('POST', '/api/wipe/vote', { option: 'm1' }, userAuth);
+  assert.equal(v.status, 200, JSON.stringify(v.body));
+  assert.equal(v.body.wipe.votes.m1, 1);
+  assert.equal(v.body.wipe.myVote, 'm1');
+  assert.equal((await json('POST', '/api/wipe/vote', { option: 'w9' }, userAuth)).status, 400);
+
+  // новость с анимированной обложкой от админа из лаунчера
+  const n = await json('POST', '/api/admin/news', { kind: 'event', art: 'winter', title: 'Зима', body: 'Снег!' }, bossAuth);
+  assert.equal(n.status, 200, JSON.stringify(n.body));
+  assert.equal((await json('POST', '/api/admin/news', { kind: 'event', art: 'lava', title: 'x', body: 'y' }, bossAuth)).status, 400);
+  const list = await json('GET', '/api/news');
+  assert.equal(list.body.items[0].art, 'winter');
 
   await app.close();
 });
