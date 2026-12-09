@@ -108,9 +108,9 @@ jobs:
           # 1.2.0 из package.json → 1.2.<номер запуска>: номер только растёт, поэтому лаунчер видит «новее».
           $base = (node -p "require('./package.json').version.split('.').slice(0,2).join('.')")
           npm version "$base.${{ github.run_number }}" --no-git-tag-version --allow-same-version
-          "ARBUZIK_PUBLISH=1" >> $env:GITHUB_ENV
+          "TEST_VERSION=$base.${{ github.run_number }}" >> $env:GITHUB_ENV
 
-      - name: Собрать тестовую версию (и выложить релиз, если это main)
+      - name: Собрать тестовую версию
         if: env.VARIANT == 'demo'
         run: npm run dist:win:demo
 
@@ -140,6 +140,21 @@ jobs:
             launcher/release/latest.yml
           if-no-files-found: error
           retention-days: 30
+
+      # Один шаг создаёт релиз со всеми файлами сразу (electron-builder при параллельной загрузке
+      # ловит 422 «Published releases must have a valid tag»). latest.yml обязателен для автообновления.
+      - name: Выложить тестовый релиз (пуш в main)
+        if: env.VARIANT == 'demo' && env.TEST_VERSION != ''
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ env.TEST_VERSION }}
+          target_commitish: ${{ github.sha }}
+          name: Arbuzik Land Client ${{ env.TEST_VERSION }} (тестовая)
+          make_latest: true
+          files: |
+            launcher/release/*.exe
+            launcher/release/*.blockmap
+            launcher/release/latest.yml
 
       - name: Создать релиз (только для тегов v*)
         if: startsWith(github.ref, 'refs/tags/v')
