@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import type { ChildProcess } from 'node:child_process';
 import type { PlayState } from '../../shared/ipc';
 import { CONFIG } from '../../shared/config';
-import { accessToken, backend } from '../auth/account';
+import { accessToken, backend, currentAccount } from '../auth/account';
 import { getSettings } from '../settings';
 import { gameDir } from '../paths';
 import { log } from '../log';
@@ -10,6 +10,7 @@ import { fetchManifest, type Manifest } from './manifest';
 import { assetDownloads, buildPlan, removeExtras } from './integrity';
 import { downloadAll } from './downloader';
 import { launchGame, serverAddress } from './launch';
+import { finishInstall, launchLocal, loadProfile, missingFiles, readCachedProfile } from './localGame';
 
 type Listener = (s: PlayState) => void;
 
@@ -50,7 +51,7 @@ class GameService {
     if (this.busy || this.child) return this.state;
     this.busy = true;
     try {
-      if (CONFIG.demoMode) return await this.demoCheck();
+      if (CONFIG.demoMode) return await this.localCheck();
       const m = await this.loadManifest();
       const plan = await buildPlan(gameDir(), m, false, (d, t) =>
         this.set({ phase: 'checking', progress: d / t, filesDone: d, filesTotal: t }),
@@ -102,7 +103,7 @@ class GameService {
     if (this.busy || this.child) return this.state;
     this.busy = true;
     try {
-      if (CONFIG.demoMode) return await this.demoPlay();
+      if (CONFIG.demoMode) return await this.localPlay(full);
       const token = await accessToken();
       if (!token) return this.set({ phase: 'error', message: 'Войдите в аккаунт' });
 
@@ -134,31 +135,49 @@ class GameService {
     return this.play(true);
   }
 
-  // ---------- мок-режим ----------
-  private sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
-  private async demoCheck(): Promise<PlayState> {
-    for (let i = 0; i <= 20; i++) {
-      this.set({ phase: 'checking', progress: i / 20, filesDone: i * 21, filesTotal: 420 });
-      await this.sleep(40);
-    }
-    return this.set({ phase: 'needs-update', bytesTotal: 412_000_000 });
+  // ---------- тестовая сборка: настоящая игра без бэкенда ----------
+  /** Есть ли уже все файлы (по размеру), без интернета, если игра уже ставилась. */
+  private async localCheck(): Promise<PlayState> {
+    const root = gameDir();
+    this.set({ phase: 'checking', progress: 0 });
+    const p = readCachedProfile(root);
+    if (!p) return this.set({ phase: 'needs-update' }); // игра ещё не ставилась — скачается по «Играть»
+    const missing = missingFiles(root, p);
+    return this.set(
+      missing.length ? { phase: 'needs-update', bytesTotal: missing.reduce((s, d) => s + d.size, 0) } : { phase: 'ready' },
+    );
   }
 
-  private async demoPlay(): Promise<PlayState> {
-    if (this.state.phase !== 'ready') {
-      const total = 412_000_000;
-      for (let i = 0; i <= 50; i++) {
-        this.set({ phase: 'downloading', progress: i / 50, bytesDone: (total * i) / 50, bytesTotal: total, filesDone: i * 8, filesTotal: 400, speedBps: 18_400_000 });
-        await this.sleep(70);
-      }
+  private async localPlay(full: boolean): Promise<PlayState> {
+    const acc = await currentAccount();
+    if (!acc) return this.set({ phase: 'error', message: 'Войдите в аккаунт' });
+    const root = gameDir();
+    fs.mkdirSync(root, { recursive: true });
+    this.set({ phase: 'checking', progress: 0 });
+    const p = await loadProfile(root, () => this.set({ phase: 'checking', progress: 0 }));
+    const tasks = missingFiles(root, p, full);
+    if (tasks.length) {
+      await downloadAll(tasks, (pr) =>
+        this.set({ phase: 'downloading', progress: pr.bytesTotal ? pr.bytesDone / pr.bytesTotal : 1, ...pr }),
+      );
     }
-    this.set({ phase: 'launching', message: serverAddress(getSettings()) });
-    await this.sleep(900);
-    log.info(`Демо: игра «запущена», сервер ${serverAddress(getSettings())}`);
-    this.set({ phase: 'running', message: serverAddress(getSettings()) });
-    setTimeout(() => this.set({ phase: 'ready' }), 8000);
-    return this.state;
+    finishInstall(root, p);
+    const server = serverAddress(getSettings());
+    this.set({ phase: 'launching', message: server });
+    this.child = launchLocal({
+      root,
+      profile: p,
+      name: acc.name,
+      server,
+      settings: getSettings(),
+      onExit: (code) => {
+        this.child = null;
+        this.set(code === 0 || code === null ? { phase: 'ready' } : { phase: 'error', message: `Игра завершилась с ошибкой (код ${code}). Подробности — в логах.` });
+        this.onExited?.();
+      },
+    });
+    this.onLaunched?.();
+    return this.set({ phase: 'running', message: server });
   }
 }
 

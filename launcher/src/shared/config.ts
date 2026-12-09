@@ -21,7 +21,10 @@ export const CONFIG = {
   since: 2023,
   minecraftVersion: '1.21.11',
 
-  /** Мок-режим: все данные берутся из встроенных демо-данных, запуск игры имитируется. */
+  /**
+   * Тестовая сборка: данные аккаунта/новостей — встроенные демо-данные, а игра ставится НАПРЯМУЮ
+   * с Mojang/Fabric/Modrinth и запускается офлайн с подключением к localhost:25565 (см. game/localGame.ts).
+   */
   demoMode: process.env.ARBUZIK_DEMO === '1',
 
   site: 'https://arbuzikland.fun',
@@ -61,6 +64,10 @@ export const CONFIG = {
     'libraries.minecraft.net',
     'resources.download.minecraft.net',
     'maven.fabricmc.net',
+    // Тестовая сборка (ARBUZIK_DEMO=1) ставит игру сама: справочники версий Mojang, Fabric и Modrinth.
+    'launchermeta.mojang.com',
+    'meta.fabricmc.net',
+    'api.modrinth.com',
   ],
 
   /** Хосты, которые можно открывать во внешнем браузере. */
