@@ -140,7 +140,13 @@ class GameService {
   private async localCheck(): Promise<PlayState> {
     const root = gameDir();
     this.set({ phase: 'checking', progress: 0 });
-    const p = readCachedProfile(root);
+    // Свежие версии модов/Fabric с Modrinth и Fabric Meta; без интернета — последняя установленная.
+    let p = readCachedProfile(root);
+    try {
+      p = await loadProfile(root, () => undefined);
+    } catch (e) {
+      log.warn('Не удалось проверить обновления игры', e);
+    }
     if (!p) return this.set({ phase: 'needs-update' }); // игра ещё не ставилась — скачается по «Играть»
     const missing = missingFiles(root, p);
     return this.set(

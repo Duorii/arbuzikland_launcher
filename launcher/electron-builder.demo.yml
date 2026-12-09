@@ -1,4 +1,4 @@
-# Демо-сборка для показа интерфейса: ARBUZIK_DEMO_BUILD=1 — см. package.json → dist:win:demo
+# Тестовая сборка (игра на localhost, автообновление с GitHub Releases): ARBUZIK_DEMO_BUILD=1 — см. package.json → dist:win:demo
 appId: fun.arbuzikland.client
 productName: Arbuzik Land Client
 copyright: © 2023–2026 Arbuzik Land · _ontopia_
@@ -23,12 +23,14 @@ electronFuses:
   enableEmbeddedAsarIntegrityValidation: true
   onlyLoadAppFromAsar: true
 
-# Автообновление: electron-builder кладёт latest.yml + установщик в release/,
-# их нужно загрузить в https://api.arbuzikland.fun/launcher/
+# Автообновление тестовой сборки: GitHub Releases этого (публичного) репозитория.
+# CI на каждый пуш в main собирает exe и выкладывает релиз v1.2.<номер сборки> с latest.yml;
+# лаунчер при каждом запуске (и раз в 30 минут) смотрит последний релиз и обновляется сам.
 publish:
-  provider: generic
-  url: https://api.arbuzikland.fun/launcher/
-  channel: latest
+  provider: github
+  owner: Duorii
+  repo: arbuzikland_launcher
+  releaseType: release
 
 win:
   target:
@@ -36,7 +38,9 @@ win:
       arch: [x64]
   icon: build/icon.png
   artifactName: ArbuzikLandClient-Demo-Setup-${version}.${ext}
-  # Демо-сборка: без подписи кода и без автообновления.
+  # Тестовая сборка без сертификата: подпись кода не проверяется, целостность обновления
+  # проверяет electron-updater по SHA-512 из latest.yml (оба файла — из релиза GitHub по HTTPS).
+  verifyUpdateCodeSignature: false
 
 nsis:
   oneClick: false
