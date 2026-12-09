@@ -18,6 +18,8 @@
     "start": "electron .",
     "dist:win": "npm run build && electron-builder --win nsis --publish never",
     "dist:win:demo": "node scripts/build-demo.mjs",
+    "dist:win:nsis": "node scripts/build-installer.mjs",
+    "dist:win:nsis:demo": "node scripts/build-installer.mjs --demo",
     "dist:linux": "npm run build && electron-builder --linux AppImage --publish never",
     "dist:mac": "npm run build && electron-builder --mac dmg --publish never"
   },
