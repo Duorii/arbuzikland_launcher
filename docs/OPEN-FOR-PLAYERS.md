@@ -24,11 +24,21 @@
 
 ## 1. DNS
 
-Добавьте A-запись: **`api` → IP вашего VPS**. Если домен обслуживается Vercel:
-Vercel → Domains → arbuzikland.fun → DNS Records → Add (`Name: api`, `Type: A`, `Value: <IP>`).
+Сайт остаётся на Vercel: записи для самого `arbuzikland.fun` и `www` **не трогайте**, их выставил Vercel.
+Нужна только **одна новая запись** для поддомена `api`, и она указывает **не на Vercel, а на IP вашего VPS**:
+
+| Тип | Имя | Значение |
+| --- | --- | --- |
+| A | `api` | IP вашего VPS (например `203.0.113.10`) |
+
+Где её добавить, зависит от того, кто обслуживает DNS домена:
+- если у домена NS-серверы Vercel (`ns1.vercel-dns.com`) — Vercel → Domains → arbuzikland.fun → DNS Records → Add;
+- иначе — в панели регистратора, где куплен домен (там же, где сейчас стоят записи для Vercel).
+
+Не добавляйте `api.arbuzikland.fun` как домен в проект Vercel: тогда запросы уйдут на Vercel, а не на ваш сервер.
 `play` должен указывать на Minecraft-сервер (уже так, если сервер работает).
 
-Проверка: `nslookup api.arbuzikland.fun` возвращает IP VPS.
+Проверка: `nslookup api.arbuzikland.fun` возвращает IP VPS, а https://arbuzikland.fun по-прежнему открывает сайт.
 
 ## 2. Бэкенд на VPS
 
