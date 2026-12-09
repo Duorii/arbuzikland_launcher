@@ -6,6 +6,6 @@ set -euo pipefail
 cd "$(dirname "$0")"
 exec java \
   -Xms4G -Xmx8G -XX:+UseG1GC -XX:+ParallelRefProcEnabled -XX:MaxGCPauseMillis=200 \
-  -javaagent:authlib-injector.jar=https://arbuzikland.fun/api/yggdrasil \
+  -javaagent:authlib-injector.jar=https://api.arbuzikland.fun/api/yggdrasil \
   -Dauthlibinjector.mojangNamespace=disabled \
   -jar paper.jar --nogui

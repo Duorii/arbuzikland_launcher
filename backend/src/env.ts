@@ -26,6 +26,8 @@ export const env = {
   manifestPublicKey: process.env.MANIFEST_PUBLIC_KEY ?? '',
   mcHost: process.env.MC_HOST ?? '127.0.0.1',
   mcPort: Number(process.env.MC_PORT ?? 25565),
-  skinUrlTemplate: process.env.SKIN_URL_TEMPLATE ?? 'https://arbuzikland.fun/skins/{name}.png',
+  skinUrlTemplate: process.env.SKIN_URL_TEMPLATE ?? 'https://api.arbuzikland.fun/skins/{name}.png',
   clientDir: process.env.CLIENT_DIR ?? './client-dist',
+  /** offline — UUID как у offline-mode сервера (прогресс старых игроков сохраняется), random — случайный. */
+  uuidMode: (process.env.UUID_MODE === 'random' ? 'random' : 'offline') as 'offline' | 'random',
 };

@@ -83,7 +83,7 @@ function main() {
   fs.writeFileSync(tmp, JSON.stringify(signed));
   fs.renameSync(tmp, path.join(OUT, 'manifest.json'));
   console.log(`✔ manifest.json v${m.version} подписан: ${m.files.length} файлов → ${path.join(OUT, 'manifest.json')}`);
-  console.log('  Загрузите содержимое CLIENT_DIR на https://arbuzikland.fun/client/ (manifest.json — последним).');
+  console.log('  Загрузите содержимое CLIENT_DIR на https://api.arbuzikland.fun/client/ (manifest.json — последним).');
 }
 
 if (process.argv[1]?.includes('sign-manifest')) {

@@ -37,6 +37,17 @@ export async function dummyVerify(pw: string): Promise<void> {
 export const randomToken = (bytes = 32) => crypto.randomBytes(bytes).toString('base64url');
 export const sha256 = (s: string) => crypto.createHash('sha256').update(s).digest('hex');
 export const newUuid = () => crypto.randomUUID().replace(/-/g, '');
+
+/**
+ * UUID, который Minecraft-сервер в offline-mode выдаёт нику (UUID v3 от "OfflinePlayer:<ник>").
+ * Если сервер раньше работал без лицензии, игрок с тем же ником сохранит инвентарь, дом, приваты и права.
+ */
+export function offlineUuid(name: string): string {
+  const b = crypto.createHash('md5').update(`OfflinePlayer:${name}`, 'utf8').digest();
+  b[6] = (b[6] & 0x0f) | 0x30;
+  b[8] = (b[8] & 0x3f) | 0x80;
+  return b.toString('hex');
+}
 export const dashed = (u: string) => `${u.slice(0, 8)}-${u.slice(8, 12)}-${u.slice(12, 16)}-${u.slice(16, 20)}-${u.slice(20)}`;
 
 export function safeEqualHex(a: string, b: string): boolean {

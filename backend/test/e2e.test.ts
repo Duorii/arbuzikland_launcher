@@ -84,6 +84,10 @@ test('полный сценарий входа и защиты', async () => {
   const gs = await json('POST', '/api/launcher/game-session', {}, auth);
   assert.equal(gs.status, 200);
   const { accessToken, uuid, guardKey } = gs.body;
+  // UUID_MODE=offline по умолчанию: тот же UUID, что дал бы offline-mode сервер (прогресс старых игроков не теряется).
+  const { offlineUuid } = await import('../src/lib/crypto.js');
+  assert.equal(offlineUuid('Notch'), 'b50ad385829d3141a2167e7d7539ba7f');
+  assert.equal(uuid, offlineUuid('Arbuzik_1'));
 
   const meta = await json('GET', '/api/yggdrasil/');
   assert.match(meta.body.signaturePublickey, /BEGIN PUBLIC KEY/);
