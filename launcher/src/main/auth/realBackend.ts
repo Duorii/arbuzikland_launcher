@@ -38,4 +38,14 @@ export const realBackend: Backend = {
   changelog: async () => (await apiFetch<Ok<{ entries: ChangelogEntry[] }>>('/launcher/changelog')).entries,
   gameSession: (token) =>
     apiFetch<Ok<GameSession>>('/launcher/game-session', { method: 'POST', token, body: { client: 'launcher' } }),
+
+  adminNews: async (token, n) => {
+    await apiFetch('/admin/news', { method: 'POST', token, body: n });
+  },
+  adminWipe: async (token, w) => {
+    await apiFetch('/admin/wipe', { method: 'POST', token, body: w });
+  },
+  adminPromo: async (token, p) => {
+    await apiFetch('/admin/promo', { method: 'POST', token, body: p });
+  },
 };

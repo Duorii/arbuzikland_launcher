@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
-import type { ArbuzikApi, EventChannel, InvokeChannel, PlayState, SendChannel, UpdateState } from '../shared/ipc';
+import type { ArbuzikApi, EventChannel, InvokeChannel, PlayState, SendChannel, UpdateState, WindowState } from '../shared/ipc';
 import { EVENT_CHANNELS, INVOKE_CHANNELS, SEND_CHANNELS } from '../shared/ipc';
 
 /**
@@ -25,7 +25,10 @@ const api: ArbuzikApi = {
     info: () => invoke('app:info'),
     minimize: () => send('win:minimize'),
     toggleMaximize: () => send('win:toggleMaximize'),
+    toggleFullscreen: () => send('win:toggleFullscreen'),
     close: () => send('win:close'),
+    windowState: () => invoke('app:windowState'),
+    onWindowState: (cb) => on<WindowState>('win:state', cb),
     openExternal: (url) => invoke('app:openExternal', url),
     copyText: (text) => invoke('app:copyText', text),
   },
@@ -65,6 +68,11 @@ const api: ArbuzikApi = {
     state: () => invoke('updater:state'),
     install: () => send('updater:install'),
     onState: (cb) => on<UpdateState>('updater:state', cb),
+  },
+  admin: {
+    news: (n) => invoke('admin:news', n),
+    wipe: (w) => invoke('admin:wipe', w),
+    promo: (p) => invoke('admin:promo', p),
   },
 };
 

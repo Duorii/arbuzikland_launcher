@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { hasWebGL, loadShowcase } from '../lib/site3d';
 import type { Lang } from '../../shared/ipc';
 import { useI18n } from '../lib/i18n';
 import {
@@ -83,19 +84,72 @@ const FEATURES: Feature[] = [
   },
 ];
 
-export function Features() {
-  const { t, lang } = useI18n();
-  const [sel, setSel] = useState(FEATURES[0].id);
-  const f = FEATURES.find((x) => x.id === sel)!;
+/**
+ * Витрина фишек — те же живые воксельные диорамы, что на сайте (public/site/features.js + three.js):
+ * арбузы растут, поплавок дёргается, грифер отскакивает от привата… Сцены листаются сами каждые 9 секунд.
+ * Создаётся один раз; когда вкладка скрыта — рендер останавливается (IntersectionObserver внутри сцены).
+ * Без WebGL (очень старая видеокарта) — прежний список с иконками.
+ */
+export function Features({ active }: { active: boolean }) {
+  const { t } = useI18n();
+  const root = useRef<HTMLDivElement>(null);
+  const [mode, setMode] = useState<'loading' | '3d' | 'flat'>(() => (hasWebGL() ? 'loading' : 'flat'));
+
+  useEffect(() => {
+    if (mode !== 'loading') return;
+    let alive = true;
+    loadShowcase()
+      .then(() => {
+        if (!alive || !root.current) return;
+        const h = window.AL_mountShowcase?.(root.current);
+        setMode(h ? '3d' : 'flat');
+      })
+      .catch(() => alive && setMode('flat'));
+    return () => {
+      alive = false;
+    };
+    // монтируем один раз
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
-    <div className="page">
+    <div className={`page page--features${active ? '' : ' page--hidden'}`} aria-hidden={!active}>
       <div className="page-head">
         <div>
           <h1>{t('features.title')}</h1>
           <p>{t('features.subtitle')}</p>
         </div>
       </div>
+      {mode === 'flat' ? (
+        <FeaturesFlat />
+      ) : (
+        <div className={`showcase${mode === 'loading' ? ' showcase--loading' : ''}`} id="showcase" ref={root}>
+          <div className="sc-list" role="tablist" aria-label={t('features.title')} aria-orientation="vertical" />
+          <div className="sc-stage glass" id="sc-stage" role="tabpanel">
+            <canvas className="sc-canvas" aria-hidden="true" />
+            <div className="sc-cap">
+              <span className="tag tag--lamp" />
+              <h3 />
+              <p />
+            </div>
+            <div className="sc-progress" aria-hidden="true">
+              <i />
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Запасной вариант без WebGL. */
+function FeaturesFlat() {
+  const { lang } = useI18n();
+  const [sel, setSel] = useState(FEATURES[0].id);
+  const f = FEATURES.find((x) => x.id === sel)!;
+
+  return (
+    <>
       <div className="features">
         <div className="feature-list glass" role="tablist" aria-orientation="vertical">
           {FEATURES.map(({ id, Icon, color, title }) => (
@@ -127,6 +181,6 @@ export function Features() {
           </div>
         </article>
       </div>
-    </div>
+    </>
   );
 }

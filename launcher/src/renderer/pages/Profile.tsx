@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
-import { SkinViewer, IdleAnimation } from 'skinview3d';
-import type { Account, WipeVote } from '../../shared/ipc';
+import type { Account, WipeInfo, WipeVote } from '../../shared/ipc';
+import { WIPE_VOTES } from '../../shared/ipc';
 import { CONFIG } from '../../shared/config';
 import { bridge } from '../lib/bridge';
 import { formatDate, useI18n, type TKey } from '../lib/i18n';
 import { useApi } from '../lib/useApi';
+import { hasWebGL, loadSkin3d, type SkinHandle } from '../lib/site3d';
 import { useCountdown } from '../components/Countdown';
 import { useToast } from '../components/Toast';
+import { CountUp, STAT_COLOR, StatIcon, statKind } from '../components/StatIcon';
 import {
   IconChart,
   IconGift,
@@ -19,54 +21,164 @@ import {
   Watermelon,
 } from '../components/Icons';
 
-/** Стандартный скин (Стив-подобный, нарисованный на canvas) — если у игрока нет своего. */
-function fallbackSkin(): string {
-  const c = document.createElement('canvas');
-  c.width = c.height = 64;
-  const g = c.getContext('2d')!;
-  const box = (x: number, y: number, w: number, h: number, col: string) => {
-    g.fillStyle = col;
-    g.fillRect(x, y, w, h);
-  };
-  const skin = '#d8a47f', hair = '#5a3a2a', shirt = '#ff5a6e', pants = '#3a2a5c', rind = '#5fd08a';
-  box(0, 0, 32, 16, hair); // голова: все грани
-  box(8, 8, 8, 8, skin); // лицо
-  box(8, 8, 8, 2, hair); // чёлка
-  box(0, 10, 8, 6, skin), box(16, 10, 8, 6, skin), box(24, 10, 8, 6, hair); // бока и затылок
-  box(9, 12, 2, 1, '#fff'), box(13, 12, 2, 1, '#fff'), box(10, 12, 1, 1, pants), box(13, 12, 1, 1, pants);
-  box(11, 14, 2, 1, '#a0644e');
-  box(16, 16, 24, 16, shirt); // тело
-  box(16, 29, 24, 3, rind); // пояс-корка
-  box(40, 16, 16, 16, skin), box(40, 16, 16, 9, shirt); // правая рука: рукав + кисть
-  box(32, 48, 16, 16, skin), box(32, 48, 16, 9, shirt); // левая рука
-  box(0, 16, 16, 16, pants), box(16, 48, 16, 16, pants); // ноги
-  box(0, 29, 16, 3, '#2a1a2e'), box(16, 61, 16, 3, '#2a1a2e'); // ботинки
-  return c.toDataURL();
+/** Что можно дать персонажу в руку (предметы 16×16 из воксельного движка сайта). */
+const HAND_ITEMS = ['slice', 'hoe', 'rod', 'sword', 'pickaxe', 'emerald'] as const;
+type HandItem = (typeof HAND_ITEMS)[number];
+
+/** Предмет по умолчанию — по самой сильной стороне игрока, как в кабинете на сайте. */
+function defaultItem(stats: { key?: string; label: string }[] | undefined): HandItem {
+  const kinds = (stats ?? []).map((s) => statKind(s.key, s.label));
+  if (kinds.includes('melons')) return 'slice';
+  if (kinds.includes('fish')) return 'rod';
+  if (kinds.includes('kills')) return 'sword';
+  if (kinds.includes('blocks')) return 'pickaxe';
+  return 'slice';
 }
 
-function Skin({ src, slim }: { src?: string; slim?: boolean }) {
-  const ref = useRef<HTMLCanvasElement>(null);
+/**
+ * 3D-скин — та же сцена, что в кабинете на сайте: настоящая модель игрока Minecraft
+ * (голова 8×8×8, тело 8×12×4, руки/ноги 4×12×4, второй слой скина), скин 64×64 ложится пиксель-в-пиксель
+ * и остаётся чётким (без размытия), тёплый фонарь сверху, снег в луче, голова следит за курсором.
+ * Крутится перетаскиванием. Без WebGL — плоский аватар.
+ */
+function Skin({ nick, src, slim, item }: { nick: string; src?: string; slim?: boolean; item: HandItem }) {
+  const host = useRef<HTMLDivElement>(null);
+  const h = useRef<SkinHandle | null>(null);
+  const [failed, setFailed] = useState(() => !hasWebGL());
+
   useEffect(() => {
-    if (!ref.current) return;
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const v = new SkinViewer({ canvas: ref.current, width: 260, height: 340, skin: src ?? fallbackSkin(), model: slim ? 'slim' : 'default' });
-    v.zoom = 0.85;
-    v.fov = 40;
-    v.autoRotate = !reduce;
-    v.autoRotateSpeed = 0.6;
-    if (!reduce) v.animation = new IdleAnimation();
-    v.controls.enableZoom = false;
-    return () => v.dispose();
-  }, [src, slim]);
-  return <canvas ref={ref} />;
+    if (failed) return;
+    let alive = true;
+    loadSkin3d()
+      .then(() => {
+        if (!alive || !host.current || !window.SKIN3D) return;
+        h.current = window.SKIN3D.mount(host.current, { nick, slim, item, skinUrl: src ?? null });
+      })
+      .catch(() => alive && setFailed(true));
+    return () => {
+      alive = false;
+      h.current?.destroy();
+      h.current = null;
+    };
+    // предмет меняется отдельно, без пересоздания сцены
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nick, src, slim, failed]);
+
+  useEffect(() => {
+    h.current?.setItem(item);
+  }, [item]);
+
+  if (failed)
+    return (
+      <div className="skin-stage skin-stage--flat">
+        <Watermelon />
+      </div>
+    );
+  return <div className="skin-stage" ref={host} title="Покрутите мышкой" />;
 }
 
-const VOTES: { id: WipeVote; key: TKey }[] = [
-  { id: 'plan', key: 'profile.wipe.plan' },
-  { id: 'w1', key: 'profile.wipe.w1' },
-  { id: 'w2', key: 'profile.wipe.w2' },
-  { id: 'w3', key: 'profile.wipe.w3' },
-];
+/** Иконка предмета — пиксель-арт из движка сайта, увеличенный без размытия. */
+function ItemIcon({ name }: { name: HandItem }) {
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    let alive = true;
+    void loadSkin3d()
+      .then(() => {
+        const c = (window.SKIN3D as unknown as { itemCanvas?: (n: string, s: number) => HTMLCanvasElement })?.itemCanvas?.(name, 2);
+        if (alive && c) setUrl(c.toDataURL());
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [name]);
+  return url ? <img src={url} alt="" className="pixel" /> : <span className="item-dot" />;
+}
+
+const VOTE_KEY: Record<WipeVote, TKey> = {
+  m1: 'profile.wipe.m1',
+  plan: 'profile.wipe.plan',
+  w1: 'profile.wipe.w1',
+  w2: 'profile.wipe.w2',
+  w3: 'profile.wipe.w3',
+};
+
+/** Сезон: сколько дней прошло и когда откроется голосование (половина сезона, 15 дней). */
+function seasonInfo(w: WipeInfo | undefined) {
+  if (!w) return null;
+  const now = Date.now();
+  const end = Date.parse(w.nextWipeAt);
+  const start = w.seasonStartAt ? Date.parse(w.seasonStartAt) : end - 30 * 86400000;
+  const opens = w.votingOpensAt ? Date.parse(w.votingOpensAt) : start + 15 * 86400000;
+  const total = Math.max(1, Math.round((end - start) / 86400000));
+  const day = Math.min(total, Math.max(1, Math.floor((now - start) / 86400000) + 1));
+  return {
+    day,
+    total,
+    progress: Math.min(1, Math.max(0, (now - start) / (end - start))),
+    half: Math.min(1, Math.max(0, (opens - start) / (end - start))),
+    daysToOpen: Math.max(0, Math.ceil((opens - now) / 86400000)),
+    notYet: now < opens,
+  };
+}
+
+function WipeVoteCard({ wipe, onVote, left }: { wipe: WipeInfo | undefined; onVote: (v: WipeVote) => void; left: string }) {
+  const { t } = useI18n();
+  const season = seasonInfo(wipe);
+  const total = wipe ? WIPE_VOTES.reduce((a, k) => a + (wipe.votes[k] ?? 0), 0) : 0;
+  const lead = wipe && total ? WIPE_VOTES.reduce((a, k) => ((wipe.votes[k] ?? 0) > (wipe.votes[a] ?? 0) ? k : a), 'plan' as WipeVote) : null;
+  const locked = !wipe?.votingOpen;
+
+  return (
+    <section className="glass card">
+      <div className="card__title">
+        <IconVote />
+        {t('profile.wipe')}
+      </div>
+      <p className="muted small" style={{ margin: '-4px 0 10px' }}>
+        {t('home.wipe')}: <b>{left}</b>
+      </p>
+      {season && (
+        <div className="season" title={t('profile.wipe.day', { d: season.day, n: season.total })}>
+          <div className="season__bar">
+            <i style={{ transform: `scaleX(${season.progress})` }} />
+            <span className="season__half" style={{ left: `${season.half * 100}%` }} />
+          </div>
+          <div className="season__legend">
+            <span>{t('profile.wipe.day', { d: season.day, n: season.total })}</span>
+            <span>{season.notYet ? t('profile.wipe.opensIn', { d: season.daysToOpen }) : t('profile.wipe.open')}</span>
+          </div>
+        </div>
+      )}
+      <div className={`vote${locked ? ' vote--locked' : ''}`}>
+        {WIPE_VOTES.map((id, i) => {
+          const n = wipe?.votes[id] ?? 0;
+          const share = total ? n / total : 0;
+          return (
+            <button
+              key={id}
+              className={`vote__opt vote__opt--${id}${lead === id ? ' vote__opt--lead' : ''}`}
+              aria-pressed={wipe?.myVote === id}
+              disabled={locked}
+              onClick={() => onVote(id)}
+              style={{ animationDelay: `${i * 0.05}s` }}
+            >
+              <div className="vote__bar" style={{ ['--p' as string]: String(share) }} />
+              <span>
+                {locked && <IconLock width={13} style={{ marginRight: 6, verticalAlign: -1, opacity: 0.7 }} />}
+                {t(VOTE_KEY[id])}
+              </span>
+              <span className="muted">{Math.round(share * 100)}%</span>
+            </button>
+          );
+        })}
+        {wipe && locked && (
+          <div className="hint">{season?.notYet ? t('profile.wipe.notYet', { d: season.daysToOpen }) : t('profile.wipe.closed')}</div>
+        )}
+      </div>
+    </section>
+  );
+}
 
 export function Profile({ account, onLoggedOut }: { account: Account; onLoggedOut: () => void }) {
   const { t, lang } = useI18n();
@@ -84,7 +196,9 @@ export function Profile({ account, onLoggedOut }: { account: Account; onLoggedOu
   const [busy, setBusy] = useState(false);
 
   const p = profile.data;
-  const totalVotes = wipe.data ? Object.values(wipe.data.votes).reduce((a, b) => a + b, 0) : 0;
+  const [item, setItem] = useState<HandItem | null>(null);
+  const hand = item ?? defaultItem(p?.stats);
+  const motion = !document.documentElement.classList.contains('reduce-motion');
 
   const vote = async (o: WipeVote) => {
     const r = await bridge().data.voteWipe(o);
@@ -130,7 +244,14 @@ export function Profile({ account, onLoggedOut }: { account: Account; onLoggedOu
 
       <div className="profile">
         <aside className="skin-card glass">
-          <Skin src={p?.skinDataUrl} slim={p?.slimModel} />
+          <Skin nick={account.name} src={p?.skinDataUrl} slim={p?.slimModel} item={hand} />
+          <div className="hand-items" role="group" aria-label={t('profile.hand')}>
+            {HAND_ITEMS.map((n) => (
+              <button key={n} className="hand-item" aria-pressed={hand === n} title={t(`profile.item.${n}` as TKey)} onClick={() => setItem(n)}>
+                <ItemIcon name={n} />
+              </button>
+            ))}
+          </div>
           <div className="skin-card__name">{account.name}</div>
           <span className="rank" style={p?.rankColor ? { color: p.rankColor, background: `${p.rankColor}26` } : undefined}>
             {p?.rank ?? account.rank}
@@ -157,49 +278,28 @@ export function Profile({ account, onLoggedOut }: { account: Account; onLoggedOu
               {t('profile.stats')}
             </div>
             <div className="grid-3">
-              {(p?.stats ?? Array.from({ length: 6 }, () => null)).map((s, i) =>
-                s ? (
-                  <div key={s.label} className="stat">
-                    <div className="stat__value">{s.value}</div>
-                    <div className="stat__label">{s.label}</div>
+              {(p?.stats ?? Array.from({ length: 6 }, () => null)).map((s, i) => {
+                if (!s) return <div key={i} className="skeleton" style={{ height: 64 }} />;
+                const kind = statKind(s.key, s.label);
+                return (
+                  <div key={s.label} className={`stat stat--${kind}`} style={{ ['--c' as string]: STAT_COLOR[kind], animationDelay: `${i * 0.06}s` }} tabIndex={0}>
+                    <span className="stat__ico">
+                      <StatIcon kind={kind} />
+                    </span>
+                    <div>
+                      <div className="stat__value">
+                        <CountUp value={s.value} animate={motion} />
+                      </div>
+                      <div className="stat__label">{s.label}</div>
+                    </div>
                   </div>
-                ) : (
-                  <div key={i} className="skeleton" style={{ height: 64 }} />
-                ),
-              )}
+                );
+              })}
             </div>
           </section>
 
           <div className="grid-2">
-            <section className="glass card">
-              <div className="card__title">
-                <IconVote />
-                {t('profile.wipe')}
-              </div>
-              <p className="muted small" style={{ margin: '-4px 0 12px' }}>
-                {t('home.wipe')}: <b>{left}</b>
-              </p>
-              <div className="vote">
-                {VOTES.map((v) => {
-                  const n = wipe.data?.votes[v.id] ?? 0;
-                  const share = totalVotes ? n / totalVotes : 0;
-                  return (
-                    <button
-                      key={v.id}
-                      className="vote__opt"
-                      aria-pressed={wipe.data?.myVote === v.id}
-                      disabled={!wipe.data?.votingOpen}
-                      onClick={() => vote(v.id)}
-                    >
-                      <div className="vote__bar" style={{ ['--p' as string]: String(share) }} />
-                      <span>{t(v.key)}</span>
-                      <span className="muted">{Math.round(share * 100)}%</span>
-                    </button>
-                  );
-                })}
-                {wipe.data && !wipe.data.votingOpen && <div className="hint">{t('profile.wipe.closed')}</div>}
-              </div>
-            </section>
+            <WipeVoteCard wipe={wipe.data ?? undefined} left={left} onVote={vote} />
 
             <section className="glass card stack">
               <div className="card__title" style={{ marginBottom: 0 }}>

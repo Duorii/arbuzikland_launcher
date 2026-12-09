@@ -9,8 +9,16 @@ const delay = (ms = 250) => new Promise((r) => setTimeout(r, ms));
 const days = (n: number) => new Date(Date.now() + n * 86400000).toISOString();
 
 let user = { name: 'Arbuzik', rank: 'Арбузный лорд', rankColor: '#ff5a6e' };
+/**
+ * Демо: у кого есть админ-режим. В настоящей сборке это решает ТОЛЬКО бэкенд (ADMIN_NAMES в .env),
+ * здесь — просто чтобы посмотреть интерфейс без сервера.
+ */
+const DEMO_ADMINS = ['_ontopia_', 'duorii', 'vsbyte', 'arbuzik'];
+const isAdmin = (name: string) => DEMO_ADMINS.includes(name.toLowerCase());
 let myVote: WipeVote | null = null;
-const votes = { plan: 41, w1: 23, w2: 12, w3: 7 };
+const votes: Record<WipeVote, number> = { m1: 6, plan: 41, w1: 23, w2: 12, w3: 7 };
+// Сезон начался 16 дней назад (голосование уже открыто), вайп через 14 дней.
+let season = { start: days(-16), next: days(14), votingOpen: true };
 const sessions: SessionInfo[] = [
   { id: 's1', device: 'Windows · Arbuzik Land Client', ip: '91.***.***.12', lastSeen: days(0), current: true },
   { id: 's2', device: 'Сайт · Chrome', ip: '91.***.***.12', lastSeen: days(-1), current: false },
@@ -23,7 +31,7 @@ function login(name: string): LoginResponse {
     accessToken: 'demo.' + crypto.randomBytes(8).toString('hex'),
     expiresIn: 900,
     refreshToken: 'demo-refresh',
-    account: { name, uuid: crypto.createHash('md5').update(name).digest('hex'), rank: user.rank, rankColor: user.rankColor },
+    account: { name, uuid: crypto.createHash('md5').update(name).digest('hex'), rank: user.rank, rankColor: user.rankColor, admin: isAdmin(name) },
   };
 }
 
@@ -31,6 +39,7 @@ const news: NewsItem[] = [
   {
     id: 'n1',
     kind: 'event',
+    art: 'winter',
     title: 'Зимний ивент: снежные бои и подарки под ёлкой',
     date: days(-1),
     body: '**Зимний ивент стартовал!** На спавне выросла ёлка, а под ней — подарки за ежедневные задания.\n\n- снежные бои на арене каждый вечер в 20:00\n- новый квест «Морозный арбуз»\n- шапки и шарфы в магазине за арбузики',
@@ -38,6 +47,7 @@ const news: NewsItem[] = [
   {
     id: 'n2',
     kind: 'update',
+    art: 'update',
     title: 'Обновление 1.21.11 и новые арбузные грядки',
     date: days(-4),
     body: 'Сервер переехал на **Minecraft 1.21.11**. Грядки теперь растут быстрее рядом с фонарями, а урожай можно продать на рынке.\n\n> Лаунчер обновит клиент сам — ничего делать не нужно.',
@@ -45,13 +55,15 @@ const news: NewsItem[] = [
   {
     id: 'n3',
     kind: 'news',
+    art: 'vote',
     title: 'Голосование за дату вайпа открыто',
     date: days(-7),
-    body: 'Выберите в профиле: вайп по плану или перенос на 1–3 недели. Голос можно изменить до закрытия голосования.',
+    body: 'Половина сезона позади — голосование открыто! Выберите в профиле: вайп на неделю раньше, по плану или перенос на 1–3 недели. Голос можно изменить до самого вайпа.',
   },
   {
     id: 'n4',
     kind: 'news',
+    art: 'fishing',
     title: 'Кастомная рыбалка: 40 новых рыб',
     date: days(-12),
     body: 'Ловите редкую **ледяную форель** в замёрзших озёрах — лунку можно пробить киркой.',
@@ -59,7 +71,9 @@ const news: NewsItem[] = [
 ];
 
 function wipeInfo(): WipeInfo {
-  return { nextWipeAt: days(17.4), votes: { ...votes }, myVote, votingOpen: true };
+  const opensAt = new Date(Date.parse(season.start) + 15 * 86400000).toISOString();
+  const open = season.votingOpen && Date.now() >= Date.parse(opensAt) && Date.now() < Date.parse(season.next);
+  return { nextWipeAt: season.next, seasonStartAt: season.start, votingOpensAt: opensAt, votes: { ...votes }, myVote, votingOpen: open };
 }
 
 export const mockBackend: Backend = {
@@ -109,6 +123,7 @@ export const mockBackend: Backend = {
   },
   async voteWipe(_t, option) {
     await delay();
+    if (!wipeInfo().votingOpen) throw new HttpError(403, 'Голосование откроется после середины сезона');
     if (myVote) votes[myVote]--;
     myVote = option;
     votes[option]++;
@@ -124,12 +139,12 @@ export const mockBackend: Backend = {
       balance: 1280,
       createdAt: '2023-06-14T12:00:00Z',
       stats: [
-        { label: 'Наиграно', value: '312 ч' },
-        { label: 'Арбузов собрано', value: '18 450' },
-        { label: 'Рыб поймано', value: '1 204' },
-        { label: 'Квестов', value: '64' },
-        { label: 'Место в арбузном топе', value: '#7' },
-        { label: 'Приватов', value: '3' },
+        { key: 'playtime', label: 'Наиграно', value: '312 ч' },
+        { key: 'melons', label: 'Арбузов собрано', value: '18 450' },
+        { key: 'fish', label: 'Рыб поймано', value: '1 204' },
+        { key: 'quests', label: 'Квестов', value: '64' },
+        { key: 'top', label: 'Место в арбузном топе', value: '#7' },
+        { key: 'claims', label: 'Приватов', value: '3' },
       ],
       links: [
         { id: 'telegram', title: 'Telegram', linked: true, handle: '@arbuzik' },
@@ -145,8 +160,43 @@ export const mockBackend: Backend = {
   },
   async changelog() {
     return [
+      {
+        version: '1.2.0',
+        date: '2026-12-09',
+        changes: [
+          'Живые анимированные обложки новостей',
+          'Фишки сервера — 3D-диорамы, как на сайте',
+          '3D-скин в профиле как в Minecraft (64×64, второй слой)',
+          'Голосование за вайп со второй половины сезона и вариант «−1 неделя»',
+          'Полноэкранный режим (кнопка и F11), починен видео-фон',
+          'Админ-режим для администраторов сервера',
+        ],
+      },
       { version: '1.0.0', date: '2026-12-01', changes: ['Первый релиз Arbuzik Land Client', 'Проверка файлов по подписанному манифесту', 'Вход через аккаунт сайта'] },
     ];
+  },
+  async adminNews(_t, n) {
+    await delay(300);
+    if (!isAdmin(user.name)) throw new HttpError(403, 'Нет прав администратора');
+    news.unshift({ id: 'a' + Date.now(), kind: n.kind, title: n.title, body: n.body, art: n.art, cover: n.cover, date: new Date().toISOString() });
+  },
+  async adminWipe(_t, w) {
+    await delay(300);
+    if (!isAdmin(user.name)) throw new HttpError(403, 'Нет прав администратора');
+    season = {
+      start: w.seasonStartAt ?? season.start,
+      next: w.nextWipeAt ?? season.next,
+      votingOpen: w.votingOpen ?? season.votingOpen,
+    };
+    if (w.resetVotes) {
+      (Object.keys(votes) as WipeVote[]).forEach((k) => (votes[k] = 0));
+      myVote = null;
+    }
+  },
+  async adminPromo(_t, p) {
+    await delay(300);
+    if (!isAdmin(user.name)) throw new HttpError(403, 'Нет прав администратора');
+    if (!/^[A-Za-z0-9_-]{3,64}$/.test(p.code)) throw new HttpError(400, 'Некорректный код');
   },
   async gameSession() {
     return { accessToken: 'demo', uuid: crypto.createHash('md5').update(user.name).digest('hex'), name: user.name, guardKey: 'demo' };

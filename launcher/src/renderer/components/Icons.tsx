@@ -89,3 +89,16 @@ export function Watermelon(p: P) {
     </svg>
   );
 }
+
+// ---- 1.2: админка, окно, статистика ----
+export const IconCrown = I(<><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5Z" /><path d="M5 19h14" /></>);
+export const IconExpand = I(<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />);
+export const IconShrink = I(<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" />);
+export const IconMaximize = I(<rect x="5" y="5" width="14" height="14" rx="2" />);
+export const IconRestore = I(<><rect x="5" y="8" width="11" height="11" rx="2" /><path d="M8 8V6a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1h-2" /></>);
+export const IconServer = I(<><rect x="3" y="4" width="18" height="7" rx="2" /><rect x="3" y="13" width="18" height="7" rx="2" /><path d="M7 7.5h.01M7 16.5h.01" /></>);
+export const IconMegaphone = I(<><path d="M3 11v2a2 2 0 0 0 2 2h2l5 4V5L7 9H5a2 2 0 0 0-2 2Z" /><path d="M16 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" /></>);
+export const IconCalendar = I(<><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></>);
+export const IconSword = I(<><path d="M14.5 17.5 3 6V3h3l11.5 11.5" /><path d="m13 19 6-6M16 16l4 4M19 21l2-2" /></>);
+export const IconPickaxe = I(<><path d="M3 21l9-9" /><path d="M14.5 3.5c3 .5 5.5 3 6 6-2.5-1.5-5-2-7.5-1.5M14.5 3.5C13.5 6 14 8.5 15.5 11" /></>);
+export const IconCompass = I(<><circle cx="12" cy="12" r="9" /><path d="m15.5 8.5-2 5-5 2 2-5Z" /></>);

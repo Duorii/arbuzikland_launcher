@@ -4,19 +4,46 @@ import { env } from '../env.js';
 import { ApiError, authenticate } from '../lib/auth.js';
 import { ping, type Ping } from '../lib/slp.js';
 
-type Vote = 'plan' | 'w1' | 'w2' | 'w3';
-const VOTES: Vote[] = ['plan', 'w1', 'w2', 'w3'];
+type Vote = 'm1' | 'plan' | 'w1' | 'w2' | 'w3';
+/** m1 — вайп на неделю раньше, plan — по плану, w1..w3 — продлить сезон на 1–3 недели. */
+const VOTES: Vote[] = ['m1', 'plan', 'w1', 'w2', 'w3'];
 
 let statusCache: { at: number; value: Ping } | null = null;
 
+interface WipeRow {
+  next_wipe_at: string;
+  season_start_at: string | null;
+  voting_open: number;
+}
+
+/**
+ * Голосование открыто, только если: админ его не закрыл, с начала сезона прошло WIPE_VOTE_AFTER_DAYS дней
+ * (по умолчанию 15 — половина сезона) и вайп ещё не наступил. Проверяется здесь, а не в лаунчере.
+ */
+function wipeState(now = Date.now()) {
+  const w = db.prepare('SELECT next_wipe_at, season_start_at, voting_open FROM wipe WHERE id = 1').get() as unknown as WipeRow;
+  const next = Date.parse(w.next_wipe_at);
+  const start = w.season_start_at ? Date.parse(w.season_start_at) : next - 30 * 86400000;
+  const opensAt = start + env.wipeVoteAfterDays * 86400000;
+  const open = !!w.voting_open && now >= opensAt && now < next;
+  return { w, start, opensAt, open };
+}
+
 function wipeInfo(userId: number | null) {
-  const w = db.prepare('SELECT next_wipe_at, voting_open FROM wipe WHERE id = 1').get() as { next_wipe_at: string; voting_open: number };
-  const counts = { plan: 0, w1: 0, w2: 0, w3: 0 };
+  const { w, start, opensAt, open } = wipeState();
+  const counts: Record<Vote, number> = { m1: 0, plan: 0, w1: 0, w2: 0, w3: 0 };
   for (const r of db.prepare('SELECT option, COUNT(*) AS n FROM wipe_votes GROUP BY option').all() as { option: Vote; n: number }[]) {
     counts[r.option] = r.n;
   }
   const mine = userId ? (db.prepare('SELECT option FROM wipe_votes WHERE user_id = ?').get(userId) as { option: Vote } | undefined) : undefined;
-  return { nextWipeAt: w.next_wipe_at, votes: counts, myVote: mine?.option ?? null, votingOpen: !!w.voting_open };
+  return {
+    nextWipeAt: w.next_wipe_at,
+    seasonStartAt: new Date(start).toISOString(),
+    votingOpensAt: new Date(opensAt).toISOString(),
+    votes: counts,
+    myVote: mine?.option ?? null,
+    votingOpen: open,
+  };
 }
 
 export async function dataRoutes(app: FastifyInstance) {
@@ -36,8 +63,8 @@ export async function dataRoutes(app: FastifyInstance) {
       kind
         ? db.prepare('SELECT * FROM news WHERE kind = ? ORDER BY date DESC LIMIT ?').all(kind, limit)
         : db.prepare('SELECT * FROM news ORDER BY date DESC LIMIT ?').all(limit)
-    ) as { id: number; kind: string; title: string; date: string; cover: string | null; body: string }[];
-    return { ok: true, items: rows.map((r) => ({ ...r, id: String(r.id), cover: r.cover ?? undefined })) };
+    ) as { id: number; kind: string; title: string; date: string; cover: string | null; art: string | null; body: string }[];
+    return { ok: true, items: rows.map((r) => ({ ...r, id: String(r.id), cover: r.cover ?? undefined, art: r.art ?? undefined })) };
   });
 
   /** Вайп: доступен без входа, но с токеном возвращает и голос игрока. */
@@ -51,15 +78,21 @@ export async function dataRoutes(app: FastifyInstance) {
     const { user } = await authenticate(req);
     const option = (req.body as any)?.option as Vote;
     if (!VOTES.includes(option)) throw new ApiError(400, 'Некорректный вариант');
-    const open = (db.prepare('SELECT voting_open FROM wipe WHERE id = 1').get() as { voting_open: number }).voting_open;
-    if (!open) throw new ApiError(403, 'Голосование закрыто');
+    const st = wipeState();
+    if (!st.open) {
+      if (Date.now() < st.opensAt) {
+        const d = Math.ceil((st.opensAt - Date.now()) / 86400000);
+        throw new ApiError(403, `Голосование откроется через ${d} дн. — после середины сезона`);
+      }
+      throw new ApiError(403, 'Голосование закрыто');
+    }
     db.prepare('INSERT INTO wipe_votes (user_id, option) VALUES (?, ?) ON CONFLICT(user_id) DO UPDATE SET option = excluded.option').run(user.id, option);
     return { ok: true, wipe: wipeInfo(user.id) };
   });
 
   app.get('/profile/me', async (req) => {
     const { user } = await authenticate(req);
-    const stats = db.prepare('SELECT label, value FROM user_stats WHERE user_id = ? ORDER BY sort').all(user.id) as { label: string; value: string }[];
+    const stats = db.prepare('SELECT key, label, value FROM user_stats WHERE user_id = ? ORDER BY sort').all(user.id) as { key: string; label: string; value: string }[];
     const linked = new Map(
       (db.prepare('SELECT provider, handle FROM user_links WHERE user_id = ?').all(user.id) as { provider: string; handle: string }[]).map((l) => [l.provider, l.handle]),
     );

@@ -1,21 +1,40 @@
+import { useEffect, useState } from 'react';
+import type { WindowState } from '../../shared/ipc';
 import { bridge } from '../lib/bridge';
 import { useI18n } from '../lib/i18n';
-import { IconClose, IconMin, Watermelon } from './Icons';
+import { IconClose, IconExpand, IconMin, IconShrink, Watermelon } from './Icons';
 
-export function TitleBar({ demo }: { demo: boolean }) {
+/** Своя рамка окна: свернуть · полноэкранный режим (F11) · закрыть. Двойной клик по полосе — развернуть. */
+export function TitleBar() {
   const { t } = useI18n();
+  const [win, setWin] = useState<WindowState>({ maximized: false, fullscreen: false });
+
+  useEffect(() => {
+    void bridge().app.windowState().then(setWin);
+    return bridge().app.onWindowState(setWin);
+  }, []);
+
   return (
-    <header className="titlebar" onDoubleClick={() => bridge().app.toggleMaximize()}>
+    <header className={`titlebar${win.fullscreen ? ' titlebar--fs' : ''}`} onDoubleClick={() => bridge().app.toggleMaximize()}>
       <div className="titlebar__brand">
         <Watermelon />
         Arbuzik Land Client
       </div>
-      {demo && <span className="titlebar__badge">{t('common.demo')}</span>}
       <div className="titlebar__spacer" />
-      <button className="winbtn" aria-label="Свернуть" onClick={() => bridge().app.minimize()}>
+      <button className="winbtn" aria-label={t('win.minimize')} title={t('win.minimize')} onClick={() => bridge().app.minimize()}>
         <IconMin />
       </button>
-      <button className="winbtn winbtn--close" aria-label="Закрыть" onClick={() => bridge().app.close()}>
+      <button
+        className="winbtn winbtn--fs"
+        aria-label={win.fullscreen ? t('win.exitFullscreen') : t('win.fullscreen')}
+        title={`${win.fullscreen ? t('win.exitFullscreen') : t('win.fullscreen')} (F11)`}
+        aria-pressed={win.fullscreen}
+        onClick={() => bridge().app.toggleFullscreen()}
+        onDoubleClick={(e) => e.stopPropagation()}
+      >
+        {win.fullscreen ? <IconShrink /> : <IconExpand />}
+      </button>
+      <button className="winbtn winbtn--close" aria-label={t('win.close')} title={t('win.close')} onClick={() => bridge().app.close()}>
         <IconClose />
       </button>
     </header>

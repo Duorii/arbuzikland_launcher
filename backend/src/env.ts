@@ -23,6 +23,16 @@ export const env = {
     return req('SERVER_API_SECRET');
   },
   adminToken: process.env.ADMIN_TOKEN ?? '',
+  /**
+   * Ники с доступом к админ-режиму лаунчера (через запятую, регистр не важен).
+   * Проверяется ТОЛЬКО здесь, на сервере: лаунчер лишь показывает вкладку тем, кому сервер сказал admin: true.
+   */
+  adminNames: (process.env.ADMIN_NAMES ?? '')
+    .split(',')
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean),
+  /** Голосование за перенос вайпа открывается, когда с начала сезона прошло столько дней (по умолчанию — половина месяца). */
+  wipeVoteAfterDays: Math.max(0, Number(process.env.WIPE_VOTE_AFTER_DAYS ?? 15) || 0),
   manifestPublicKey: process.env.MANIFEST_PUBLIC_KEY ?? '',
   mcHost: process.env.MC_HOST ?? '127.0.0.1',
   mcPort: Number(process.env.MC_PORT ?? 25565),

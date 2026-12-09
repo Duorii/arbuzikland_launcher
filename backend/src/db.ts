@@ -59,17 +59,19 @@ CREATE TABLE IF NOT EXISTS news (
   title TEXT NOT NULL,
   date TEXT NOT NULL,
   cover TEXT,
+  art TEXT,
   body TEXT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS wipe (
   id INTEGER PRIMARY KEY CHECK (id = 1),
   next_wipe_at TEXT NOT NULL,
+  season_start_at TEXT,
   voting_open INTEGER NOT NULL DEFAULT 1
 );
 CREATE TABLE IF NOT EXISTS wipe_votes (
   user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
-  option TEXT NOT NULL CHECK (option IN ('plan','w1','w2','w3'))
+  option TEXT NOT NULL CHECK (option IN ('m1','plan','w1','w2','w3'))
 );
 
 CREATE TABLE IF NOT EXISTS promo_codes (
@@ -116,7 +118,35 @@ CREATE TABLE IF NOT EXISTS guard_log (
 );
 `);
 
-db.prepare(`INSERT OR IGNORE INTO wipe (id, next_wipe_at) VALUES (1, ?)`).run(new Date(Date.now() + 30 * 86400000).toISOString());
+// ---- миграции старых баз (таблицы уже были созданы прошлой версией) ----
+const hasColumn = (table: string, col: string) =>
+  (db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).some((c) => c.name === col);
+if (!hasColumn('news', 'art')) db.exec('ALTER TABLE news ADD COLUMN art TEXT');
+if (!hasColumn('wipe', 'season_start_at')) db.exec('ALTER TABLE wipe ADD COLUMN season_start_at TEXT');
+// Вариант «−1 неделя» (m1): в SQLite CHECK не меняется — пересоздаём таблицу голосов, сохраняя голоса.
+const votesSql = (db.prepare(`SELECT sql FROM sqlite_master WHERE name = 'wipe_votes'`).get() as { sql: string } | undefined)?.sql ?? '';
+if (!votesSql.includes("'m1'")) {
+  db.exec(`
+    BEGIN;
+    ALTER TABLE wipe_votes RENAME TO wipe_votes_old;
+    CREATE TABLE wipe_votes (
+      user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+      option TEXT NOT NULL CHECK (option IN ('m1','plan','w1','w2','w3'))
+    );
+    INSERT INTO wipe_votes SELECT user_id, option FROM wipe_votes_old;
+    DROP TABLE wipe_votes_old;
+    COMMIT;
+  `);
+}
+
+// Новый сезон по умолчанию: начался сейчас, вайп через 30 дней.
+db.prepare(`INSERT OR IGNORE INTO wipe (id, next_wipe_at, season_start_at) VALUES (1, ?, ?)`).run(
+  new Date(Date.now() + 30 * 86400000).toISOString(),
+  new Date().toISOString(),
+);
+db.prepare(`UPDATE wipe SET season_start_at = ? WHERE id = 1 AND season_start_at IS NULL`).run(
+  new Date(Date.parse((db.prepare('SELECT next_wipe_at FROM wipe WHERE id = 1').get() as { next_wipe_at: string }).next_wipe_at) - 30 * 86400000).toISOString(),
+);
 
 export interface UserRow {
   id: number;

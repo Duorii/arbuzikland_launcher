@@ -52,6 +52,14 @@ export async function accessToken(): Promise<string | null> {
   return refreshing;
 }
 
+/**
+ * Флаг admin из последнего ответа бэкенда. Он лишь открывает вкладку и разрешает свой адрес сервера:
+ * сами админ-действия бэкенд проверяет по нику на своей стороне.
+ */
+export function isAdminAccount(): boolean {
+  return account?.admin === true;
+}
+
 export async function currentAccount(): Promise<Account | null> {
   if (account && getAccessToken()) return account;
   return (await accessToken()) ? account : null;

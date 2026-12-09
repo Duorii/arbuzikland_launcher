@@ -37,7 +37,8 @@ export function hardenSession(): void {
     if (isDev && url.startsWith('ws://localhost')) return cb({});
     try {
       const u = new URL(url);
-      if (u.protocol === 'https:' && details.resourceType === 'image' && (u.hostname === 'arbuzikland.fun' || u.hostname.endsWith('.arbuzikland.fun'))) {
+      // Картинки и видео-обложки новостей — только со своих доменов и только по HTTPS.
+      if (u.protocol === 'https:' && (details.resourceType === 'image' || details.resourceType === 'media') && (u.hostname === 'arbuzikland.fun' || u.hostname.endsWith('.arbuzikland.fun'))) {
         return cb({});
       }
     } catch {

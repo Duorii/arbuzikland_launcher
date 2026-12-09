@@ -1,7 +1,7 @@
 {
   "name": "arbuzik-land-client",
   "productName": "Arbuzik Land Client",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "description": "Лаунчер Minecraft-сервера Arbuzik Land",
   "author": "_ontopia_",
   "homepage": "https://arbuzikland.fun",
@@ -37,7 +37,6 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-markdown": "^10.1.0",
-    "skinview3d": "^3.4.2",
     "typescript": "^5.9.0",
     "vite": "^8.4.1"
   }

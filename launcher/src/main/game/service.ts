@@ -9,7 +9,7 @@ import { log } from '../log';
 import { fetchManifest, type Manifest } from './manifest';
 import { assetDownloads, buildPlan, removeExtras } from './integrity';
 import { downloadAll } from './downloader';
-import { launchGame } from './launch';
+import { launchGame, serverAddress } from './launch';
 
 type Listener = (s: PlayState) => void;
 
@@ -107,7 +107,7 @@ class GameService {
       if (!token) return this.set({ phase: 'error', message: 'Войдите в аккаунт' });
 
       const m = await this.sync(full);
-      this.set({ phase: 'launching' });
+      this.set({ phase: 'launching', message: serverAddress(getSettings()) });
       const session = await backend.gameSession(token);
       this.child = await launchGame({
         root: gameDir(),
@@ -121,7 +121,7 @@ class GameService {
         },
       });
       this.onLaunched?.();
-      return this.set({ phase: 'running' });
+      return this.set({ phase: 'running', message: serverAddress(getSettings()) });
     } catch (e: any) {
       log.error('Запуск игры', e);
       return this.set({ phase: 'error', message: e?.message ?? String(e) });
@@ -153,9 +153,10 @@ class GameService {
         await this.sleep(70);
       }
     }
-    this.set({ phase: 'launching' });
-    await this.sleep(800);
-    this.set({ phase: 'running' });
+    this.set({ phase: 'launching', message: serverAddress(getSettings()) });
+    await this.sleep(900);
+    log.info(`Демо: игра «запущена», сервер ${serverAddress(getSettings())}`);
+    this.set({ phase: 'running', message: serverAddress(getSettings()) });
     setTimeout(() => this.set({ phase: 'ready' }), 8000);
     return this.state;
   }

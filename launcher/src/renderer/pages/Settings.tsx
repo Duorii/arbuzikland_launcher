@@ -152,6 +152,13 @@ export function Settings({ settings, onChange, info, play, onRepair }: { setting
             <Toggle label={t('settings.animated')} on={settings.animatedBackground} onChange={(v) => onChange({ animatedBackground: v })} />
           </div>
           <div className="setting">
+            <div>
+              <div className="setting__label">{t('settings.motion')}</div>
+              <div className="setting__desc">{t('settings.motion.desc')}</div>
+            </div>
+            <Toggle label={t('settings.motion')} on={settings.motion} onChange={(v) => onChange({ motion: v })} />
+          </div>
+          <div className="setting">
             <div className="setting__label">{t('settings.lang')}</div>
             <select className="select" value={settings.lang} onChange={(e) => onChange({ lang: e.target.value === 'en' ? 'en' : 'ru' })}>
               <option value="ru">Русский</option>
@@ -177,6 +184,7 @@ export function Settings({ settings, onChange, info, play, onRepair }: { setting
           </div>
           <p className="muted small" style={{ marginBottom: 0 }}>
             {t('settings.about')}: Arbuzik Land Client · {t('settings.version', { v: info.version })} · {info.platform}-{info.arch}
+            {info.demoMode && <> · {t('settings.demo')}</>}
             <br />
             <span className="selectable">{info.gameDir}</span>
           </p>
