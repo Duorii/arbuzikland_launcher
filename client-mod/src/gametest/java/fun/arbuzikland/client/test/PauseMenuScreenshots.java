@@ -10,6 +10,20 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.minecraft.client.gui.screen.GameMenuScreen;
 
+import fun.arbuzikland.client.screen.ArbuzStatsScreen;
+import net.minecraft.block.Block;
+import net.minecraft.block.Blocks;
+import net.minecraft.client.gui.screen.ingame.InventoryScreen;
+import net.minecraft.client.gui.screen.option.OptionsScreen;
+import net.minecraft.client.gui.screen.option.VideoOptionsScreen;
+import net.minecraft.entity.EntityType;
+import net.minecraft.item.Items;
+import net.minecraft.screen.NamedScreenHandlerFactory;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.stat.Stats;
+import net.minecraft.util.math.BlockPos;
+
 import java.util.List;
 
 /**
@@ -52,6 +66,10 @@ public class PauseMenuScreenshots implements FabricClientGameTest {
                         new ServerState.Quest("Собери 32 арбуза", 21, 32, "minecraft:melon_slice"),
                         new ServerState.Quest("Поймай 5 рыб", 5, 5, "minecraft:cod"),
                         new ServerState.Quest("Слепи снеговика", 0, 1, "minecraft:carved_pumpkin"));
+                ServerState.rank = "Фермер";
+                ServerState.rankColor = 0xFF5FD08A;
+                ServerState.subscription = "Арбуз+";
+                ServerState.subscriptionColor = 0xFFFFB45A;
                 ServerState.reward = new ServerState.Reward("Ежедневный подарок", now + 22L * 3_600_000L + 37L * 60_000L, "minecraft:emerald");
                 mc.setScreen(null);
             });
@@ -71,7 +89,84 @@ public class PauseMenuScreenshots implements FabricClientGameTest {
             ctx.runOnClient(mc -> mc.setScreen(null));
             ctx.waitTicks(2);
 
-            // 4. Видео анимаций: подменённые часы, ровно 30 кадров в секунду
+            // 4. Своя статистика (накручиваем немного цифр, чтобы было что показать)
+            sp.getServer().runOnServer(server -> {
+                ServerPlayerEntity pl = server.getPlayerManager().getPlayerList().get(0);
+                var h = pl.getStatHandler();
+                h.setStat(pl, Stats.CUSTOM.getOrCreateStat(Stats.PLAY_TIME), 20 * 60 * (60 * 41 + 17));
+                h.setStat(pl, Stats.CUSTOM.getOrCreateStat(Stats.WALK_ONE_CM), 4_830_000);
+                h.setStat(pl, Stats.CUSTOM.getOrCreateStat(Stats.SPRINT_ONE_CM), 2_110_000);
+                h.setStat(pl, Stats.CUSTOM.getOrCreateStat(Stats.JUMP), 12_480);
+                h.setStat(pl, Stats.CUSTOM.getOrCreateStat(Stats.DEATHS), 14);
+                h.setStat(pl, Stats.CUSTOM.getOrCreateStat(Stats.MOB_KILLS), 1_284);
+                h.setStat(pl, Stats.CUSTOM.getOrCreateStat(Stats.PLAYER_KILLS), 3);
+                h.setStat(pl, Stats.CUSTOM.getOrCreateStat(Stats.DAMAGE_DEALT), 182_400);
+                h.setStat(pl, Stats.CUSTOM.getOrCreateStat(Stats.DAMAGE_TAKEN), 61_200);
+                h.setStat(pl, Stats.CUSTOM.getOrCreateStat(Stats.FISH_CAUGHT), 57);
+                h.setStat(pl, Stats.CUSTOM.getOrCreateStat(Stats.TRADED_WITH_VILLAGER), 96);
+                int[] mined = {8420, 3310, 1902, 1210, 640, 212};
+                Block[] blocks = {Blocks.STONE, Blocks.DEEPSLATE, Blocks.DIRT, Blocks.MELON, Blocks.OAK_LOG, Blocks.IRON_ORE};
+                for (int i = 0; i < blocks.length; i++) h.setStat(pl, Stats.MINED.getOrCreateStat(blocks[i]), mined[i]);
+                h.setStat(pl, Stats.CRAFTED.getOrCreateStat(Items.TORCH), 420);
+                h.setStat(pl, Stats.CRAFTED.getOrCreateStat(Items.BREAD), 133);
+                int[] killed = {512, 344, 201, 120, 64, 43};
+                EntityType<?>[] mobs = {EntityType.ZOMBIE, EntityType.SKELETON, EntityType.CREEPER, EntityType.SPIDER, EntityType.ENDERMAN, EntityType.DROWNED};
+                for (int i = 0; i < mobs.length; i++) h.setStat(pl, Stats.KILLED.getOrCreateStat(mobs[i]), killed[i]);
+            });
+            ctx.setScreen(() -> new ArbuzStatsScreen(null));
+            ctx.waitForScreen(ArbuzStatsScreen.class);
+            waitReal(ctx, 0.45);
+            ctx.takeScreenshot("stats-opening");
+            ctx.getInput().setCursorPos(500, 440);
+            waitReal(ctx, 2.0);
+            ctx.takeScreenshot("stats");
+
+            // 5. Настройки и графика (ванильные экраны в арбузной коже)
+            ctx.getInput().setCursorPos(960, 300);
+            ctx.runOnClient(mc -> mc.setScreen(new OptionsScreen(null, mc.options)));
+            waitReal(ctx, 0.6);
+            ctx.takeScreenshot("options");
+            ctx.runOnClient(mc -> mc.setScreen(new VideoOptionsScreen(null, mc, mc.options)));
+            waitReal(ctx, 0.6);
+            ctx.takeScreenshot("video-options");
+
+            // 6. Окна с инвентарём
+            sp.getServer().runCommand("give @a minecraft:melon_slice 48");
+            sp.getServer().runCommand("give @a minecraft:diamond_sword");
+            sp.getServer().runCommand("give @a minecraft:oak_log 23");
+            sp.getServer().runCommand("give @a minecraft:iron_ingot 17");
+            sp.getServer().runCommand("give @a minecraft:lapis_lazuli 12");
+            sp.getServer().runCommand("give @a minecraft:coal 9");
+            ctx.waitTicks(5);
+            ctx.runOnClient(mc -> {
+                mc.getToastManager().clear();
+                mc.inGameHud.getChatHud().clear(false);
+                mc.setScreen(new InventoryScreen(mc.player));
+            });
+            waitReal(ctx, 0.5);
+            ctx.takeScreenshot("container-inventory");
+            Block[] stations = {Blocks.CRAFTING_TABLE, Blocks.FURNACE, Blocks.ANVIL, Blocks.ENCHANTING_TABLE, Blocks.STONECUTTER, Blocks.CHEST};
+            String[] names = {"crafting", "furnace", "anvil", "enchanting", "stonecutter", "chest"};
+            for (int i = 0; i < stations.length; i++) {
+                Block b = stations[i];
+                ctx.runOnClient(mc -> mc.setScreen(null));
+                sp.getServer().runOnServer(server -> {
+                    ServerPlayerEntity pl = server.getPlayerManager().getPlayerList().get(0);
+                    ServerWorld w = pl.getEntityWorld();
+                    BlockPos pos = pl.getBlockPos().add(2, 0, 0);
+                    w.setBlockState(pos, b.getDefaultState());
+                    NamedScreenHandlerFactory f = w.getBlockState(pos).createScreenHandlerFactory(w, pos);
+                    if (f != null) pl.openHandledScreen(f);
+                });
+                ctx.waitTicks(4);
+                ctx.runOnClient(mc -> mc.getToastManager().clear());
+                waitReal(ctx, 0.4);
+                ctx.takeScreenshot("container-" + names[i]);
+            }
+            ctx.runOnClient(mc -> mc.setScreen(null));
+            ctx.waitTicks(2);
+
+            // 7. Видео анимаций: подменённые часы, ровно 30 кадров в секунду
             recordVideo(ctx);
         }
     }
@@ -86,7 +181,7 @@ public class PauseMenuScreenshots implements FabricClientGameTest {
         ctx.setScreen(() -> new GameMenuScreen(true));
         ctx.waitForScreen(PauseScreen.class);
         frames(ctx, 1.5);                                   // появление
-        float[] ys = {384, 454, 524, 594, 664, 734};
+        float[] ys = {384, 460, 536, 612, 688};
         for (float y : ys) {                                // пробегаем мышкой по меню
             ctx.getInput().setCursorPos(300, y);
             frames(ctx, 0.22);

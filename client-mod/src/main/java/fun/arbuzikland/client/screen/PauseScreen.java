@@ -13,12 +13,10 @@ import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.cursor.StandardCursors;
 import net.minecraft.client.gui.screen.ConfirmLinkScreen;
 import net.minecraft.client.gui.screen.GameMenuScreen;
-import net.minecraft.client.gui.screen.StatsScreen;
 import net.minecraft.client.gui.screen.TitleScreen;
 import net.minecraft.client.gui.screen.advancement.AdvancementsScreen;
 import net.minecraft.client.gui.screen.multiplayer.ConnectScreen;
 import net.minecraft.client.gui.screen.multiplayer.MultiplayerScreen;
-import net.minecraft.client.gui.screen.multiplayer.SocialInteractionsScreen;
 import net.minecraft.client.gui.screen.option.OptionsScreen;
 import net.minecraft.client.gui.screen.option.VideoOptionsScreen;
 import net.minecraft.client.input.KeyInput;
@@ -67,7 +65,6 @@ public class PauseScreen extends GameMenuScreen {
 
     private static final ItemStack ICON_ADV = new ItemStack(Items.KNOWLEDGE_BOOK);
     private static final ItemStack ICON_STATS = new ItemStack(Items.FILLED_MAP);
-    private static final ItemStack ICON_PLAYERS = new ItemStack(Items.CAKE);
     private static final ItemStack ICON_VIDEO = new ItemStack(Items.SPYGLASS);
     private static final ItemStack ICON_OPTIONS = new ItemStack(Items.COMPARATOR);
     private static final ItemStack ICON_ANIM = new ItemStack(Items.FIREWORK_ROCKET);
@@ -82,15 +79,6 @@ public class PauseScreen extends GameMenuScreen {
     private static final ItemStack ICON_EMERALD = new ItemStack(Items.EMERALD);
     private static final ItemStack ICON_GLISTER = new ItemStack(Items.GLISTERING_MELON_SLICE);
     private static final ItemStack ICON_HEAD = new ItemStack(Items.PLAYER_HEAD);
-
-    private static final String[] TIPS_NO_ARMOR = {
-            "Надень броню — арбузы любят, когда ты цел",
-            "Без брони даже курица опасна. Почти",
-    };
-    private static final String[] TIPS_ARMOR = {
-            "Выглядишь грозно. Арбузы впечатлены",
-            "Броня блестит — можно и в приключения",
-    };
 
     // ----------------------------------------------------------------- состояние
     private double openedAt = -1;
@@ -117,7 +105,6 @@ public class PauseScreen extends GameMenuScreen {
     private boolean draggingModel;
     private final Anim.Spring yawSpring = new Anim.Spring(0, 90, 18);
 
-    private final int tipSeed = (int) (System.nanoTime() & 0xFF);
     private int mouseX, mouseY;
 
     public PauseScreen() {
@@ -438,13 +425,12 @@ public class PauseScreen extends GameMenuScreen {
         ui.pop();
 
         // пункты меню
-        String[] ids = {"adv", "stats", "players", "video", "options", "anim"};
-        String[] labels = {"Достижения", "Статистика", "Игроки онлайн", "Графика и FPS", "Настройки", "Анимации"};
-        ItemStack[] icons = {ICON_ADV, ICON_STATS, ICON_PLAYERS, ICON_VIDEO, ICON_OPTIONS, ICON_ANIM};
+        String[] ids = {"adv", "stats", "video", "options", "anim"};
+        String[] labels = {"Достижения", "Статистика", "Графика и FPS", "Настройки", "Анимации"};
+        ItemStack[] icons = {ICON_ADV, ICON_STATS, ICON_VIDEO, ICON_OPTIONS, ICON_ANIM};
         Runnable[] actions = {
                 () -> open(new AdvancementsScreen(client.player.networkHandler.getAdvancementHandler(), this)),
-                () -> open(new StatsScreen(this, client.player.getStatHandler())),
-                () -> open(new SocialInteractionsScreen(this)),
+                () -> open(new ArbuzStatsScreen(this)),
                 () -> open(new VideoOptionsScreen(this, client, client.options)),
                 () -> open(new OptionsScreen(this, client.options)),
                 () -> {
@@ -458,9 +444,9 @@ public class PauseScreen extends GameMenuScreen {
             ui.push();
             ui.translate(-26 * (1 - ip), 0);
             ui.setAlpha(ip * base);
-            menuItem(ui, ids[i], LX + 24, y, LW - 48, 64, labels[i], icons[i], actions[i], false, i == 5);
+            menuItem(ui, ids[i], LX + 24, y, LW - 48, 64, labels[i], icons[i], actions[i], false, i == ids.length - 1);
             ui.pop();
-            y += 70;
+            y += 76;
         }
 
         // разделитель с ромбиком
@@ -599,38 +585,8 @@ public class PauseScreen extends GameMenuScreen {
         ui.scaleAt(0.94f + 0.06f * sp, CX + CW / 2, 520);
         ui.setAlpha(Anim.ease(pc) * base);
 
-        // карточка игрока
-        float y = 56, h = 236;
-        ui.shadow(CX, y + 16, CW, h, 44, 0x8C060210);
-        ui.panel(CX, y, CW, h, 28, Colors.GLASS, Colors.LINE_2, 1.5f);
-        ui.glow(CX + CW / 2, y, 360, 110, Colors.alpha(Colors.MELON, 0.10f));
-        String name = client.getSession().getUsername();
-        ui.text(name, CX + CW / 2, y + 54, Font.DISPLAY, 36, Colors.SNOW, 0.5f);
-
-        // плашка-статус: честно, без донат-рангов
-        String tag = "Житель Арбузленда";
-        float tw = ui.measure(tag, Font.TEXT, 19) + 64;
-        float tagX = CX + CW / 2 - tw / 2;
-        ui.panel(tagX, y + 88, tw, 40, 20, 0xFF2A2138, Colors.alpha(Colors.RIND, 0.45f), 1.5f);
-        ui.item(ICON_MELON, tagX + 12, y + 96, 24);
-        ui.text(tag, tagX + 42, y + 108, Font.TEXT, 19, Colors.SNOW, 0);
-
-        // фишки: броня, здоровье, уровень
-        LivingEntity pl = client.player;
-        int armor = pl == null ? 0 : pl.getArmor();
-        int hp = pl == null ? 20 : MathHelper.ceil(pl.getHealth());
-        int lvl = client.player == null ? 0 : client.player.experienceLevel;
-        String[] chips = {"Броня " + armor, "Здоровье " + hp, "Уровень " + lvl};
-        int[] chipColor = {Colors.FROST, Colors.MELON, Colors.RIND};
-        float cw = 178, gap = 14, cx0 = CX + CW / 2 - (cw * 3 + gap * 2) / 2;
-        for (int i = 0; i < 3; i++) {
-            float cx = cx0 + i * (cw + gap);
-            ui.panel(cx, y + 142, cw, 44, 16, 0xFF221B30, Colors.LINE_2, 1.5f);
-            ui.circle(cx + 22, y + 164, 6, chipColor[i]);
-            ui.text(chips[i], cx + 38, y + 164, Font.TEXT, 19, Colors.SNOW, 0);
-        }
-        String[] tips = armor > 0 ? TIPS_ARMOR : TIPS_NO_ARMOR;
-        ui.text(tips[tipSeed % tips.length], CX + CW / 2, y + 210, Font.TEXT, 17, Colors.MUTED, 0.5f);
+        // плашка игрока: только ранг, ник и подписка (всё косметика, на игру не влияет)
+        drawPlate(ui, CX, 56, CW, 112);
 
         // подиум под игроком: пульсирующие кольца
         float mcx = CX + CW / 2, floorY = 772;
@@ -647,10 +603,10 @@ public class PauseScreen extends GameMenuScreen {
         }
 
         // слоты брони
-        drawSlot(ui, CX + 40, 352, "Шлем", EquipmentSlot.HEAD);
-        drawSlot(ui, CX + 40, 552, "Поножи", EquipmentSlot.LEGS);
-        drawSlot(ui, CX + CW - 40 - 108, 352, "Нагрудник", EquipmentSlot.CHEST);
-        drawSlot(ui, CX + CW - 40 - 108, 552, "Ботинки", EquipmentSlot.FEET);
+        drawSlot(ui, CX + 40, 262, "Шлем", EquipmentSlot.HEAD);
+        drawSlot(ui, CX + 40, 522, "Поножи", EquipmentSlot.LEGS);
+        drawSlot(ui, CX + CW - 40 - 108, 262, "Нагрудник", EquipmentSlot.CHEST);
+        drawSlot(ui, CX + CW - 40 - 108, 522, "Ботинки", EquipmentSlot.FEET);
 
         // кнопки под моделью
         float by = 812;
@@ -679,7 +635,7 @@ public class PauseScreen extends GameMenuScreen {
         // сама модель (3D-элемент рисуется вне матрицы — передаём GUI-координаты)
         float alpha = Anim.ease(pc) * base;
         if (alpha > 0.6f && client.player != null) {
-            float mx1 = CX + 170, my1 = 340, mx2 = CX + CW - 170, my2 = 776;
+            float mx1 = CX + 170, my1 = 214, mx2 = CX + CW - 170, my2 = 776;
             int gx1 = ui.toGuiX(mx1), gy1 = ui.toGuiY(my1), gx2 = ui.toGuiX(mx2), gy2 = ui.toGuiY(my2);
             modelRectGui = new float[]{gx1, gy1, gx2, gy2};
             float idle = animated() && !draggingModel ? (float) Math.sin(t * 0.55) * 22 : 0;
@@ -688,6 +644,48 @@ public class PauseScreen extends GameMenuScreen {
             int size = Math.round((gy2 - gy1) / 2.6f * (0.94f + 0.06f * sp));
             drawPlayer(ui.ctx, gx1, gy1, gx2, gy2, size, yaw, mouseYn * 12, client.player);
         }
+    }
+
+    /** Плашка как в референсе: слева ранг, в центре ник, справа подписка (если есть). */
+    private void drawPlate(Ui ui, float x, float y, float w, float h) {
+        ui.shadow(x, y + 16, w, h, 44, 0x8C060210);
+        ui.panel(x, y, w, h, 28, Colors.GLASS, Colors.LINE_2, 1.5f);
+        ui.glow(x + w / 2, y, 360, 100, Colors.alpha(Colors.MELON, 0.10f));
+        float cy = y + h / 2;
+        double t = t();
+
+        // ранг
+        String rank = ServerState.rank;
+        int rc = ServerState.rankColor;
+        float rw = ui.measure(rank, Font.DISPLAY, 18) + 64;
+        float rx = x + 26;
+        ui.shadow(rx, cy - 18, rw, 40, 18, Colors.alpha(rc, 0.25f));
+        ui.panel(rx, cy - 22, rw, 44, 14, Colors.lerp(0xFF1C1628, rc, 0.22f), Colors.alpha(rc, 0.75f), 1.5f);
+        ui.item(ICON_MELON, rx + 12, cy - 12, 24);
+        ui.text(rank.toUpperCase(), rx + 44, cy, Font.DISPLAY, 18, Colors.lerp(rc, 0xFFFFFFFF, 0.35f), 0);
+
+        // подписка
+        String sub = ServerState.subscription;
+        float sx2 = x + w - 26;
+        float subW = 0;
+        if (sub != null) {
+            int sc = ServerState.subscriptionColor;
+            subW = ui.measure(sub, Font.DISPLAY, 18) + 64;
+            float sx = sx2 - subW;
+            float shine = animated() ? (float) (0.5 + 0.5 * Math.sin(t * 2.2)) : 0.5f;
+            ui.shadow(sx, cy - 18, subW, 40, 18, Colors.alpha(sc, 0.2f + 0.15f * shine));
+            ui.roundGradientH(sx, cy - 22, subW, 44, 14, Colors.lerp(sc, Colors.MELON, 0.35f), sc);
+            ui.round(sx + 2, cy - 20, subW - 4, 18, 12, 0x22FFFFFF);
+            ui.image(Ui.SPARK, sx + 12, cy - 11, 22, 22, 0xFFFFFFFF);
+            ui.text(sub.toUpperCase(), sx + 42, cy, Font.DISPLAY, 18, 0xFFFFFFFF, 0);
+        }
+
+        // ник по центру свободного места, ужимается если длинный
+        String name = client.getSession().getUsername();
+        float left = rx + rw + 18, right = sx2 - subW - 18;
+        int size = 34;
+        while (size > 20 && ui.measure(name, Font.DISPLAY, size) > right - left) size -= 2;
+        ui.text(name, (left + right) / 2, cy, Font.DISPLAY, size, Colors.SNOW, 0.5f);
     }
 
     private void drawSlot(Ui ui, float x, float y, String label, EquipmentSlot slot) {
@@ -968,11 +966,12 @@ public class PauseScreen extends GameMenuScreen {
         ui.text("Арбузы будут скучать. Возвращайся скорее!", 960, y + 148, Font.TEXT, 18, Colors.MUTED, 0.5f);
 
         boolean sp = client.isInSingleplayer();
-        String[] ids = {"ex_reconnect", "ex_menu", "ex_quit"};
-        String[] labels = {sp ? "Сохранить и выйти в меню" : "Переподключиться", sp ? "Остаться" : "Выйти в главное меню", "Закрыть игру"};
+        // на сервере — только «Переподключиться» и «Закрыть игру» (в главное меню не выходим)
+        String[] ids = {"ex_reconnect", "ex_stay", "ex_quit"};
+        String[] labels = {sp ? "Сохранить и выйти в меню" : "Переподключиться", "Остаться", "Закрыть игру"};
         Runnable[] acts = {
                 sp ? this::disconnect : this::reconnect,
-                sp ? () -> setExit(false) : this::disconnect,
+                () -> setExit(false),
                 () -> client.scheduleStop(),
         };
         float by = y + 186;

@@ -39,12 +39,28 @@ Plugin channel `arbuzik:menu_state`, полезная нагрузка — од�
   "quests": [
     { "title": "Собери 32 арбуза", "progress": 21, "goal": 32, "icon": "minecraft:melon_slice" }
   ],
-  "reward": { "title": "Ежедневный подарок", "readyAt": 1765400000000, "icon": "minecraft:emerald" }
+  "reward": { "title": "Ежедневный подарок", "readyAt": 1765400000000, "icon": "minecraft:emerald" },
+  "rank": "Фермер",
+  "rankColor": "#5FD08A",
+  "subscription": "Арбуз+",
+  "subscriptionColor": "#FFB45A"
 }
 ```
 
 Время — миллисекунды Unix. `quests` — до 3 штук. `"reward": null` убирает карточку награды
 (тогда показывается голосование за сезон).
+`rank` / `subscription` — косметика для плашки в меню Esc (ранг слева, ник по центру, подписка справа);
+на игру не влияют. Без `rank` показывается «Игрок», без `subscription` (или с пустой строкой) плашки подписки нет.
+
+### Что ещё меняет мод (этап 2)
+
+- Esc: без «Игроков онлайн» и без выхода в главное меню (на сервере — «Переподключиться» / «Остаться» / «Закрыть игру»).
+- «Статистика» — свой экран `ArbuzStatsScreen`: 12 плиток, топ блоков и мобов, «за эту сессию».
+- Все ванильные кнопки и слайдеры — в арбузной коже (`skin/Skin`, миксины `PressableWidgetMixin`, `SliderWidgetMixin`),
+  фон меню — `skin/Backdrop`.
+- Окна с ячейками — перекрашенные ванильные текстуры (`tools/recolor_gui.py`, кладёт в
+  `src/main/resources/assets/minecraft/textures/gui`) + своё скруглённое окно под ними (`HandledScreenMixin`).
+  Ресурспаки игрока главнее.
 
 ## Сборка и проверка
 
