@@ -326,7 +326,7 @@ cd guard-mod && ./gradlew build         # → build/libs/arbuzik-guard-1.0.0.jar
 - Анимации только через `transform`/`opacity`; `prefers-reduced-motion` отключает их, а фон рисует один статичный кадр.
 - Фон — зацикленное видео зимней деревни: `src/renderer/public/media/background.mp4` (H.264, 1080p60, 59 с,
   стык склеен плавным переходом в 1 с) и первый кадр `background-poster.jpg`. Видео ставится на паузу, когда окно
-  скрыто или идёт игра. Переключатель «Анимированный фон» в настройках и `prefers-reduced-motion` оставляют постер.
+  скрыто или идёт игра. Видео крутится всегда (системная настройка анимаций Windows на него не влияет); остановить его можно переключателем «Анимированный фон» в настройках лаунчера — тогда остаётся постер.
 - Заменить видео: положите новый файл с тем же именем. Держите его в пределах 20–40 МБ — он входит в установщик.
   Сжать и склеить стык: `ffmpeg -ss 1 -i src.mp4 -t 1 -i src.mp4 -filter_complex "[0:v]setpts=PTS-STARTPTS[a];[1:v]setpts=PTS-STARTPTS[b];[a][b]xfade=transition=fade:duration=1:offset=<длина-2>,format=yuv420p[v]" -map "[v]" -an -c:v libx264 -crf 27 -maxrate 4500k -bufsize 9M -movflags +faststart background.mp4`,
   постер: `ffmpeg -i background.mp4 -frames:v 1 -q:v 4 background-poster.jpg`.

@@ -69,6 +69,8 @@ export function createWindow(): BrowserWindow {
       allowRunningInsecureContent: false,
       webviewTag: false,
       spellcheck: false,
+      autoplayPolicy: 'no-user-gesture-required', // видео-фон стартует сразу, без клика
+      backgroundThrottling: true,
       devTools: !app.isPackaged,
     },
   });
