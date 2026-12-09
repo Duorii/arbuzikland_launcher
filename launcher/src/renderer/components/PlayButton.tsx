@@ -1,4 +1,5 @@
 import type { PlayState } from '../../shared/ipc';
+import { CONFIG } from '../../shared/config';
 import { formatBytes, useI18n } from '../lib/i18n';
 import { IconCheck, IconDownload, IconPlay, IconRefresh } from './Icons';
 
@@ -78,7 +79,7 @@ export function PlayButton({ state, loggedIn, onPlay }: Props) {
   } else if (state.phase === 'needs-update' && state.bytesTotal) {
     sub = <span>{t('play.toDownload', { size: formatBytes(state.bytesTotal) })}</span>;
   } else if (state.phase === 'ready') {
-    sub = <span>{t('play.verified')}</span>;
+    sub = <span>{t(CONFIG.gameMode === 'vanilla' ? 'play.mode.vanilla' : 'play.verified')}</span>;
   } else if (state.phase === 'error') {
     sub = <span className="play__err">{state.message}</span>;
   }

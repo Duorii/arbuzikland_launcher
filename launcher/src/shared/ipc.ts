@@ -112,6 +112,14 @@ export interface PlayState {
   speedBps?: number;
 }
 
+/** Привязка Microsoft-аккаунта (вход в Minecraft с проверкой покупки). */
+export type MsState =
+  | { status: 'none' }
+  | { status: 'waiting'; userCode: string; verificationUri: string; expiresAt: number }
+  | { status: 'linking' }
+  | { status: 'linked'; name: string; uuid: string }
+  | { status: 'error'; message: string };
+
 export type UpdateState =
   | { status: 'idle' }
   | { status: 'checking' }
@@ -163,6 +171,13 @@ export interface ArbuzikApi {
     readLog(): Promise<string>;
     onState(cb: (s: PlayState) => void): () => void;
   };
+  ms: {
+    state(): Promise<MsState>;
+    login(): Promise<MsState>;
+    cancel(): Promise<MsState>;
+    logout(): Promise<MsState>;
+    onState(cb: (s: MsState) => void): () => void;
+  };
   settings: {
     get(): Promise<Settings>;
     set(patch: Partial<Settings>): Promise<Settings>;
@@ -200,13 +215,17 @@ export const INVOKE_CHANNELS = [
   'game:repair',
   'game:openFolder',
   'game:readLog',
+  'ms:state',
+  'ms:login',
+  'ms:cancel',
+  'ms:logout',
   'settings:get',
   'settings:set',
   'updater:state',
 ] as const;
 
 export const SEND_CHANNELS = ['win:minimize', 'win:toggleMaximize', 'win:close', 'updater:install'] as const;
-export const EVENT_CHANNELS = ['game:state', 'updater:state'] as const;
+export const EVENT_CHANNELS = ['game:state', 'updater:state', 'ms:state'] as const;
 
 export type InvokeChannel = (typeof INVOKE_CHANNELS)[number];
 export type SendChannel = (typeof SEND_CHANNELS)[number];

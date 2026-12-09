@@ -7,6 +7,7 @@ import { INVOKE_CHANNELS } from '../shared/ipc';
 import * as account from './auth/account';
 import { backend } from './auth/account';
 import { gameService } from './game/service';
+import { msCancel, msLogin, msLogout, msState, subscribeMs } from './auth/microsoft';
 import { gameDir, gameLogFile, launcherLogFile } from './paths';
 import { getSettings, setSettings, totalMemoryMb } from './settings';
 import { getUpdateState, installUpdate } from './updater';
@@ -135,10 +136,17 @@ export function registerIpc(win: BrowserWindow): void {
     return `===== launcher.log =====\n${launcher}\n\n===== игра =====\n${game || '(игра ещё не запускалась)'}`;
   });
 
+  // ---- Microsoft-аккаунт (вход в Minecraft) ----
+  handle('ms:state', () => msState());
+  handle('ms:login', () => msLogin());
+  handle('ms:cancel', () => msCancel());
+  handle('ms:logout', () => msLogout());
+
   // ---- настройки ----
   handle('settings:get', () => getSettings());
   handle('settings:set', (patch) => setSettings(patch));
   handle('updater:state', () => getUpdateState());
 
   gameService.subscribe((s) => win.webContents.send('game:state', s));
+  subscribeMs((s) => win.webContents.send('ms:state', s));
 }

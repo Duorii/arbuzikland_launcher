@@ -384,3 +384,20 @@ button { font: inherit; color: inherit; }
   *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
 }
 .reduce-motion *, .reduce-motion *::before, .reduce-motion *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
+
+/* ---------- вход через Microsoft ---------- */
+.ms { text-align: center; align-items: center; }
+.ms h2 { font-size: 22px; }
+.ms p { margin: 0; line-height: 1.5; }
+.ms .btn--block { width: 100%; }
+.ms__logo { display: grid; grid-template-columns: repeat(2, 18px); gap: 3px; margin-bottom: 4px; }
+.ms__logo i { width: 18px; height: 18px; display: block; }
+.ms__code { font-family: var(--font-head); font-size: 34px; font-weight: 700; letter-spacing: 0.18em; padding: 14px 22px; border-radius: 16px; background: rgba(255, 180, 90, 0.1); border: 1px solid rgba(255, 180, 90, 0.35); color: var(--lantern-2); user-select: all; }
+.ms__wait { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.ms__spinner { width: 16px; height: 16px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.18); border-top-color: var(--lantern); animation: ms-spin 0.9s linear infinite; flex: none; }
+@keyframes ms-spin { to { transform: rotate(360deg); } }
+.ms__done { color: var(--rind); font-weight: 700; }
+.mc-account { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 10px; font-size: 13px; }
+.mc-account b { color: var(--text, #fff6ec); }
+.mc-account .btn { padding: 4px 10px; }
+@media (prefers-reduced-motion: reduce) { .ms__spinner { animation-duration: 2.5s; } }

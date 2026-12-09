@@ -12,8 +12,8 @@ import { log } from '../log';
 export interface DownloadTask {
   url: string;
   dest: string;
-  size: number;
-  hash: string;
+  size: number; // 0 — размер заранее неизвестен
+  hash: string; // '' — источник не дал хеш (некоторые библиотеки Fabric): проверяется только HTTPS
   algo: 'sha256' | 'sha1';
   executable?: boolean;
 }
@@ -67,7 +67,7 @@ export async function downloadAll(
       if (signal?.aborted) throw new Error('Загрузка отменена');
       try {
         await downloadOne(task, add, signal);
-        if (counted !== task.size) add(task.size - counted); // выравнивание (докачка)
+        if (task.size > 0 && counted !== task.size) add(task.size - counted); // выравнивание (докачка)
         filesDone++;
         emit();
         return;
@@ -93,7 +93,7 @@ async function downloadOne(task: DownloadTask, onBytes: (n: number) => void, sig
   let offset = 0;
   try {
     offset = fs.statSync(part).size;
-    if (offset > task.size) {
+    if (task.size > 0 && offset > task.size) {
       fs.rmSync(part);
       offset = 0;
     }
@@ -119,7 +119,7 @@ async function downloadOne(task: DownloadTask, onBytes: (n: number) => void, sig
     const counter = new Transform({
       transform(chunk: Buffer, _enc, cb) {
         written += chunk.length;
-        if (written > task.size) return cb(new Error('файл больше ожидаемого'));
+        if (task.size > 0 && written > task.size) return cb(new Error('файл больше ожидаемого'));
         onBytes(chunk.length);
         cb(null, chunk);
       },
@@ -129,7 +129,7 @@ async function downloadOne(task: DownloadTask, onBytes: (n: number) => void, sig
     onBytes(offset);
   }
 
-  const actual = await hashFile(part, task.algo);
+  const actual = task.hash ? await hashFile(part, task.algo) : '';
   if (actual !== task.hash) {
     fs.rmSync(part, { force: true });
     throw new Error('хеш не совпал');

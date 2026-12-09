@@ -1,4 +1,4 @@
-import type { ArbuzikApi, NewsItem, PlayState, Settings, WipeInfo } from '../../shared/ipc';
+import type { ArbuzikApi, MsState, NewsItem, PlayState, Settings, WipeInfo } from '../../shared/ipc';
 
 /** Мок моста для разработки интерфейса в браузере (без Electron). В прод-сборку не попадает. */
 export function createDevBridge(): ArbuzikApi {
@@ -83,6 +83,22 @@ export function createDevBridge(): ArbuzikApi {
       readLog: async () => '[INFO] demo log',
       onState: (cb) => (listeners.add(cb), () => listeners.delete(cb)),
     },
+    ms: (() => {
+      let ms: MsState = { status: 'none' };
+      const msL = new Set<(s: MsState) => void>();
+      const setMs = (s: MsState) => ((ms = s), msL.forEach((l) => l(s)), s);
+      return {
+        state: async () => ms,
+        login: async () => {
+          setTimeout(() => setMs({ status: 'linking' }), 4000);
+          setTimeout(() => setMs({ status: 'linked', name: 'Arbuzik', uuid: account.uuid }), 5500);
+          return setMs({ status: 'waiting', userCode: 'AB12CD34', verificationUri: 'https://www.microsoft.com/link', expiresAt: Date.now() + 900_000 });
+        },
+        cancel: async () => setMs({ status: 'none' }),
+        logout: async () => setMs({ status: 'none' }),
+        onState: (cb: (s: MsState) => void) => (msL.add(cb), () => msL.delete(cb)),
+      };
+    })(),
     settings: {
       get: async () => settings,
       set: async (p) => (settings = { ...settings, ...p }),

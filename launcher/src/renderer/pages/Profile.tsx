@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { SkinViewer, IdleAnimation } from 'skinview3d';
-import type { Account, WipeVote } from '../../shared/ipc';
+import type { Account, MsState, WipeVote } from '../../shared/ipc';
 import { CONFIG } from '../../shared/config';
 import { bridge } from '../lib/bridge';
 import { formatDate, useI18n, type TKey } from '../lib/i18n';
@@ -68,7 +68,19 @@ const VOTES: { id: WipeVote; key: TKey }[] = [
   { id: 'w3', key: 'profile.wipe.w3' },
 ];
 
-export function Profile({ account, onLoggedOut }: { account: Account; onLoggedOut: () => void }) {
+export function Profile({
+  account,
+  onLoggedOut,
+  ms,
+  onMs,
+  onMsLogout,
+}: {
+  account: Account;
+  onLoggedOut: () => void;
+  ms: MsState | null;
+  onMs: () => void;
+  onMsLogout: () => void;
+}) {
   const { t, lang } = useI18n();
   const toast = useToast();
   const profile = useApi(() => bridge().data.profile(), [account.name]);
@@ -240,6 +252,24 @@ export function Profile({ account, onLoggedOut }: { account: Account; onLoggedOu
               {t('profile.links')}
             </div>
             <div className="grid-3">
+              {ms && (
+                <div className="list-item">
+                  <span className={`dot${ms.status === 'linked' ? ' dot--on' : ''}`} />
+                  <div className="grow">
+                    <b>{t('ms.card')}</b>
+                    <div className="muted small">{ms.status === 'linked' ? ms.name : '—'}</div>
+                  </div>
+                  {ms.status === 'linked' ? (
+                    <button className="btn btn--sm btn--ghost" onClick={onMsLogout}>
+                      {t('ms.unlink')}
+                    </button>
+                  ) : (
+                    <button className="btn btn--sm btn--ghost" onClick={onMs}>
+                      {t('ms.link')}
+                    </button>
+                  )}
+                </div>
+              )}
               {p?.links.map((l) => (
                 <div key={l.id} className="list-item">
                   <span className={`dot${l.linked ? ' dot--on' : ''}`} />

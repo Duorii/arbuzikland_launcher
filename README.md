@@ -20,10 +20,11 @@ Electron + TypeScript + React (Vite), Fabric + Sodium/Iris, Java 21 (Temurin) в
 8. [Деплой бэкенда](#деплой-бэкенда)
 9. [Сборка клиента игры и выпуск его обновления](#сборка-клиента-игры-и-выпуск-его-обновления)
 10. [Выпуск обновления лаунчера](#выпуск-обновления-лаунчера)
-11. [Minecraft-сервер: Paper + authlib-injector + ArbuzikGuard](#minecraft-сервер-paper--authlib-injector--arbuzikguard)
-12. [API: что нужно от бэкенда сайта](#api-что-нужно-от-бэкенда-сайта)
-13. [Дизайн и фон](#дизайн-и-фон)
-14. [Что проверено, а что нет](#что-проверено-а-что-нет)
+11. [Вход через Microsoft и запуск обычного Minecraft (режим vanilla)](#вход-через-microsoft-и-запуск-обычного-minecraft-режим-vanilla)
+12. [Minecraft-сервер: Paper + authlib-injector + ArbuzikGuard](#minecraft-сервер-paper--authlib-injector--arbuzikguard)
+13. [API: что нужно от бэкенда сайта](#api-что-нужно-от-бэкенда-сайта)
+14. [Дизайн и фон](#дизайн-и-фон)
+15. [Что проверено, а что нет](#что-проверено-а-что-нет)
 
 ---
 
@@ -263,6 +264,39 @@ curl -X POST https://arbuzikland.fun/api/admin/wipe -H "X-Admin-Token: $ADMIN_TO
 4. Лаунчеры проверяют обновления при запуске и каждые 30 минут, качают тихо и показывают
    «Доступно обновление — Перезапустить». Если игра запущена, обновление установится при выходе.
 5. Опишите изменения: `POST /api/admin/changelog {"version":"1.0.1","changes":["…"]}` — они появятся во вкладке «Новости».
+
+## Вход через Microsoft и запуск обычного Minecraft (режим vanilla)
+
+Сейчас лаунчер работает в режиме `gameMode: 'vanilla'` (`launcher/src/shared/config.ts`):
+
+- кнопка «Играть» скачивает Minecraft 1.21.11, Java, Fabric и моды (`vanillaMods`) напрямую с серверов
+  Mojang, Fabric и Modrinth и сверяет каждый файл с их SHA-1; ваш сервер для этого не нужен;
+- перед запуском игрок один раз входит Microsoft-аккаунтом («вход по коду» на microsoft.com/link).
+  Лаунчер проверяет, что на аккаунте есть Minecraft: Java Edition, и запускает игру в главное меню;
+- свои моды ставить нельзя: всё лишнее в `mods/` удаляется перед запуском. Ресурспаки, шейдеры, миры,
+  скриншоты и настройки игрок меняет свободно;
+- если файлы уже скачаны, игра запускается и без интернета к Mojang (метаданные хранятся в `.launcher/meta`),
+  но вход Microsoft раз в сутки всё равно обновляется по сети.
+
+Когда бэкенд и сервер будут готовы, поставьте `gameMode: 'server'` — включится подписанный манифест и
+подключение к play.arbuzikland.fun.
+
+### Как получить Client ID (один раз)
+
+1. Откройте https://portal.azure.com, найдите **Microsoft Entra ID** → **App registrations** → **New registration**.
+2. Название — например, `Arbuzik Land Client`. Тип аккаунтов — **Accounts in any organizational directory and
+   personal Microsoft accounts**. Redirect URI не нужен. Нажмите **Register**.
+3. В приложении откройте **Authentication** → внизу **Allow public client flows** → **Yes** → **Save**
+   (без этого не работает вход по коду).
+4. На странице **Overview** скопируйте **Application (client) ID** и **Directory (tenant) ID**.
+5. Подайте заявку Microsoft на доступ к Minecraft API: https://aka.ms/mce-reviewappid (нужны оба ID).
+   Пока заявку не одобрят, вход будет заканчиваться ошибкой «Microsoft пока не одобрил это приложение».
+   После одобрения изменения вступают в силу в течение суток.
+6. Впишите Client ID в `launcher/src/shared/config.ts` → `microsoft: { clientId: '…' }` и соберите лаунчер.
+   Client ID — не секрет, он виден в любом лаунчере.
+
+Игрокам с Xbox Game Pass нужно один раз войти в официальный лаунчер Minecraft — до этого у них нет
+профиля Java, и лаунчер сообщит, что игра не куплена.
 
 ## Minecraft-сервер: Paper + authlib-injector + ArbuzikGuard
 

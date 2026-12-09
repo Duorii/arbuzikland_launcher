@@ -10,8 +10,26 @@ export const CONFIG = {
   since: 2023,
   minecraftVersion: '1.21.11',
 
-  /** Мок-режим: все данные берутся из встроенных демо-данных, запуск игры имитируется. */
+  /** Мок-режим: новости, профиль, вайп и онлайн — встроенные демо-данные (запуск игры настоящий в режиме vanilla). */
   demoMode: process.env.ARBUZIK_DEMO === '1',
+
+  /**
+   * Как запускается игра:
+   *  - 'vanilla' — сейчас: Minecraft, Fabric и моды качаются напрямую с серверов Mojang, Fabric и Modrinth,
+   *    вход через Microsoft-аккаунт (проверка покупки игры), запуск в главное меню без подключения к серверу;
+   *  - 'server'  — потом: подписанный manifest.json с вашего сервера, вход через ваш сервер авторизации,
+   *    сразу подключение к play.arbuzikland.fun (нужен развёрнутый backend, см. README).
+   */
+  gameMode: 'vanilla' as 'vanilla' | 'server',
+
+  /**
+   * Вход через Microsoft. Client ID приложения Azure — как получить, см. README → «Вход через Microsoft».
+   * Это не секрет: он есть у любого лаунчера в открытом виде.
+   */
+  microsoft: { clientId: '' },
+
+  /** Моды для режима vanilla — последние релизы с Modrinth под minecraftVersion и Fabric. */
+  vanillaMods: ['fabric-api', 'sodium', 'lithium', 'ferrite-core', 'immediatelyfast', 'entityculling', 'iris', 'modmenu'],
 
   site: 'https://arbuzikland.fun',
   /** Тот же API, что у сайта. Только HTTPS. */
@@ -42,8 +60,11 @@ export const CONFIG = {
   downloadHosts: [
     'arbuzikland.fun',
     'cdn.modrinth.com',
+    'api.modrinth.com',
     'piston-meta.mojang.com',
     'piston-data.mojang.com',
+    'launchermeta.mojang.com',
+    'meta.fabricmc.net',
     'libraries.minecraft.net',
     'resources.download.minecraft.net',
     'maven.fabricmc.net',
@@ -59,6 +80,10 @@ export const CONFIG = {
     'www.tiktok.com',
     'tiktok.com',
     'discord.com',
+    'microsoft.com',
+    'login.live.com',
+    'minecraft.net',
+    'xbox.com',
   ],
 
   /** Соцсети — как CONFIG.socials на сайте. Пустая ссылка → карточка «скоро». */

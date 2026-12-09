@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Account, NewsItem, PlayState } from '../../shared/ipc';
+import type { Account, MsState, NewsItem, PlayState } from '../../shared/ipc';
 import { CONFIG } from '../../shared/config';
 import { bridge } from '../lib/bridge';
 import { useI18n } from '../lib/i18n';
@@ -14,6 +14,10 @@ interface Props {
   play: PlayState;
   onPlay: () => void;
   onAllNews: () => void;
+  /** null — режим server, Microsoft-вход не нужен. */
+  ms: MsState | null;
+  onMs: () => void;
+  onMsLogout: () => void;
 }
 
 /** Текст с <b>…</b> из словаря → React-элементы (без innerHTML). */
@@ -21,7 +25,7 @@ function Rich({ text }: { text: string }) {
   return <>{text.split(/(<b>.*?<\/b>)/g).map((p, i) => (p.startsWith('<b>') ? <b key={i}>{p.slice(3, -4)}</b> : p))}</>;
 }
 
-export function Home({ account, play, onPlay, onAllNews }: Props) {
+export function Home({ account, play, onPlay, onAllNews, ms, onMs, onMsLogout }: Props) {
   const { t } = useI18n();
   const status = useApi(() => bridge().data.status(), [], 30_000);
   const wipe = useApi(() => bridge().data.wipe(), [account?.name], 5 * 60_000);
@@ -45,7 +49,27 @@ export function Home({ account, play, onPlay, onAllNews }: Props) {
             <Rich text={t('home.tagline', { mc: CONFIG.minecraftVersion, since: CONFIG.since })} />
           </p>
 
-          <PlayButton state={play} loggedIn={!!account} onPlay={onPlay} />
+          <PlayButton state={play} loggedIn={!!account && (!ms || ms.status === 'linked')} onPlay={onPlay} />
+          {ms && (
+            <div className="mc-account">
+              {ms.status === 'linked' ? (
+                <>
+                  <span className="muted">{t('ms.account')}:</span>
+                  <b>{ms.name}</b>
+                  <button className="btn btn--ghost btn--sm" onClick={onMsLogout} disabled={play.phase === 'running'}>
+                    {t('ms.unlink')}
+                  </button>
+                </>
+              ) : (
+                <>
+                  <span className="muted">{t('ms.none')}</span>
+                  <button className="btn btn--ghost btn--sm" onClick={onMs}>
+                    {t('ms.link')}
+                  </button>
+                </>
+              )}
+            </div>
+          )}
 
           <div className="home__meta">
             <div className="chip" title={online ? `${status.data?.players}/${status.data?.max}` : undefined}>

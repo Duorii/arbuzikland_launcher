@@ -4,9 +4,7 @@ import path from 'node:path';
 import { app, net } from 'electron';
 import { CONFIG } from '../../shared/config';
 import type { Settings } from '../../shared/ipc';
-import type { GameSession } from '../auth/backend';
-import type { Manifest } from './manifest';
-import { gameLogFile, platformKey, safeJoin } from '../paths';
+import { gameLogFile } from '../paths';
 import { log } from '../log';
 
 /** Переменные окружения, через которые в JVM можно подсунуть агент или чужие моды. */
@@ -22,23 +20,31 @@ async function prefetchYggdrasil(): Promise<string | null> {
   }
 }
 
-export interface LaunchOptions {
+/** Всё, что нужно для запуска, в абсолютных путях. Собирается режимом vanilla или server. */
+export interface LaunchSpec {
   root: string;
-  manifest: Manifest;
-  session: GameSession;
+  java: string;
+  classpath: string[];
+  mainClass: string;
+  versionName: string;
+  assetsId: string;
+  jvmArgs: string[]; // из версии Mojang/Fabric, с ${…}
+  gameArgs: string[]; // из версии Mojang/Fabric, с ${…}
+  extraVars?: Record<string, string>;
+  auth: { name: string; uuid: string; accessToken: string; xuid: string; userType: 'msa' | 'mojang' };
+  /** Только режим server: authlib-injector, направленный на наш сервер авторизации. */
+  authlibAgent?: string;
+  /** Только режим server: сразу подключиться к серверу. */
+  quickPlay?: { host: string; port: number };
+  env?: Record<string, string>;
   settings: Settings;
   onExit: (code: number | null) => void;
 }
 
-export async function launchGame(o: LaunchOptions): Promise<ChildProcess> {
-  const { root, manifest: m, session, settings } = o;
-  const plat = m.launch.platforms[platformKey()];
-  if (!plat) throw new Error(`Платформа ${platformKey()} не поддерживается этой сборкой клиента`);
-
-  const java = safeJoin(root, plat.java);
-  if (!fs.existsSync(java)) throw new Error('Java не найдена — запустите «Проверить и восстановить файлы»');
+export async function launchGame(o: LaunchSpec): Promise<ChildProcess> {
+  const { root, settings } = o;
+  if (!fs.existsSync(o.java)) throw new Error('Java не найдена — нажмите «Проверить и восстановить файлы» в настройках');
   const sep = process.platform === 'win32' ? ';' : ':';
-  const classpath = plat.classpath.map((p) => safeJoin(root, p)).join(sep);
   const nativesDir = path.join(root, 'natives');
   fs.mkdirSync(nativesDir, { recursive: true });
 
@@ -46,33 +52,43 @@ export async function launchGame(o: LaunchOptions): Promise<ChildProcess> {
   fs.rmSync(path.join(root, '.fabric', 'processedMods'), { recursive: true, force: true });
 
   const vars: Record<string, string> = {
-    auth_player_name: session.name,
-    auth_uuid: session.uuid,
-    auth_access_token: session.accessToken,
-    auth_session: session.accessToken,
-    auth_xuid: '0',
-    clientid: '0',
-    user_type: 'mojang',
+    auth_player_name: o.auth.name,
+    auth_uuid: o.auth.uuid,
+    auth_access_token: o.auth.accessToken,
+    auth_session: o.auth.accessToken,
+    auth_xuid: o.auth.xuid,
+    clientid: CONFIG.microsoft.clientId || '0',
+    user_type: o.auth.userType,
     user_properties: '{}',
-    version_name: m.launch.versionName,
+    version_name: o.versionName,
     version_type: 'release',
     game_directory: root,
     assets_root: path.join(root, 'assets'),
     game_assets: path.join(root, 'assets'),
-    assets_index_name: m.assets.id,
+    assets_index_name: o.assetsId,
     natives_directory: nativesDir,
     library_directory: path.join(root, 'libraries'),
     classpath_separator: sep,
-    classpath,
+    classpath: o.classpath.join(sep),
     launcher_name: 'ArbuzikLandClient',
     launcher_version: app.getVersion(),
     resolution_width: String(settings.width),
     resolution_height: String(settings.height),
+    ...o.extraVars,
   };
   const sub = (a: string) => a.replace(/\$\{([a-z_]+)\}/g, (_, k) => vars[k] ?? '');
 
-  const ygg = await prefetchYggdrasil();
-  const agent = safeJoin(root, m.launch.authlibInjector);
+  const authArgs: string[] = [];
+  if (o.authlibAgent) {
+    const ygg = await prefetchYggdrasil();
+    authArgs.push(
+      `-javaagent:${o.authlibAgent}=${CONFIG.yggdrasilUrl}`,
+      '-Dauthlibinjector.mojangNamespace=disabled',
+      '-Dauthlibinjector.noShowServerName',
+      ...(ygg ? [`-Dauthlibinjector.yggdrasil.prefetched=${ygg}`] : []),
+    );
+  }
+
   const jvmArgs = [
     `-Xms${Math.min(1024, settings.memoryMb)}M`,
     `-Xmx${settings.memoryMb}M`,
@@ -82,34 +98,26 @@ export async function launchGame(o: LaunchOptions): Promise<ChildProcess> {
     '-XX:G1ReservePercent=20',
     '-XX:MaxGCPauseMillis=50',
     '-XX:G1HeapRegionSize=32M',
-    `-javaagent:${agent}=${CONFIG.yggdrasilUrl}`,
-    '-Dauthlibinjector.mojangNamespace=disabled',
-    '-Dauthlibinjector.noShowServerName',
-    ...(ygg ? [`-Dauthlibinjector.yggdrasil.prefetched=${ygg}`] : []),
-    ...(plat.jvmArgs ?? []).map(sub),
-    ...m.launch.jvmArgs.map(sub),
+    ...authArgs,
+    ...o.jvmArgs.map(sub),
   ];
   const gameArgs = [
-    ...m.launch.gameArgs.map(sub),
+    ...o.gameArgs.map(sub),
     '--width', String(settings.width),
     '--height', String(settings.height),
     ...(settings.fullscreen ? ['--fullscreen'] : []),
-    '--quickPlayMultiplayer', `${CONFIG.server.host}:${CONFIG.server.port}`,
+    ...(o.quickPlay ? ['--quickPlayMultiplayer', `${o.quickPlay.host}:${o.quickPlay.port}`] : []),
   ];
 
-  const env: NodeJS.ProcessEnv = { ...process.env };
+  const env: NodeJS.ProcessEnv = { ...process.env, ...o.env };
   for (const k of STRIPPED_ENV) delete env[k];
-  // Ключ отчёта arbuzik-guard передаётся через окружение, а не через аргументы (не виден в списке процессов).
-  env.ARBUZIK_GUARD_KEY = session.guardKey;
-  env.ARBUZIK_MANIFEST_VERSION = String(m.version);
-  env.ARBUZIK_LAUNCHER_VERSION = app.getVersion();
 
   const logFile = gameLogFile();
   fs.mkdirSync(path.dirname(logFile), { recursive: true });
   const out = fs.openSync(logFile, 'w');
 
-  log.info(`Запуск игры: manifest v${m.version}, RAM ${settings.memoryMb}M`);
-  const child = spawn(java, [...jvmArgs, m.launch.mainClass, ...gameArgs], {
+  log.info(`Запуск игры: ${o.versionName}, RAM ${settings.memoryMb}M, игрок ${o.auth.name}`);
+  const child = spawn(o.java, [...jvmArgs, o.mainClass, ...gameArgs], {
     cwd: root,
     env,
     stdio: ['ignore', out, out],

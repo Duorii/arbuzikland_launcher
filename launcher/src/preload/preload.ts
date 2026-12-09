@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron';
-import type { ArbuzikApi, EventChannel, InvokeChannel, PlayState, SendChannel, UpdateState } from '../shared/ipc';
+import type { ArbuzikApi, EventChannel, InvokeChannel, MsState, PlayState, SendChannel, UpdateState } from '../shared/ipc';
 import { EVENT_CHANNELS, INVOKE_CHANNELS, SEND_CHANNELS } from '../shared/ipc';
 
 /**
@@ -56,6 +56,13 @@ const api: ArbuzikApi = {
     openFolder: (w) => invoke('game:openFolder', w),
     readLog: () => invoke('game:readLog'),
     onState: (cb) => on<PlayState>('game:state', cb),
+  },
+  ms: {
+    state: () => invoke('ms:state'),
+    login: () => invoke('ms:login'),
+    cancel: () => invoke('ms:cancel'),
+    logout: () => invoke('ms:logout'),
+    onState: (cb) => on<MsState>('ms:state', cb),
   },
   settings: {
     get: () => invoke('settings:get'),
