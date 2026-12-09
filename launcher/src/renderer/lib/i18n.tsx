@@ -39,7 +39,7 @@ const ru = {
   'community.since': 'вместе с {y} года',
   'settings.motion': 'Анимации интерфейса',
   'settings.motion.desc': 'Плавные переходы, живые картинки и 3D-сцены. Не зависит от настроек анимации Windows.',
-  'settings.demo': 'показ без сервера (демо-данные)',
+  'settings.demo': 'тестовая сборка: игра ставится сама и подключается к localhost',
 
   'home.tagline': 'Классическое выживание на <b>Minecraft {mc}</b>. Тёплые фонари, арбузные грядки и честная экономика — с {since} года.',
   'home.online': 'игроков онлайн',
@@ -204,7 +204,7 @@ const en: Dict = {
   'community.since': 'together since {y}',
   'settings.motion': 'Interface animations',
   'settings.motion.desc': 'Smooth transitions, live covers and 3D scenes. Independent of Windows animation settings.',
-  'settings.demo': 'offline preview (demo data)',
+  'settings.demo': 'test build: installs the game itself, connects to localhost',
   'home.tagline': 'Classic survival on <b>Minecraft {mc}</b>. Warm lanterns, watermelon farms and a fair economy — since {since}.',
   'home.online': 'players online',
   'home.offline': 'server offline',

@@ -4,6 +4,11 @@
 #   GitHub → вкладка Actions → «Сборка лаунчера (Windows)» → Run workflow
 #   → выбрать demo или full → готовый exe будет внизу страницы запуска в блоке Artifacts.
 #
+#   demo = ТЕСТОВАЯ сборка: аккаунт/новости — встроенные демо-данные, а «Играть» по-настоящему ставит
+#          Minecraft 1.21.11 + Fabric + моды + Java 21 (с Mojang/Fabric/Modrinth) и запускает игру офлайн
+#          с подключением к localhost:25565. Для теста нужен свой Paper 1.21.11 с online-mode=false.
+#   full = боевая сборка: вход и файлы игры только через api.arbuzikland.fun и подписанный манифест.
+#
 # Как выпустить релиз:
 #   поднимите "version" в launcher/package.json, затем создайте и отправьте тег:
 #     git tag v1.0.1 && git push origin v1.0.1
@@ -26,7 +31,7 @@ on:
   workflow_dispatch:
     inputs:
       variant:
-        description: "Какую сборку сделать"
+        description: "Какую сборку сделать (demo = тестовая, игра на localhost)"
         type: choice
         options:
           - demo
