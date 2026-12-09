@@ -34,7 +34,7 @@ launcher/        Лаунчер (Electron + React + Vite, electron-builder)
   src/shared/config.ts   ← ЕДИНЫЙ конфиг: ссылки, соцсети, API, адрес сервера, ключ манифеста
   src/main/              main-процесс: окно, IPC, токены (safeStorage), проверка/загрузка файлов, запуск Java, автообновление
   src/preload/           мост window.arbuzik — только методы из белого списка
-  src/renderer/          интерфейс: 6 вкладок, 3D-фон (three.js), скин (skinview3d)
+  src/renderer/          интерфейс: 6 вкладок, видео-фон, скин (skinview3d)
 backend/         Пример бэкенда (Node 22 + Fastify + SQLite)
   src/routes/            аккаунты, профиль, новости, онлайн, вайп, промокоды, админка
   src/yggdrasil/         Yggdrasil API для authlib-injector + выдача игровой сессии лаунчеру
@@ -324,14 +324,12 @@ cd guard-mod && ./gradlew build         # → build/libs/arbuzik-guard-1.0.0.jar
 - Палитра, шрифты (Unbounded + Nunito, подключены локально через `@fontsource`), стеклянные панели,
   скругления 28/20/14 — в `launcher/src/renderer/styles/app.css` (переменные в `:root`).
 - Анимации только через `transform`/`opacity`; `prefers-reduced-motion` отключает их, а фон рисует один статичный кадр.
-- Фон — живая сцена three.js (`src/renderer/world/world.ts`): закатное небо, горы со снегом, замёрзшее озеро
-  с дорожкой заката, домики с тёплыми окнами, фонари, ёлки, снег, лёгкий параллакс от мыши. Ставится на паузу,
-  когда окно скрыто или идёт игра. Переключатель «Анимированный фон» в настройках оставляет один статичный кадр.
-- Файлов сайта (`css/style.css`, `js/config.js`, `js/world.js`) в моём распоряжении не было — стиль собран по
-  описанию и палитре из задания. Если хотите один-в-один сцену с сайта: положите `world.js` в `src/renderer/world/`
-  и экспортируйте из него `createWorld(canvas)` с методами `start/stop/renderOnce/dispose` — `Background.tsx` не
-  придётся менять. Для варианта с видео замените `<canvas>` в `Background.tsx` на `<video src={bgUrl} autoPlay loop muted>`
-  (импорт `background.mp4` из `src/renderer/assets/`, CSP уже разрешает `media-src 'self'`).
+- Фон — зацикленное видео зимней деревни: `src/renderer/public/media/background.mp4` (H.264, 1080p60, 59 с,
+  стык склеен плавным переходом в 1 с) и первый кадр `background-poster.jpg`. Видео ставится на паузу, когда окно
+  скрыто или идёт игра. Переключатель «Анимированный фон» в настройках и `prefers-reduced-motion` оставляют постер.
+- Заменить видео: положите новый файл с тем же именем. Держите его в пределах 20–40 МБ — он входит в установщик.
+  Сжать и склеить стык: `ffmpeg -ss 1 -i src.mp4 -t 1 -i src.mp4 -filter_complex "[0:v]setpts=PTS-STARTPTS[a];[1:v]setpts=PTS-STARTPTS[b];[a][b]xfade=transition=fade:duration=1:offset=<длина-2>,format=yuv420p[v]" -map "[v]" -an -c:v libx264 -crf 27 -maxrate 4500k -bufsize 9M -movflags +faststart background.mp4`,
+  постер: `ffmpeg -i background.mp4 -frames:v 1 -q:v 4 background-poster.jpg`.
 
 ## Что проверено, а что нет
 
