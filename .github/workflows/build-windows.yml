@@ -73,6 +73,24 @@ jobs:
       - name: Установить зависимости
         run: npm ci --no-audit --no-fund
 
+      - name: Установить Java 21 (для мода Arbuzik Land Client)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Собрать мод arbuzik-client и вшить в лаунчер
+        working-directory: client-mod
+        shell: bash
+        run: |
+          ./gradlew build --no-daemon --stacktrace
+          mkdir -p ../launcher/resources/mods
+          rm -f ../launcher/resources/mods/*.jar
+          for f in build/libs/arbuzik-client-*.jar; do
+            case "$f" in *-sources.jar) ;; *) cp "$f" ../launcher/resources/mods/ ;; esac
+          done
+          ls -la ../launcher/resources/mods
+
       - name: Собрать демо-версию
         if: env.VARIANT == 'demo'
         run: npm run dist:win:demo

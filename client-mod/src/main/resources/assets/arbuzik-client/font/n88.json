@@ -1,0 +1,20 @@
+{
+ "providers": [
+  {
+   "type": "ttf",
+   "file": "arbuzik-client:nunito-latin.ttf",
+   "size": 88,
+   "oversample": 1.0
+  },
+  {
+   "type": "ttf",
+   "file": "arbuzik-client:nunito-cyrillic.ttf",
+   "size": 88,
+   "oversample": 1.0
+  },
+  {
+   "type": "reference",
+   "id": "minecraft:default"
+  }
+ ]
+}

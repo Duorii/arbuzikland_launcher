@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "arbuzik-client",
+  "version": "${version}",
+  "name": "Arbuzik Land Client",
+  "description": "Интерфейс сервера Arbuzik Land: арбузное меню паузы, статистика сессии, таймер вайпа. Только интерфейс — никаких игровых преимуществ.",
+  "authors": ["_ontopia_"],
+  "contact": { "homepage": "https://arbuzikland.fun" },
+  "license": "All-Rights-Reserved",
+  "icon": "assets/arbuzik-client/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["fun.arbuzikland.client.ArbuzikClient"]
+  },
+  "mixins": ["arbuzik-client.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "fabric-api": "*",
+    "minecraft": "~1.21.11",
+    "java": ">=21"
+  }
+}

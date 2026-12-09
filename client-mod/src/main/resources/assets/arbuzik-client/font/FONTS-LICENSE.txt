@@ -1,0 +1,3 @@
+Шрифты Unbounded и Nunito (assets/arbuzik-client/font/*.ttf) распространяются по лицензии SIL Open Font License 1.1:
+https://openfontlicense.org — Unbounded © The Unbounded Project Authors, Nunito © The Nunito Project Authors.
+Файлы — статические начертания Bold, полученные из шрифтов сайта arbuzikland.fun (tools/make_fonts.py).

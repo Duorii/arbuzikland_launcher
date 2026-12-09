@@ -14,3 +14,7 @@ server-plugin/.gradle/
 .idea/
 .vscode/
 *.zip
+client-mod/build/
+client-mod/.gradle/
+client-mod/run/
+launcher/resources/mods/*.jar

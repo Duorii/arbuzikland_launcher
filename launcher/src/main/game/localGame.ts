@@ -280,8 +280,47 @@ export function missingFiles(root: string, p: LocalProfile, full = false): Downl
   return out;
 }
 
+/**
+ * Наши моды, вшитые в установщик (resources/mods, туда CI кладёт arbuzik-client-*.jar).
+ * Копируются в mods/ при каждом запуске, если файл отличается.
+ */
+function installBundledMods(root: string): string[] {
+  const dir = app.isPackaged ? path.join(process.resourcesPath, 'mods') : path.join(app.getAppPath(), 'resources', 'mods');
+  const names: string[] = [];
+  let list: string[] = [];
+  try {
+    list = fs.readdirSync(dir);
+  } catch {
+    return names; // в сборке нет вшитых модов
+  }
+  for (const name of list) {
+    if (!/^[\w.+-]+\.jar$/.test(name)) continue;
+    const src = path.join(dir, name);
+    const dst = path.join(root, 'mods', name);
+    try {
+      const a = fs.readFileSync(src);
+      let same = false;
+      try {
+        same = crypto.createHash('sha1').update(fs.readFileSync(dst)).digest('hex') === crypto.createHash('sha1').update(a).digest('hex');
+      } catch {
+        /* ещё не установлен */
+      }
+      if (!same) {
+        fs.mkdirSync(path.dirname(dst), { recursive: true });
+        fs.writeFileSync(dst, a);
+        log.info(`Установлен встроенный мод ${name}`);
+      }
+      names.push(name);
+    } catch (e) {
+      log.warn(`Встроенный мод ${name} не установлен`, e);
+    }
+  }
+  return names;
+}
+
 /** Убирает старые версии наших модов (свои моды игрока в mods/ не трогаем) и создаёт симлинки Java. */
 export function finishInstall(root: string, p: LocalProfile): void {
+  const ours = [...p.mods, ...installBundledMods(root)];
   const stateFile = path.join(root, 'mods', '.arbuzik-local-mods.json');
   let prev: string[] = [];
   try {
@@ -290,10 +329,10 @@ export function finishInstall(root: string, p: LocalProfile): void {
     /* первый запуск */
   }
   for (const old of prev) {
-    if (!p.mods.includes(old) && /^[\w.+-]+\.jar$/.test(old)) fs.rmSync(path.join(root, 'mods', old), { force: true });
+    if (!ours.includes(old) && /^[\w.+-]+\.jar$/.test(old)) fs.rmSync(path.join(root, 'mods', old), { force: true });
   }
   fs.mkdirSync(path.dirname(stateFile), { recursive: true });
-  fs.writeFileSync(stateFile, JSON.stringify(p.mods));
+  fs.writeFileSync(stateFile, JSON.stringify(ours));
 
   if (process.platform !== 'win32') {
     for (const l of p.links) {
