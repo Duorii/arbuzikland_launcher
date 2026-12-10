@@ -201,6 +201,25 @@ public class PauseMenuScreenshots implements FabricClientGameTest {
             ctx.getInput().releaseKey(GLFW.GLFW_KEY_TAB);
             ctx.waitTicks(2);
 
+            // 7б. Редактор HUD (Esc → «Свой HUD») и пример своей раскладки
+            ctx.runOnClient(mc -> mc.setScreen(new fun.arbuzikland.client.hud.HudEditorScreen(null)
+                    .select(fun.arbuzikland.client.hud.HudLayout.SCOREBOARD)));
+            waitReal(ctx, 0.8);
+            ctx.takeScreenshot("hud-editor");
+            ctx.runOnClient(mc -> {
+                mc.setScreen(null);
+                var sb = fun.arbuzikland.client.data.ClientConfig.hud("scoreboard");
+                sb.fx = 0; sb.fy = 0.35f; sb.scale = 0.85f; sb.bg = 0.25f;
+                var co = fun.arbuzikland.client.data.ClientConfig.hud("coords");
+                co.visible = false;
+                var mo = fun.arbuzikland.client.data.ClientConfig.hud("money");
+                mo.fx = 1; mo.fy = 0; mo.scale = 1.3f;
+            });
+            waitReal(ctx, 0.5);
+            ctx.takeScreenshot("hud-custom");
+            ctx.runOnClient(mc -> fun.arbuzikland.client.data.ClientConfig.get().hud.clear());
+            ctx.waitTicks(2);
+
             // 8. Видео анимаций: подменённые часы, ровно 30 кадров в секунду
             recordVideo(ctx);
         }

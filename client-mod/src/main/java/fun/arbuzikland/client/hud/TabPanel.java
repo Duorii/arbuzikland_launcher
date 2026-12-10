@@ -29,6 +29,7 @@ public final class TabPanel {
 
     private static final ItemStack FRIEND = new ItemStack(Items.MELON_SLICE);
     private static final int DEFAULT_RANK_COLOR = 0xFF9A8CA4;
+    private static final String SUBTITLE = "Сочное выживание с 2023";
 
     private static double openedAt = -1;
     private static double closedAt = -1;
@@ -68,13 +69,35 @@ public final class TabPanel {
                 }).thenComparing(en -> name(en).toLowerCase()))
                 .toList();
 
-        // макет: ширина 400, высота по числу строк; ужимаем под окно
-        float rowH = 13, colGap = 8;
-        int rows = Math.max(4, Math.min(16, (list.size() + 1) / 2));
-        float headH = 34, footH = 30;
-        float w = 400, h = headH + 8 + rows * rowH + 8 + footH;
+        // макет подстраивается под онлайн: до 8 игроков — одна узкая колонка,
+        // до 40 — две, дальше три; высота ровно под число строк
+        int n = list.size();
+        int cols = n <= 8 ? 1 : n <= 40 ? 2 : 3;
+        float rowH = 13, colGap = 8, colW = 186, pad = 9;
         float gsw = ctx.getScaledWindowWidth(), gsh = ctx.getScaledWindowHeight();
-        float k = Math.min(1.3f, Math.min((gsw - 16) / w, (gsh - 14 - 52) / h));
+        float w = cols * colW + (cols - 1) * colGap + pad * 2;
+
+        String online = "Онлайн: " + n + (HudState.maxPlayers > 0 ? " из " + HudState.maxPlayers : "");
+        String tps = "TPS: " + (HudState.tps >= 0 ? String.format("%.1f", Math.min(20, HudState.tps)).replace(',', '.') : "—");
+        LocalTime t = LocalTime.now();
+        String clock = String.format("%02d:%02d", t.getHour(), t.getMinute());
+
+        // ширина шапки считается до масштаба — шрифты меряем через временный Ui
+        Ui probe = Ui.gui(ctx, 1);
+        float fs = 6.5f, sep = 9;
+        float iw = probe.measure(online, Font.TEXT, fs) + probe.measure(tps, Font.TEXT, fs) + probe.measure(clock, Font.TEXT, fs) + sep * 2 + 16;
+        float titleW = 35 + probe.measure("Arbuzik Land", Font.DISPLAY, 10);
+        float subW = 35 + probe.measure(SUBTITLE, Font.TEXT, 6);
+        boolean chipBelow = Math.max(titleW, subW) + iw + 16 > w;
+        float headH = chipBelow ? 34 + 20 : 34;
+        float footH = 18;
+
+        int rowsAll = Math.max(1, (n + cols - 1) / cols);
+        float k0 = Math.min(1.3f, (gsw - 16) / w);
+        int maxRows = Math.max(3, (int) (((gsh - 14 - 52) / k0 - headH - 16 - footH) / rowH));
+        int rows = Math.min(rowsAll, maxRows);
+        float h = headH + 8 + rows * rowH + 8 + footH;
+        float k = Math.min(k0, (gsh - 14 - 52) / h);
 
         ctx.createNewRootLayer();
         Ui ui = Ui.gui(ctx, k);
@@ -89,23 +112,19 @@ public final class TabPanel {
         // корпус: полупрозрачная сливовая ночь, тонкая рамка, свечение сверху
         ui.shadow(x, y + 5, w, h, 16, 0x88060210);
         ui.panel(x, y, w, h, 9, 0xB8120E18, Colors.alpha(0xFFB58CD8, 0.30f), 0.75f);
-        ui.glow(x + 70, y + 4, 140, 34, Colors.alpha(Colors.MELON, 0.12f));
-        ui.glow(x + w - 60, y + 4, 140, 34, Colors.alpha(Colors.LAMP, 0.08f));
+        ui.glow(x + 70, y + 4, Math.min(140, w / 2), 34, Colors.alpha(Colors.MELON, 0.12f));
+        ui.glow(x + w - 60, y + 4, Math.min(140, w / 2), 34, Colors.alpha(Colors.LAMP, 0.08f));
 
         // шапка
-        ui.image(Ui.LOGO, x + 9, y + 7, 20, 20, 0xFFFFFFFF);
+        ui.image(Ui.LOGO, x + 9, y + 5, 22, 22, 0xFFFFFFFF);
         ui.text("Arbuzik", x + 35, y + 14, Font.DISPLAY, 10, Colors.SNOW, 0);
         float aw = ui.measure("Arbuzik ", Font.DISPLAY, 10);
         ui.text("Land", x + 35 + aw, y + 14, Font.DISPLAY, 10, Colors.MELON, 0);
-        ui.text("Бесплатное выживание с 2023", x + 35, y + 25, Font.TEXT, 6, Colors.MUTED, 0);
+        ui.text(SUBTITLE, x + 35, y + 25, Font.TEXT, 6, Colors.MUTED, 0);
 
-        String online = "Онлайн: " + list.size() + (HudState.maxPlayers > 0 ? " из " + HudState.maxPlayers : "");
-        String tps = "TPS: " + (HudState.tps >= 0 ? String.format("%.1f", Math.min(20, HudState.tps)).replace(',', '.') : "—");
-        LocalTime t = LocalTime.now();
-        String clock = String.format("%02d:%02d", t.getHour(), t.getMinute());
-        float fs = 6.5f, sep = 9;
-        float iw = ui.measure(online, Font.TEXT, fs) + ui.measure(tps, Font.TEXT, fs) + ui.measure(clock, Font.TEXT, fs) + sep * 2 + 16;
-        float ix = x + w - 9 - iw, iy = y + 9, ih = 16;
+        float ih = 16;
+        float ix = chipBelow ? x + w / 2 - iw / 2 : x + w - 9 - iw;
+        float iy = chipBelow ? y + 34 : y + 9;
         ui.panel(ix, iy, iw, ih, 5, 0x9A1C1626, Colors.alpha(0xFFB58CD8, 0.30f), 0.6f);
         float tx = ix + 8;
         ui.text(online, tx, iy + ih / 2, Font.TEXT, fs, Colors.SNOW, 0);
@@ -120,39 +139,31 @@ public final class TabPanel {
         ui.text(clock, tx, iy + ih / 2, Font.TEXT, fs, Colors.LAMP_SOFT, 0);
         ui.roundGradientH(x + 9, y + headH - 0.5f, w - 18, 0.75f, 0.375f, Colors.alpha(Colors.MELON, 0.7f), Colors.alpha(Colors.LAMP, 0.5f));
 
-        // две колонки игроков
-        float colW = (w - 18 - colGap) / 2;
+        // колонки игроков
         float ly = y + headH + 8;
         String me = mc.player.getGameProfile().name();
-        int max = rows * 2;
-        for (int i = 0; i < Math.min(list.size(), max); i++) {
+        int max = rows * cols;
+        for (int i = 0; i < Math.min(n, max); i++) {
             int col = i / rows, row = i % rows;
-            float rx = x + 9 + col * (colW + colGap), ry = ly + row * rowH;
-            if (i == max - 1 && list.size() > max) {
-                ui.text("и ещё " + (list.size() - max + 1) + "…", rx + 6, ry + rowH / 2, Font.TEXT, 6.5f, Colors.DIM, 0);
+            float rx = x + pad + col * (colW + colGap), ry = ly + row * rowH;
+            if (i == max - 1 && n > max) {
+                ui.text("и ещё " + (n - max + 1) + "…", rx + 6, ry + rowH / 2, Font.TEXT, 6.5f, Colors.DIM, 0);
                 break;
             }
             row(ui, list.get(i), rx, ry, colW, rowH, me);
         }
-        ui.rect(x + 9 + colW + colGap / 2, ly, 0.5f, rows * rowH, Colors.alpha(0xFFB58CD8, 0.18f));
+        for (int c = 1; c < cols; c++) {
+            ui.rect(x + pad + c * (colW + colGap) - colGap / 2, ly, 0.5f, rows * rowH, Colors.alpha(0xFFB58CD8, 0.18f));
+        }
 
-        // подвал
+        // подвал — только девиз
         float fy = y + h - footH;
         ui.roundGradientH(x + 9, fy, w - 18, 0.75f, 0.375f, Colors.alpha(Colors.LAMP, 0.4f), Colors.alpha(Colors.MELON, 0.6f));
-        String[] mottos = {"Честное выживание", "Вайп каждый месяц", "Донат не влияет на игру"};
-        float total = 0;
-        for (String m : mottos) total += ui.measure(m, Font.TEXT, 6) + 18;
-        float mx = x + w / 2 - total / 2 + 9;
-        for (String m : mottos) {
-            ui.circle(mx - 5, fy + 9, 1.3f, Colors.RIND);
-            ui.text(m, mx, fy + 9, Font.TEXT, 6, Colors.MUTED, 0);
-            mx += ui.measure(m, Font.TEXT, 6) + 18;
-        }
         String slogan = "ИГРАЙ  ·  ДРУЖИ  ·  РАСТИ";
         float slw = ui.measure(slogan, Font.DISPLAY, 6.5f);
-        ui.round(x + w / 2 - slw / 2 - 30, fy + 21, 22, 0.75f, 0.375f, Colors.alpha(Colors.MELON, 0.6f));
-        ui.round(x + w / 2 + slw / 2 + 8, fy + 21, 22, 0.75f, 0.375f, Colors.alpha(Colors.LAMP, 0.6f));
-        ui.text(slogan, x + w / 2, fy + 21, Font.DISPLAY, 6.5f, Colors.LAMP, 0.5f);
+        ui.round(x + w / 2 - slw / 2 - 30, fy + 9.5f, 22, 0.75f, 0.375f, Colors.alpha(Colors.MELON, 0.6f));
+        ui.round(x + w / 2 + slw / 2 + 8, fy + 9.5f, 22, 0.75f, 0.375f, Colors.alpha(Colors.LAMP, 0.6f));
+        ui.text(slogan, x + w / 2, fy + 9.5f, Font.DISPLAY, 6.5f, Colors.LAMP, 0.5f);
 
         ui.pop();
         ui.setAlpha(1);

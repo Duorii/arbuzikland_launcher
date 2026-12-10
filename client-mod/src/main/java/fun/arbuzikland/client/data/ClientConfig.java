@@ -17,6 +17,22 @@ public final class ClientConfig {
     /** Плавные анимации интерфейса (как настройка «Анимации интерфейса» в лаунчере). */
     public boolean animations = true;
 
+    /** Настройки элементов HUD (Esc → «Свой HUD»): видимость, место, размер, прозрачность фона. */
+    public java.util.Map<String, HudElem> hud = new java.util.HashMap<>();
+
+    public static final class HudElem {
+        public boolean visible = true;
+        /** Положение: доля свободного места по X/Y (0 — левый/верхний край, 1 — правый/нижний); -1 — по умолчанию. */
+        public float fx = -1, fy = -1;
+        public float scale = 1f;
+        /** Непрозрачность фона плашек, 0..1. */
+        public float bg = 1f;
+    }
+
+    public static HudElem hud(String id) {
+        return get().hud.computeIfAbsent(id, k -> new HudElem());
+    }
+
     public static ClientConfig get() {
         return instance;
     }
