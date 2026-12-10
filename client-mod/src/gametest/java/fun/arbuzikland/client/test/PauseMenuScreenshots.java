@@ -41,10 +41,14 @@ public class PauseMenuScreenshots implements FabricClientGameTest {
         ctx.runOnClient(mc -> {
             mc.options.getViewDistance().setValue(4);
             mc.options.getSimulationDistance().setValue(5);
+            // размытие на экране загрузки на программном рендере (llvmpipe) тормозит клиент,
+            // а с ним и сервер (gametest шагает их вместе) — включаем обратно после загрузки мира
+            mc.options.getMenuBackgroundBlurriness().setValue(0);
         });
         try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
             sp.getClientWorld().waitForChunksRender();
             ctx.getInput().resizeWindow(1920, 1080);
+            ctx.runOnClient(mc -> mc.options.getMenuBackgroundBlurriness().setValue(5));
             sp.getServer().runCommand("time set 13000");
             sp.getServer().runCommand("item replace entity @a armor.head with minecraft:iron_helmet");
             sp.getServer().runCommand("item replace entity @a armor.chest with minecraft:diamond_chestplate");
