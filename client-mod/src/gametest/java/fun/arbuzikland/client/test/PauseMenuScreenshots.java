@@ -1,5 +1,6 @@
 package fun.arbuzikland.client.test;
 
+import fun.arbuzikland.client.data.HudState;
 import fun.arbuzikland.client.data.ServerState;
 import fun.arbuzikland.client.screen.PauseScreen;
 import fun.arbuzikland.client.ui.Anim;
@@ -36,6 +37,11 @@ import java.util.List;
 public class PauseMenuScreenshots implements FabricClientGameTest {
     @Override
     public void runTest(ClientGameTestContext ctx) {
+        // поменьше чанков — мир грузится быстрее на слабых CI-машинах
+        ctx.runOnClient(mc -> {
+            mc.options.getViewDistance().setValue(4);
+            mc.options.getSimulationDistance().setValue(5);
+        });
         try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
             sp.getClientWorld().waitForChunksRender();
             ctx.getInput().resizeWindow(1920, 1080);
@@ -166,7 +172,32 @@ public class PauseMenuScreenshots implements FabricClientGameTest {
             ctx.runOnClient(mc -> mc.setScreen(null));
             ctx.waitTicks(2);
 
-            // 7. Видео анимаций: подменённые часы, ровно 30 кадров в секунду
+            // 7. HUD и меню TAB с данными сервера (как пришлёт ArbuzikLand_Hud)
+            sp.getServer().runCommand("time set 6000");
+            sp.getServer().runCommand("xp add @a 7 levels");
+            sp.getServer().runCommand("xp add @a 30 points");
+            ctx.runOnClient(mc -> {
+                mc.getToastManager().clear();
+                mc.inGameHud.getChatHud().clear(false);
+                HudState.apply("""
+                        {"coins":83385,"slices":2500,"rank":"Фермер","rankColor":"#5FD08A",
+                         "today":{"kills":4,"deaths":1},"season":{"kills":57,"deaths":19},
+                         "dangerous":[{"name":"Arbuzinka","kills":9},{"name":"Steve","kills":6},{"name":"Alex","kills":3}],
+                         "friends":[{"name":"Arbuzinka","online":true},{"name":"Alex","online":true},{"name":"Kotik","online":false}],
+                         "friendRequests":["Steve"],
+                         "players":{"Player0":{"rank":"Фермер","rankColor":"#5FD08A","order":1}}}
+                        """);
+            });
+            ctx.waitTicks(10);
+            waitReal(ctx, 1.0);
+            ctx.takeScreenshot("hud");
+            ctx.getInput().holdKey(GLFW.GLFW_KEY_TAB);
+            waitReal(ctx, 0.6);
+            ctx.takeScreenshot("tab");
+            ctx.getInput().releaseKey(GLFW.GLFW_KEY_TAB);
+            ctx.waitTicks(2);
+
+            // 8. Видео анимаций: подменённые часы, ровно 30 кадров в секунду
             recordVideo(ctx);
         }
     }

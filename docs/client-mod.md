@@ -52,6 +52,21 @@ Plugin channel `arbuzik:menu_state`, полезная нагрузка — од�
 `rank` / `subscription` — косметика для плашки в меню Esc (ранг слева, ник по центру, подписка справа);
 на игру не влияют. Без `rank` показывается «Игрок», без `subscription` (или с пустой строкой) плашки подписки нет.
 
+### Пакет `arbuzik:hud` (сервер → клиент) и `arbuzik:hud_action` (клиент → сервер)
+
+Шлёт плагин ArbuzikLand_Hud, полная спецификация — у плагина (PROTOCOL.md). Формат как у `menu_state`
+(VarInt + UTF-8 JSON), поля необязательны: `coins`, `slices` (плашки слева сверху), `today`/`season`
+(`kills`, `deaths`), `todayResetAt`, `dangerous` [{name, kills}], `friends` [{name, online, rank, rankColor}],
+`friendRequests` [ник], `players` {ник: {rank, rankColor, order, friend}}, а также `rank`, `subscription`,
+`wipeAt`, `season_no` (идут и в меню Esc). Клиент → сервер: `{"action":"friend_add|friend_accept|friend_deny|friend_remove","name":"Ник"}`.
+
+### HUD и TAB (этап 3)
+
+- `hud/ArbuzHud` — через Fabric `HudElementRegistry`: плашки монет и ломтиков, координаты с пингом,
+  хотбар со скруглёнными ячейками и скользящим выбором, тонкая полоска опыта. Сердца и еда ванильные.
+- `hud/TabPanel` — TAB одной панелью: игроки (голова, ник, ранг, пинг) и карточки «Самые опасные»,
+  «Твой день», «Друзья онлайн». Макет 500×290 ужимается под окно.
+
 ### Что ещё меняет мод (этап 2)
 
 - Esc: без «Игроков онлайн» и без выхода в главное меню (на сервере — «Переподключиться» / «Остаться» / «Закрыть игру»).
