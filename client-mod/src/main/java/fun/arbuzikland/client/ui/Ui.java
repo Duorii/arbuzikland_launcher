@@ -49,6 +49,8 @@ public final class Ui {
     public static final Identifier VINE_R = tex("pix/vine_r");
     public static final Identifier CROWN = tex("pix/crown");
     public static final Identifier COIN = tex("pix/coin");
+    public static final Identifier SNOWCAP = tex("pix/snowcap");
+    public static final Identifier SNOWPATCH = tex("pix/snowpatch");
 
     /** Пиксельная цветная иконка 12×12 из textures/gui/pix/i_*.png. */
     public static Identifier pix(String name) {
@@ -429,10 +431,25 @@ public final class Ui {
      * и цветной контур, который светится сверху и гаснет книзу.
      */
     public void glass(float x, float y, float w, float h, float r, int tint, int edge, float edgeAlpha) {
+        glass(x, y, w, h, r, tint, edge, edge, edgeAlpha);
+    }
+
+    /** Как {@link #glass}, но контур переливается от edge сверху к edgeBottom снизу. */
+    public void glass(float x, float y, float w, float h, float r, int tint, int edge, int edgeBottom, float edgeAlpha) {
         shadow(x, y + 16, w, h, 40, 0x8C060210);
         roundV(x, y, w, h, r, Colors.lerp(Colors.alpha(tint, 0.80f), 0xD0FFFFFF, 0.035f), Colors.alpha(Colors.lerp(tint, 0xFF0B0812, 0.45f), 0.88f));
         outlineV(x + 1.5f, y + 1.5f, w - 3, h - 3, r - 1.5f, 1.2f, 0x24FFFFFF, 0x00FFFFFF);
-        outlineV(x, y, w, h, r, 1.6f, Colors.alpha(edge, edgeAlpha), Colors.alpha(edge, edgeAlpha * 0.22f));
+        if (edgeBottom == edge) outlineV(x, y, w, h, r, 1.6f, Colors.alpha(edge, edgeAlpha), Colors.alpha(edge, edgeAlpha * 0.22f));
+        else outlineV(x, y, w, h, r, 1.8f, Colors.alpha(edge, Math.min(1, edgeAlpha * 1.3f)), Colors.alpha(edgeBottom, Math.min(1, edgeAlpha * 1.2f)));
+    }
+
+    /** Снежная шапка у правого верхнего угла плашки шириной w (новогоднее оформление). */
+    public void snowCap(float x, float y, float w, float r) {
+        float cw = Math.min(130, Math.max(44, w * 0.4f));
+        float chh = cw * 9 / 32f;
+        float cx = x + w - cw - Math.max(4, r * 0.35f);
+        // низ шапки (7-й ряд спрайта) ложится на верхнюю кромку плашки
+        image(SNOWCAP, cx, y + 2.5f - chh * 7 / 9f, cw, chh, 0xFFFFFFFF);
     }
 
     // ---------------------------------------------------------------- текст
