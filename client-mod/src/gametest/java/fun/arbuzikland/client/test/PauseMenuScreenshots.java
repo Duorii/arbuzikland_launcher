@@ -90,13 +90,16 @@ public class PauseMenuScreenshots implements FabricClientGameTest {
             ctx.takeScreenshot("pause-demo");
 
             // 3. Наведение на пункт меню, подсказка темы, пасхалка с логотипом, все темы
-            ctx.getInput().setCursorPos(300, 460);
+            ctx.getInput().setCursorPos(300, 450);
             waitReal(ctx, 0.6);
             ctx.takeScreenshot("pause-hover");
-            ctx.getInput().setCursorPos(498, 98);
+            ctx.getInput().setCursorPos(1248, 480);
+            waitReal(ctx, 0.6);
+            ctx.takeScreenshot("pause-look-right");
+            ctx.getInput().setCursorPos(588, 76);
             waitReal(ctx, 0.5);
             ctx.takeScreenshot("pause-theme-tooltip");
-            ctx.getInput().setCursorPos(164, 150);
+            ctx.getInput().setCursorPos(140, 116);
             ctx.getInput().pressMouse(0);
             waitReal(ctx, 0.12);
             ctx.getInput().pressMouse(0);
@@ -110,7 +113,7 @@ public class PauseMenuScreenshots implements FabricClientGameTest {
                 ctx.waitTicks(2);
                 ctx.setScreen(() -> new GameMenuScreen(true));
                 ctx.waitForScreen(PauseScreen.class);
-                ctx.getInput().setCursorPos(300, 536);
+                ctx.getInput().setCursorPos(300, 524);
                 waitReal(ctx, 1.8);
                 ctx.takeScreenshot("pause-theme-" + th.id);
             }
@@ -264,18 +267,18 @@ public class PauseMenuScreenshots implements FabricClientGameTest {
         ctx.setScreen(() -> new GameMenuScreen(true));
         ctx.waitForScreen(PauseScreen.class);
         frames(ctx, 1.5);                                   // появление
-        float[] ys = {384, 460, 536, 612, 688};
+        float[] ys = {376, 450, 524, 598, 672};
         for (float y : ys) {                                // пробегаем мышкой по меню
             ctx.getInput().setCursorPos(300, y);
             frames(ctx, 0.22);
         }
-        ctx.getInput().setCursorPos(320, 288);              // «Продолжить»
+        ctx.getInput().setCursorPos(350, 262);              // «Продолжить»
         frames(ctx, 1.4);
-        ctx.getInput().setCursorPos(1185, 405);             // слот брони
+        ctx.getInput().setCursorPos(1248, 410);             // слот брони
         frames(ctx, 0.5);
         ctx.getInput().setCursorPos(1600, 210);             // плитка статистики
         frames(ctx, 0.5);
-        ctx.getInput().setCursorPos(320, 864);              // «Выход»
+        ctx.getInput().setCursorPos(350, 782);              // «Выход»
         frames(ctx, 0.4);
         ctx.getInput().pressMouse(0);
         frames(ctx, 1.0);                                   // диалог выхода
