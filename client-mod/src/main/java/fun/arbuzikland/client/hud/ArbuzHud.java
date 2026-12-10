@@ -47,6 +47,7 @@ public final class ArbuzHud {
         HudElementRegistry.replaceElement(VanillaHudElements.EXPERIENCE_LEVEL, orig -> (ctx, t) -> {
             if (!ownXpBar()) orig.render(ctx, t);
         });
+        HudElementRegistry.replaceElement(VanillaHudElements.SCOREBOARD, orig -> (ctx, t) -> Sidebar.render(ctx, t, orig));
         HudElementRegistry.replaceElement(VanillaHudElements.PLAYER_LIST, orig -> TabPanel::render);
     }
 

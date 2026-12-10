@@ -27,6 +27,8 @@ public final class HudState {
     public static volatile Long coins = null, slices = null;
     public static volatile int todayKills, todayDeaths, seasonKills, seasonDeaths;
     public static volatile long todayResetAt = 0;
+    public static volatile double tps = -1;
+    public static volatile int maxPlayers = 0;
     public static volatile List<Danger> dangerous = List.of();
     public static volatile List<Friend> friends = List.of();
     public static volatile List<String> friendRequests = List.of();
@@ -48,6 +50,8 @@ public final class HudState {
                 seasonKills = i(t, "kills");
                 seasonDeaths = i(t, "deaths");
             }
+            if (o.has("tps") && !o.get("tps").isJsonNull()) tps = o.get("tps").getAsDouble();
+            if (o.has("maxPlayers") && !o.get("maxPlayers").isJsonNull()) maxPlayers = o.get("maxPlayers").getAsInt();
             if (o.has("todayResetAt")) todayResetAt = o.get("todayResetAt").getAsLong();
             if (o.has("dangerous") && o.get("dangerous").isJsonArray()) {
                 List<Danger> l = new ArrayList<>();
@@ -102,6 +106,8 @@ public final class HudState {
         slices = null;
         todayKills = todayDeaths = seasonKills = seasonDeaths = 0;
         todayResetAt = 0;
+        tps = -1;
+        maxPlayers = 0;
         dangerous = List.of();
         friends = List.of();
         friendRequests = List.of();

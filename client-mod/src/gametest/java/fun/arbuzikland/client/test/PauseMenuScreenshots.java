@@ -184,13 +184,13 @@ public class PauseMenuScreenshots implements FabricClientGameTest {
                 mc.getToastManager().clear();
                 mc.inGameHud.getChatHud().clear(false);
                 HudState.apply("""
-                        {"coins":83385,"slices":2500,"rank":"Фермер","rankColor":"#5FD08A",
+                        {"coins":83385,"slices":2500,"tps":19.9,"maxPlayers":100,"wipeAt":%d,"rank":"Фермер","rankColor":"#5FD08A",
                          "today":{"kills":4,"deaths":1},"season":{"kills":57,"deaths":19},
                          "dangerous":[{"name":"Arbuzinka","kills":9},{"name":"Steve","kills":6},{"name":"Alex","kills":3}],
                          "friends":[{"name":"Arbuzinka","online":true},{"name":"Alex","online":true},{"name":"Kotik","online":false}],
                          "friendRequests":["Steve"],
                          "players":{"Player0":{"rank":"Фермер","rankColor":"#5FD08A","order":1}}}
-                        """);
+                        """.formatted(System.currentTimeMillis() + 13L * 86_400_000L + 5L * 3_600_000L));
             });
             ctx.waitTicks(10);
             waitReal(ctx, 1.0);
