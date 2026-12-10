@@ -15,7 +15,7 @@ import net.minecraft.item.Items;
 
 /**
  * Скорборд — в той же форме, что TAB: полупрозрачная панель, строки с картинками
- * (ранг, убийства, смерти, онлайн, до вайпа, FPS) и подвал с сайтом.
+ * (ранг, убийства, смерти, онлайн, до вайпа) и подвал с сайтом.
  * Монет, ломтиков, координат и пинга тут нет — они уже в HUD слева сверху.
  * Рисуется, когда сервер прислал arbuzik:hud (тогда плагин прячет ванильный sidebar); на других серверах — ванильный.
  */
@@ -27,9 +27,8 @@ public final class Sidebar {
     private static final ItemStack I_DEATHS = new ItemStack(Items.SKELETON_SKULL);
     private static final ItemStack I_ONLINE = new ItemStack(Items.CAKE);
     private static final ItemStack I_WIPE = new ItemStack(Items.CLOCK);
-    private static final ItemStack I_FPS = new ItemStack(Items.GLOWSTONE_DUST);
 
-    static final float W = 116, ROW = 12, HEAD = 22, FOOT = 15, ROWS = 6;
+    static final float W = 116, ROW = 12, HEAD = 22, FOOT = 15, ROWS = 5;
 
     public static void render(DrawContext ctx, RenderTickCounter tick, HudElement orig) {
         MinecraftClient mc = MinecraftClient.getInstance();
@@ -49,14 +48,12 @@ public final class Sidebar {
 
     static void draw(Ui ui, MinecraftClient mc, float bg) {
         int online = mc.getNetworkHandler() == null ? 1 : mc.getNetworkHandler().getListedPlayerListEntries().size();
-        int fps = mc.getCurrentFps();
         Object[][] rows = {
                 {I_RANK, "Ранг", ServerState.rank, ServerState.rankColor},
                 {I_KILLS, "Убийства", Integer.toString(HudState.seasonKills), Colors.MELON},
                 {I_DEATHS, "Смерти", Integer.toString(HudState.seasonDeaths), Colors.MUTED},
                 {I_ONLINE, "Онлайн", online + (HudState.maxPlayers > 0 ? " из " + HudState.maxPlayers : ""), Colors.RIND},
                 {I_WIPE, "До вайпа", wipe(), Colors.LAMP_SOFT},
-                {I_FPS, "FPS", Integer.toString(fps), fps >= 60 ? Colors.RIND : fps >= 30 ? Colors.LAMP : Colors.MELON},
         };
         float[] sz = size();
         float w = sz[0], h = sz[1];

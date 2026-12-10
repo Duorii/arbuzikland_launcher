@@ -68,7 +68,7 @@ public final class HudLayout {
         }
     };
 
-    public static final Element COORDS = new Element("coords", "Координаты и пинг") {
+    public static final Element COORDS = new Element("coords", "Координаты, пинг и FPS") {
         boolean hasContent(MinecraftClient mc) {
             return true;
         }
@@ -216,6 +216,7 @@ public final class HudLayout {
         for (String s : coordParts(mc)) w += ui.measure(s, Font.TEXT, 7f);
         String pt = pingText(mc);
         if (!pt.isEmpty()) w += 12 + ui.measure(pt, Font.TEXT, 7f);
+        w += 12 + ui.measure(fpsText(mc), Font.TEXT, 7f);
         return w + 6;
     }
 
@@ -240,7 +241,18 @@ public final class HudLayout {
             cx += 6;
             int pc = ping < 80 ? Colors.RIND : ping < 180 ? Colors.LAMP : Colors.MELON;
             ui.text(pt, cx, h / 2, Font.TEXT, size, pc, 0);
+            cx += ui.measure(pt, Font.TEXT, size);
         }
+        int fps = mc.getCurrentFps();
+        cx += 5;
+        ui.circle(cx + 1, h / 2, 1.3f, Colors.DIM);
+        cx += 6;
+        int fc = fps >= 60 ? Colors.RIND : fps >= 30 ? Colors.LAMP : Colors.MELON;
+        ui.text(fpsText(mc), cx, h / 2, Font.TEXT, size, fc, 0);
+    }
+
+    private static String fpsText(MinecraftClient mc) {
+        return mc.getCurrentFps() + " FPS";
     }
 
     static int ping(MinecraftClient mc) {
