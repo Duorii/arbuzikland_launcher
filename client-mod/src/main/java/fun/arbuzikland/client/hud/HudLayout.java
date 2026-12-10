@@ -18,7 +18,7 @@ import net.minecraft.util.math.BlockPos;
 import java.util.List;
 
 /**
- * Перемещаемые элементы HUD: монеты и ломтики, координаты с пингом, скорборд.
+ * Перемещаемые элементы HUD: монеты и ломтики, координаты, пинг, FPS, скорборд.
  * Каждый можно скрыть, передвинуть, увеличить/уменьшить и сделать фон прозрачнее (Esc → «Свой HUD»).
  */
 public final class HudLayout {
@@ -68,7 +68,7 @@ public final class HudLayout {
         }
     };
 
-    public static final Element COORDS = new Element("coords", "Координаты, пинг и FPS") {
+    public static final Element COORDS = new Element("coords", "Координаты") {
         boolean hasContent(MinecraftClient mc) {
             return true;
         }
@@ -84,6 +84,45 @@ public final class HudLayout {
         float[] defaultPos(float sw, float sh, float w, float h) {
             boolean money = HudState.coins != null || HudState.slices != null;
             return new float[]{6, money ? 26 : 6};
+        }
+    };
+
+    public static final Element PING = new Element("ping", "Пинг") {
+        boolean hasContent(MinecraftClient mc) {
+            return ping(mc) >= 0;
+        }
+
+        float[] size(Ui ui, MinecraftClient mc, boolean preview) {
+            return new float[]{chipW(ui, pingText(mc)), 13};
+        }
+
+        void draw(Ui ui, MinecraftClient mc, float bg, boolean preview) {
+            int ping = ping(mc);
+            int pc = ping < 80 ? Colors.RIND : ping < 180 ? Colors.LAMP : Colors.MELON;
+            chip(ui, pingText(mc), pc, bg);
+        }
+
+        float[] defaultPos(float sw, float sh, float w, float h) {
+            return COORDS.defaultPos(sw, sh, w, h);
+        }
+    };
+
+    public static final Element FPS = new Element("fps", "FPS") {
+        boolean hasContent(MinecraftClient mc) {
+            return true;
+        }
+
+        float[] size(Ui ui, MinecraftClient mc, boolean preview) {
+            return new float[]{chipW(ui, fpsText(mc)), 13};
+        }
+
+        void draw(Ui ui, MinecraftClient mc, float bg, boolean preview) {
+            int fps = mc.getCurrentFps();
+            chip(ui, fpsText(mc), fps >= 60 ? Colors.RIND : fps >= 30 ? Colors.LAMP : Colors.MELON, bg);
+        }
+
+        float[] defaultPos(float sw, float sh, float w, float h) {
+            return COORDS.defaultPos(sw, sh, w, h);
         }
     };
 
@@ -105,7 +144,7 @@ public final class HudLayout {
         }
     };
 
-    public static final List<Element> ALL = List.of(MONEY, COORDS, SCOREBOARD);
+    public static final List<Element> ALL = List.of(MONEY, COORDS, PING, FPS, SCOREBOARD);
 
     private static final ItemStack SLICE = new ItemStack(Items.MELON_SLICE);
     private static final Anim.Counter coinCounter = new Anim.Counter(0.8), sliceCounter = new Anim.Counter(0.8);
@@ -124,6 +163,19 @@ public final class HudLayout {
             float[] d = e.defaultPos(sw, sh, w, h);
             x = d[0];
             y = d[1];
+            // пинг и FPS по умолчанию встают в ряд справа от предыдущего окошка
+            Element prev = e == PING ? COORDS : e == FPS ? PING : null;
+            while (prev != null && !(ClientConfig.hud(prev.id).visible && (preview || prev.hasContent(mc)))) {
+                prev = prev == PING ? COORDS : null;
+            }
+            if (prev != null) {
+                float[] pr = rect(prev, mc, ctx, preview);
+                HudElem pc = ClientConfig.hud(prev.id);
+                if (pc.fx < 0 || pc.fy < 0 || prev != COORDS) {
+                    x = pr[0] + pr[2] + 3;
+                    y = pr[1] + (pr[3] - h) / 2;
+                }
+            }
         } else {
             x = c.fx * Math.max(0, sw - w);
             y = c.fy * Math.max(0, sh - h);
@@ -208,47 +260,45 @@ public final class HudLayout {
 
     private static String pingText(MinecraftClient mc) {
         int ping = ping(mc);
-        return ping >= 0 ? ping + " мс" : "";
+        return (ping >= 0 ? ping : 0) + " мс";
     }
 
     private static float coordsW(Ui ui, MinecraftClient mc) {
         float w = 8;
         for (String s : coordParts(mc)) w += ui.measure(s, Font.TEXT, 7f);
-        String pt = pingText(mc);
-        if (!pt.isEmpty()) w += 12 + ui.measure(pt, Font.TEXT, 7f);
-        w += 12 + ui.measure(fpsText(mc), Font.TEXT, 7f);
         return w + 6;
+    }
+
+    private static void plate(Ui ui, float w, float h, float bg) {
+        if (bg > 0.01f) {
+            ui.shadow(0, 2, w, h, 5, Colors.alpha(0xFF060210, 0.33f * bg));
+            ui.panel(0, 0, w, h, 5, Colors.alpha(0xFF19141F, 0.84f * bg), Colors.alpha(0xFFFFECDC, 0.18f * bg), 0.75f);
+        }
     }
 
     private static void coords(Ui ui, MinecraftClient mc, float bg) {
         String[] parts = coordParts(mc);
         int[] colors = {Colors.MELON, Colors.SNOW, Colors.RIND, Colors.SNOW, Colors.FROST, Colors.SNOW};
         float size = 7f, w = coordsW(ui, mc), h = 13;
-        if (bg > 0.01f) {
-            ui.shadow(0, 2, w, h, 5, Colors.alpha(0xFF060210, 0.33f * bg));
-            ui.panel(0, 0, w, h, 5, Colors.alpha(0xFF19141F, 0.84f * bg), Colors.alpha(0xFFFFECDC, 0.18f * bg), 0.75f);
-        }
+        plate(ui, w, h, bg);
         float cx = 7;
         for (int i = 0; i < parts.length; i++) {
             ui.text(parts[i], cx, h / 2, Font.TEXT, size, colors[i], 0);
             cx += ui.measure(parts[i], Font.TEXT, size);
         }
-        String pt = pingText(mc);
-        if (!pt.isEmpty()) {
-            int ping = ping(mc);
-            cx += 5;
-            ui.circle(cx + 1, h / 2, 1.3f, Colors.DIM);
-            cx += 6;
-            int pc = ping < 80 ? Colors.RIND : ping < 180 ? Colors.LAMP : Colors.MELON;
-            ui.text(pt, cx, h / 2, Font.TEXT, size, pc, 0);
-            cx += ui.measure(pt, Font.TEXT, size);
-        }
-        int fps = mc.getCurrentFps();
-        cx += 5;
-        ui.circle(cx + 1, h / 2, 1.3f, Colors.DIM);
-        cx += 6;
-        int fc = fps >= 60 ? Colors.RIND : fps >= 30 ? Colors.LAMP : Colors.MELON;
-        ui.text(fpsText(mc), cx, h / 2, Font.TEXT, size, fc, 0);
+    }
+
+    private static float chipW(Ui ui, String text) {
+        return 7 + 6 + ui.measure(text, Font.TEXT, 7f) + 7;
+    }
+
+    /** Маленькое окошко: цветная точка-индикатор и значение. */
+    private static void chip(Ui ui, String text, int color, float bg) {
+        float w = chipW(ui, text), h = 13;
+        plate(ui, w, h, bg);
+        ui.glow(8, h / 2, 5, 5, Colors.alpha(color, 0.35f));
+        ui.circle(8, h / 2, 1.8f, color);
+        ui.text(text, 13, h / 2, Font.TEXT, 7f, color, 0);
     }
 
     private static String fpsText(MinecraftClient mc) {
