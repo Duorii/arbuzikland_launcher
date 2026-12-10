@@ -41,10 +41,14 @@ public class PauseMenuScreenshots implements FabricClientGameTest {
         ctx.runOnClient(mc -> {
             mc.options.getViewDistance().setValue(4);
             mc.options.getSimulationDistance().setValue(5);
+            // размытие на экране загрузки на программном рендере (llvmpipe) тормозит клиент,
+            // а с ним и сервер (gametest шагает их вместе) — включаем обратно после загрузки мира
+            mc.options.getMenuBackgroundBlurriness().setValue(0);
         });
         try (TestSingleplayerContext sp = ctx.worldBuilder().create()) {
             sp.getClientWorld().waitForChunksRender();
             ctx.getInput().resizeWindow(1920, 1080);
+            ctx.runOnClient(mc -> mc.options.getMenuBackgroundBlurriness().setValue(5));
             sp.getServer().runCommand("time set 13000");
             sp.getServer().runCommand("item replace entity @a armor.head with minecraft:iron_helmet");
             sp.getServer().runCommand("item replace entity @a armor.chest with minecraft:diamond_chestplate");
@@ -180,13 +184,13 @@ public class PauseMenuScreenshots implements FabricClientGameTest {
                 mc.getToastManager().clear();
                 mc.inGameHud.getChatHud().clear(false);
                 HudState.apply("""
-                        {"coins":83385,"slices":2500,"rank":"Фермер","rankColor":"#5FD08A",
+                        {"coins":83385,"slices":2500,"tps":19.9,"maxPlayers":100,"wipeAt":%d,"rank":"Фермер","rankColor":"#5FD08A",
                          "today":{"kills":4,"deaths":1},"season":{"kills":57,"deaths":19},
                          "dangerous":[{"name":"Arbuzinka","kills":9},{"name":"Steve","kills":6},{"name":"Alex","kills":3}],
                          "friends":[{"name":"Arbuzinka","online":true},{"name":"Alex","online":true},{"name":"Kotik","online":false}],
                          "friendRequests":["Steve"],
                          "players":{"Player0":{"rank":"Фермер","rankColor":"#5FD08A","order":1}}}
-                        """);
+                        """.formatted(System.currentTimeMillis() + 13L * 86_400_000L + 5L * 3_600_000L));
             });
             ctx.waitTicks(10);
             waitReal(ctx, 1.0);
@@ -195,6 +199,25 @@ public class PauseMenuScreenshots implements FabricClientGameTest {
             waitReal(ctx, 0.6);
             ctx.takeScreenshot("tab");
             ctx.getInput().releaseKey(GLFW.GLFW_KEY_TAB);
+            ctx.waitTicks(2);
+
+            // 7б. Редактор HUD (Esc → «Свой HUD») и пример своей раскладки
+            ctx.runOnClient(mc -> mc.setScreen(new fun.arbuzikland.client.hud.HudEditorScreen(null)
+                    .select(fun.arbuzikland.client.hud.HudLayout.SCOREBOARD)));
+            waitReal(ctx, 0.8);
+            ctx.takeScreenshot("hud-editor");
+            ctx.runOnClient(mc -> {
+                mc.setScreen(null);
+                var sb = fun.arbuzikland.client.data.ClientConfig.hud("scoreboard");
+                sb.fx = 0; sb.fy = 0.35f; sb.scale = 0.85f; sb.bg = 0.25f;
+                var co = fun.arbuzikland.client.data.ClientConfig.hud("coords");
+                co.visible = false;
+                var mo = fun.arbuzikland.client.data.ClientConfig.hud("money");
+                mo.fx = 1; mo.fy = 0; mo.scale = 1.3f;
+            });
+            waitReal(ctx, 0.5);
+            ctx.takeScreenshot("hud-custom");
+            ctx.runOnClient(mc -> fun.arbuzikland.client.data.ClientConfig.get().hud.clear());
             ctx.waitTicks(2);
 
             // 8. Видео анимаций: подменённые часы, ровно 30 кадров в секунду

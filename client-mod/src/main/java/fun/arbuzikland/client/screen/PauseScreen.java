@@ -616,7 +616,7 @@ public class PauseScreen extends GameMenuScreen {
         Runnable[] acts = {
                 () -> ConfirmLinkScreen.open(this, ArbuzikClient.SITE + "/cabinet.html", true),
                 () -> ConfirmLinkScreen.open(this, ArbuzikClient.SITE, true),
-                null,
+                () -> open(new fun.arbuzikland.client.hud.HudEditorScreen(this)),
         };
         float bw = 196, bg = 16, bx0 = CX + CW / 2 - (bw * 3 + bg * 2) / 2;
         for (int i = 0; i < 3; i++) {
