@@ -28,7 +28,7 @@ public final class Sidebar {
     private static final ItemStack SLICE = new ItemStack(Items.MELON_SLICE);
     private static final Identifier I_USER = Ui.icon("user"), I_SERVER = Ui.icon("melon"), I_GLOBE = Ui.icon("globe");
 
-    static final float W = 112, HEAD = 27, SEC = 11, ROW = 9, GAP = 4, PAD = 6;
+    static final float W = 112, HEAD = 46, SEC = 11, ROW = 9, GAP = 4, PAD = 6;
 
     public static void render(DrawContext ctx, RenderTickCounter tick, HudElement orig) {
         MinecraftClient mc = MinecraftClient.getInstance();
@@ -43,7 +43,7 @@ public final class Sidebar {
     }
 
     static float[] size() {
-        return new float[]{W, HEAD + (SEC + 4 * ROW) + GAP + (SEC + 3 * ROW) + GAP + (SEC + ROW) + PAD};
+        return new float[]{W, HEAD + (SEC + 5 * ROW) + GAP + (SEC + 3 * ROW) + GAP + (SEC + ROW) + PAD};
     }
 
     static void draw(Ui ui, MinecraftClient mc, float bg) {
@@ -65,44 +65,31 @@ public final class Sidebar {
         // при прозрачном фоне тексту нужна тень, чтобы читался на небе и снегу
         float sh = (1 - Math.min(1, bg)) * 0.75f;
 
-        // логотип: долька + пиксельные «Arbuzik / Land»
-        float px = 1;
-        float lw = ui.pixelWidth("Arbuzik", px), lh = ui.pixelHeight(px);
-        float gx = w / 2 - (16 + 3 + lw) / 2;
-        float bob = anim ? (float) Math.sin(t * 2.0) * 0.8f : 0;
-        ui.glow(gx + 8, 13, 14, 11, Colors.alpha(Colors.MELON, 0.2f));
-        ui.item(SLICE, gx, 5 + bob, 16);
-        ui.pixel("Arbuzik", gx + 19, 4, px, 0xFFFFFFFF, 0xFFE2D8EE, 0);
-        ui.pixel("Land", gx + 19 + lw / 2, 5 + lh, px, Colors.lerp(acc, 0xFFFFFFFF, 0.3f), acc, 0.5f);
+        // логотип сервера
+        float bob = anim ? (float) Math.sin(t * 2.0) * 0.6f : 0;
+        float lw = 94, lh = lw / Ui.BRAND_ASPECT;
+        ui.glow(w / 2 - lw * 0.33f, 5 + lh * 0.6f, 16, 13, Colors.alpha(Colors.MELON, 0.22f));
+        ui.image(Ui.BRAND, w / 2 - lw / 2, 5 + bob, lw, lh, 0xFFFFFFFF);
         ui.hairline(8, HEAD - 2, w - 16, 0.6f, Colors.alpha(acc, 0.6f));
 
         float y = HEAD;
         // Профиль
-        y = section(ui, I_USER, "Профиль", y, acc, 4, sh);
+        y = section(ui, I_USER, "Профиль", y, acc, 5, sh);
         y = row(ui, "Ранг", ServerState.rank == null ? "—" : ServerState.rank, ServerState.rankColor, y, sh);
         y = row(ui, "Убийств", Integer.toString(HudState.seasonKills), Colors.RIND, y, sh);
         y = row(ui, "Смертей", Integer.toString(HudState.seasonDeaths), Colors.MELON, y, sh);
-        // баланс: монеты и ломтики в одной строке
-        label(ui, "Баланс", y, sh);
+        // баланс в монетах, под ним — ломтики
         String coins = HudState.coins == null ? "—" : ArbuzHud.fmt(HudState.coins);
         String slices = HudState.slices == null ? "—" : ArbuzHud.fmt(HudState.slices);
-        float vs = 5.6f, rx = w - PAD;
-        rx -= 7;
-        ui.item(SLICE, rx, y + ROW / 2 - 3.5f, 7);
-        rx -= 1.5f;
-        text(ui, slices, rx, y + ROW / 2, Font.DISPLAY, vs, 0xFFFF8FB0, 1, sh);
-        rx -= ui.measure(slices, Font.DISPLAY, vs) + 4;
-        rx -= 6;
-        ui.image(Ui.COIN, rx, y + ROW / 2 - 3, 6, 6, 0xFFFFFFFF);
-        rx -= 1.5f;
-        text(ui, coins, rx, y + ROW / 2, Font.DISPLAY, vs, Colors.LAMP, 1, sh);
-        y += ROW + GAP;
+        y = money(ui, "Баланс", coins, Colors.LAMP, null, y, sh);
+        y = money(ui, "Ломтики", slices, 0xFFFF8FB0, SLICE, y, sh);
+        y += GAP;
 
         // Сервер
         y = section(ui, I_SERVER, "Сервер", y, Colors.RIND, 3, sh);
         int online = mc.getNetworkHandler() == null ? 1 : TabPanel.entries(mc).size();
-        y = row(ui, "Онлайн", online + (HudState.maxPlayers > 0 ? "/" + HudState.maxPlayers : ""), Colors.RIND, y, sh);
-        y = row(ui, "Сезон", ServerState.season > 0 ? "№" + ServerState.season : "—", Colors.SNOW, y, sh);
+        y = row(ui, "Онлайн", Integer.toString(online), Colors.RIND, y, sh);
+        y = row(ui, "Сезон", ServerState.season > 0 ? Integer.toString(ServerState.season) : "—", Colors.SNOW, y, sh);
         y = row(ui, "До вайпа", wipe(), Colors.LAMP_SOFT, y, sh);
         y += GAP;
 
@@ -122,6 +109,16 @@ public final class Sidebar {
         float barTop = y + SEC, barH = rows * ROW - 2;
         ui.gradientV(PAD + 3, barTop, 1, barH, Colors.alpha(color, 0.7f), Colors.alpha(color, 0.05f));
         return y + SEC;
+    }
+
+    /** Строка с суммой и значком валюты справа (монетка или долька). */
+    private static float money(Ui ui, String label, String value, int color, ItemStack icon, float y, float sh) {
+        label(ui, label, y, sh);
+        float rx = W - PAD - 7;
+        if (icon != null) ui.item(icon, rx, y + ROW / 2 - 3.5f, 7);
+        else ui.image(Ui.COIN, rx + 0.5f, y + ROW / 2 - 3, 6, 6, 0xFFFFFFFF);
+        text(ui, value, rx - 2, y + ROW / 2, Font.DISPLAY, 5.6f, color, 1, sh);
+        return y + ROW;
     }
 
     private static void label(Ui ui, String s, float y, float sh) {

@@ -37,6 +37,9 @@ public final class Ui {
     public static final Identifier CHEVRON = tex("chevron");
     public static final Identifier CHECK = tex("check");
     public static final Identifier LOGO = tex("logo");
+    /** Логотип сервера целиком: арбузный блок в шапке + «Arbuzik Land». Соотношение сторон BRAND_ASPECT. */
+    public static final Identifier BRAND = tex("brand");
+    public static final float BRAND_ASPECT = 1024f / 395f;
     public static final Identifier DASH_RING = tex("dashring");
     public static final Identifier STAR = tex("star4");
     /** Пиксельные спрайты (без размытия): листья, лоза, корона, монетка. */
@@ -46,6 +49,11 @@ public final class Ui {
     public static final Identifier VINE_R = tex("pix/vine_r");
     public static final Identifier CROWN = tex("pix/crown");
     public static final Identifier COIN = tex("pix/coin");
+
+    /** Пиксельная цветная иконка 12×12 из textures/gui/pix/i_*.png. */
+    public static Identifier pix(String name) {
+        return tex("pix/i_" + name);
+    }
 
     /** Рисованная иконка из textures/gui/icon/ (белая, красится цветом). */
     public static Identifier icon(String name) {

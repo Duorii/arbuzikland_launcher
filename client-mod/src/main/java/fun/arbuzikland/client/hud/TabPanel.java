@@ -84,7 +84,7 @@ public final class TabPanel {
             if (pi != null) topOrder = Math.max(topOrder, pi.order());
         }
 
-        float logoH = 34, headIn = 36, footH = 24;
+        float logoH = 60, headIn = 42, footH = 24;
         int rowsAll = Math.max(1, (n + cols - 1) / cols);
         // масштаб: не больше 1.25 и по ширине экрана; ужимаемся, чтобы влезли все строки, но не мельче 0.6
         float availH = gsh - 12 - 50;
@@ -126,24 +126,19 @@ public final class TabPanel {
         leaves(ui, x + w - 4, y + 4, 22, 0.3f - sway, true);
         leaves(ui, x + 3, y + h - 3, 18, -1.9f - sway, false);
         leaves(ui, x + w - 3, y + h - 3, 18, 1.9f + sway, true);
-        ui.image(Ui.VINE, x + w / 2 - 98, y - 5, 45, 12, 0xFFFFFFFF);
-        ui.image(Ui.VINE_R, x + w / 2 + 98 - 45, y - 5, 45, 12, 0xFFFFFFFF);
+        ui.image(Ui.VINE, x + w / 2 - 132, y - 5, 45, 12, 0xFFFFFFFF);
+        ui.image(Ui.VINE_R, x + w / 2 + 132 - 45, y - 5, 45, 12, 0xFFFFFFFF);
 
-        // логотип над панелью: долька арбуза + пиксельное «Arbuzik / Land»
-        float px = 1.5f;
-        float lw1 = ui.pixelWidth("Arbuzik", px), lh = ui.pixelHeight(px);
+        // снег падает по всей панели (за строками)
+        if (animated()) snow(ui, x + 3, y + 3, w - 6, h - 6, t);
+
+        // логотип сервера над панелью (арбузный блок в шапке + «Arbuzik Land»), покачивается
         float bob = animated() ? (float) Math.sin(t * 2.0) * 1.2f : 0;
-        float groupW = 26 + 5 + lw1;
-        float lx = x + w / 2 - groupW / 2, ly = y - logoH / 2 - 2;
-        ui.glow(lx + 13, ly + 17, 26, 20, Colors.alpha(Colors.MELON, 0.22f));
-        ui.push();
-        ui.translate(lx + 13, ly + 17 + bob);
-        ui.m().rotate(-0.25f + sway);
-        ui.item(SLICE, -13, -13, 26);
-        ui.pop();
-        float tx = lx + 31;
-        ui.pixel("Arbuzik", tx, ly + 2, px, 0xFFFFFFFF, 0xFFE2D8EE, 0);
-        ui.pixel("Land", tx + lw1 / 2, ly + 3 + lh, px, Colors.lerp(acc, 0xFFFFFFFF, 0.3f), acc, 0.5f);
+        float bw = 150, bh = bw / Ui.BRAND_ASPECT;
+        float bx = x + w / 2 - bw / 2, by = y - bh * 0.62f + bob;
+        ui.glow(x + w / 2, by + bh / 2, 90, 30, 0x88060210);
+        ui.glow(bx + bw * 0.17f, by + bh * 0.6f, 26, 22, Colors.alpha(Colors.MELON, 0.25f));
+        ui.image(Ui.BRAND, bx, by, bw, bh, 0xFFFFFFFF);
 
         // «● Онлайн: X из Y» с линиями по бокам
         String onl = "Онлайн: ";
@@ -205,9 +200,6 @@ public final class TabPanel {
             ui.roundGradientH(x + w / 2 - tw / 2 - 8 - lw, fy - 0.4f, lw, 0.8f, 0.4f, Colors.alpha(Colors.RIND, 0), Colors.alpha(Colors.RIND, 0.7f));
             ui.roundGradientH(x + w / 2 + tw / 2 + 8, fy - 0.4f, lw, 0.8f, 0.4f, Colors.alpha(Colors.RIND, 0.7f), Colors.alpha(Colors.RIND, 0));
         }
-        float sb = animated() ? (float) Math.sin(t * 2.6) * 1.0f : 0;
-        ui.item(SLICE, x + 12, fy - 6 + sb, 12);
-        ui.item(SLICE, x + w - 24, fy - 6 - sb, 12);
         ui.hairline(x + 14, y + h - footH - 1, w - 28, 0.6f, Colors.alpha(Colors.RIND, 0.35f));
 
         ui.pop();
@@ -221,7 +213,7 @@ public final class TabPanel {
         boolean isMe = n.equals(me);
         HudState.PlayerInfo pi = HudState.player(n);
         float rh = rowH - 2, y0 = ry + 1, cy = ry + rowH / 2;
-        ui.roundV(rx, y0, colW, rh, 3.5f, isMe ? Colors.alpha(acc, 0.20f) : 0x2EFFFFFF, isMe ? Colors.alpha(acc, 0.10f) : 0x14FFFFFF);
+        ui.roundV(rx, y0, colW, rh, 3.5f, isMe ? Colors.lerp(0xFF262A2E, acc, 0.22f) : 0xFA262A2E, isMe ? Colors.lerp(0xFF1C1C24, acc, 0.12f) : 0xFA1C1C24);
         ui.outline(rx, y0, colW, rh, 3.5f, 0.5f, isMe ? Colors.alpha(acc, 0.55f) : 0x16FFFFFF);
 
         // голова игрока с тонкой рамкой
@@ -253,6 +245,29 @@ public final class TabPanel {
             }
         }
         pingBars(ui, bx, cy + 3.5f, en.getLatency());
+    }
+
+    /** Снежинки-пиксели: каждая падает со своей скоростью и покачивается, у краёв тает. */
+    private static void snow(Ui ui, float x, float y, float w, float h, double t) {
+        int count = Math.round(w * h / 1300f);
+        for (int i = 0; i < count; i++) {
+            float r1 = hash(i * 3 + 1), r2 = hash(i * 3 + 2), r3 = hash(i * 3 + 3);
+            float speed = 9 + 14 * r3;
+            float fy = (float) ((t * speed + r1 * h) % h);
+            float fx = x + r2 * w + (float) Math.sin(t * (0.6 + r1) + i) * 4;
+            if (fx < x + 1 || fx > x + w - 2) continue;
+            float edge = Math.min(1, Math.min(fy, h - fy) / 12f);
+            float sz = 0.8f + 1.0f * r3;
+            ui.glow(fx, y + fy, sz * 2.2f, sz * 2.2f, Colors.alpha(0xFFF2F6FF, 0.18f * edge));
+            ui.circle(fx, y + fy, sz, Colors.alpha(0xFFF2F6FF, (0.45f + 0.45f * r3) * edge));
+        }
+    }
+
+    private static float hash(int n) {
+        int x = n * 0x45d9f3b;
+        x = ((x >>> 16) ^ x) * 0x45d9f3b;
+        x = (x >>> 16) ^ x;
+        return (x & 0xFFFF) / 65535f;
     }
 
     /** Пять полосок пинга, нижний край по y. Ширина 11. */

@@ -61,10 +61,10 @@ public final class HudLayout {
         void draw(Ui ui, MinecraftClient mc, float bg, boolean preview) {
             float x = 0;
             if (HudState.coins != null || preview) {
-                x += pill(ui, x, null, "Монеты", coins(), Colors.LAMP, 0xFF2A2016, bg, coinDelta) + 4;
+                x += pill(ui, x, null, "Монеты", coins(), Colors.LAMP, 0xFF2A2016, bg) + 4;
             }
             if (HudState.slices != null || preview) {
-                pill(ui, x, SLICE, "Ломтики", slices(), 0xFFFF6F8E, 0xFF2C1820, bg, sliceDelta);
+                pill(ui, x, SLICE, "Ломтики", slices(), 0xFFFF6F8E, 0xFF2C1820, bg);
             }
         }
 
@@ -121,16 +121,18 @@ public final class HudLayout {
         }
 
         float[] size(Ui ui, MinecraftClient mc, boolean preview) {
-            return new float[]{chipW(ui, fpsText(mc)), CHIP_H};
+            int fps = mc.getCurrentFps();
+            return new float[]{12 + ui.measure(Integer.toString(fps), Font.DISPLAY, 6.6f) + 2.5f + ui.measure("FPS", Font.TEXT, 6.6f), CHIP_H};
         }
 
         void draw(Ui ui, MinecraftClient mc, float bg, boolean preview) {
             int fps = mc.getCurrentFps();
             int fc = fps >= 60 ? Colors.RIND : fps >= 30 ? Colors.LAMP : Colors.MELON;
-            float w = chipW(ui, fpsText(mc));
+            float w = size(ui, mc, preview)[0];
             plate(ui, w, CHIP_H, bg, fc);
-            fpsGraph(ui, 5, CHIP_H / 2 + 3.5f, fps);
-            ui.text(fpsText(mc), 19, CHIP_H / 2, Font.TEXT, 7f, Colors.SNOW, 0);
+            String num = Integer.toString(fps);
+            ui.text(num, 6, CHIP_H / 2, Font.DISPLAY, 6.6f, fc, 0);
+            ui.text("FPS", 6 + ui.measure(num, Font.DISPLAY, 6.6f) + 2.5f, CHIP_H / 2, Font.TEXT, 6.6f, Colors.MUTED, 0);
         }
 
         float[] defaultPos(float sw, float sh, float w, float h) {
@@ -162,24 +164,7 @@ public final class HudLayout {
     private static final Anim.Counter coinCounter = new Anim.Counter(0.8), sliceCounter = new Anim.Counter(0.8);
     static final float PILL_H = 20, CHIP_H = 14;
 
-    /** «+N» над плашкой, когда монет или ломтиков стало больше: всплывает и тает. */
-    static final class Delta {
-        Long last;
-        long amount;
-        double at = -10;
 
-        void track(Long v) {
-            if (v != null && last != null && v > last) {
-                amount = (Anim.now() - at < 1.4 ? amount : 0) + (v - last);
-                at = Anim.now();
-            }
-            if (v != null) last = v;
-        }
-    }
-
-    static final Delta coinDelta = new Delta(), sliceDelta = new Delta();
-    private static final float[] fpsHist = new float[12];
-    private static double fpsAt = 0;
 
     // ================================================================= размещение
 
@@ -262,11 +247,10 @@ public final class HudLayout {
 
     /**
      * Плашка валюты: значок в цветном кружке (монетка или долька), подпись и число,
-     * неоновый контур цвета валюты, блик по верху, «+N» при пополнении. Возвращает ширину.
+     * неоновый контур цвета валюты, блик по верху. Возвращает ширину.
      */
-    private static float pill(Ui ui, float x, ItemStack icon, String caption, String value, int accent, int fill, float bg, Delta delta) {
+    private static float pill(Ui ui, float x, ItemStack icon, String caption, String value, int accent, int fill, float bg) {
         float h = PILL_H, w = pillW(ui, caption, value);
-        delta.track(icon == null ? HudState.coins : HudState.slices);
         if (bg > 0.01f) {
             ui.shadow(x, 2, w, h, 6, Colors.alpha(0xFF060210, 0.45f * bg));
             ui.roundV(x, 0, w, h, 7, Colors.alpha(Colors.lerp(fill, 0xFF000000, 0.1f), 0.92f * bg), Colors.alpha(Colors.lerp(fill, 0xFF000000, 0.45f), 0.92f * bg));
@@ -285,13 +269,6 @@ public final class HudLayout {
         }
         ui.text(caption, x + 21, 6, Font.TEXT, 5f, Colors.alpha(Colors.lerp(accent, 0xFFFFFFFF, 0.45f), 0.85f), 0);
         ui.text(value, x + 21, 13.4f, Font.DISPLAY, 7.5f, Colors.SNOW, 0);
-        // «+N» всплывает справа над плашкой
-        double age = Anim.now() - delta.at;
-        if (age < 1.4 && ClientConfig.get().animations) {
-            float a = (float) (age < 0.15 ? age / 0.15 : 1 - Math.max(0, (age - 0.8) / 0.6));
-            float rise = Anim.ease((float) Math.min(1, age / 1.0)) * 2.5f;
-            ui.text("+" + ArbuzHud.fmt(delta.amount), x + w - 5, 6.5f - rise, Font.DISPLAY, 6f, Colors.alpha(Colors.lerp(accent, 0xFFFFFFFF, 0.2f), a), 1);
-        }
         return w;
     }
 
@@ -316,47 +293,41 @@ public final class HudLayout {
 
     private static float coordsW(Ui ui, MinecraftClient mc) {
         String[] parts = coordParts(mc);
-        float w = 4;
-        for (int i = 1; i < parts.length; i += 2) w += 9 + ui.measure(parts[i].trim(), Font.TEXT, 7f) + 5;
+        float w = 3;
+        for (int i = 1; i < parts.length; i += 2) w += segW(ui, parts[i].trim()) + 2;
         return w + 1;
     }
 
-    /** Координаты: три буквы X/Y/Z в цветных квадратиках (цвета осей) и числа. */
+    private static float segW(Ui ui, String v) {
+        return 5 + ui.measure("X", Font.DISPLAY, 5.4f) + 3 + Math.max(ui.measure(v, Font.TEXT, 7f), 10) + 5;
+    }
+
+    /**
+     * Координаты: три «клавиши» X / Y / Z — буква цвета оси со свечением, число,
+     * снизу полоска того же цвета, как подсветка клавиатуры.
+     */
     private static void coords(Ui ui, MinecraftClient mc, float bg) {
         String[] parts = coordParts(mc);
         int[] colors = {Colors.MELON, Colors.RIND, Colors.FROST};
         String[] axes = {"X", "Y", "Z"};
         float h = CHIP_H, w = coordsW(ui, mc);
         plate(ui, w, h, bg, Theme.current().accent);
-        float cx = 4;
+        float cx = 3;
         for (int i = 0; i < 3; i++) {
-            ui.round(cx, h / 2 - 3.6f, 7.2f, 7.2f, 2, colors[i]);
-            ui.text(axes[i], cx + 3.6f, h / 2, Font.DISPLAY, 4.6f, 0xFF15101C, 0.5f);
-            cx += 9;
             String v = parts[i * 2 + 1].trim();
-            ui.text(v, cx, h / 2, Font.TEXT, 7f, Colors.SNOW, 0);
-            cx += ui.measure(v, Font.TEXT, 7f) + 5;
+            float sw = segW(ui, v);
+            int c = colors[i];
+            ui.round(cx, 2.5f, sw, h - 5, 3, Colors.alpha(c, 0.10f * Math.max(0.4f, bg)));
+            ui.round(cx + 3, h - 3.6f, sw - 6, 1.1f, 0.55f, Colors.alpha(c, 0.85f));
+            ui.glow(cx + 6, h / 2 - 0.5f, 5, 5, Colors.alpha(c, 0.25f));
+            ui.text(axes[i], cx + 4, h / 2 - 0.5f, Font.DISPLAY, 5.4f, c, 0);
+            ui.text(v, cx + 5 + ui.measure("X", Font.DISPLAY, 5.4f) + 3, h / 2 - 0.5f, Font.TEXT, 7f, Colors.SNOW, 0);
+            cx += sw + 2;
         }
     }
 
     private static float chipW(Ui ui, String text) {
         return 19 + ui.measure(text, Font.TEXT, 7f) + 6;
-    }
-
-    /** Мини-график FPS за последние секунды (12 столбиков, нижний край по bottom). Ширина 11. */
-    private static void fpsGraph(Ui ui, float x, float bottom, int fps) {
-        double now = Anim.now();
-        if (now - fpsAt > 0.4) {
-            System.arraycopy(fpsHist, 1, fpsHist, 0, fpsHist.length - 1);
-            fpsHist[fpsHist.length - 1] = fps;
-            fpsAt = now;
-        }
-        for (int i = 0; i < fpsHist.length; i++) {
-            float f = fpsHist[i];
-            float bh = 1 + 6 * Math.min(1, f / 120f);
-            int c = f >= 60 ? Colors.RIND : f >= 30 ? Colors.LAMP : Colors.MELON;
-            ui.rect(x + i * 0.95f, bottom - bh, 0.7f, bh, Colors.alpha(c, 0.45f + 0.55f * i / (fpsHist.length - 1)));
-        }
     }
 
     private static String fpsText(MinecraftClient mc) {

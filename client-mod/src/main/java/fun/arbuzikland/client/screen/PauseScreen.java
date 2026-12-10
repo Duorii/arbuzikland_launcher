@@ -103,8 +103,9 @@ public class PauseScreen extends GameMenuScreen {
     private static final int[] MENU_COLORS = {0xFFB79BFF, Colors.FROST, Colors.LAMP, 0xFF8FA8FF, Colors.MELON};
 
     private static final String[] QUICK_IDS = {"q_friends", "q_slices", "q_board", "q_hud", "q_rules", "q_cabinet", "q_donate", "q_site"};
-    private static final String[] QUICK_LABELS = {"Друзья", "Ломтики", "Скорборд", "Свой HUD", "Правила", "Кабинет", "Донат", "Сайт"};
-    private static final Identifier[] QUICK_ICONS = {I_PEOPLE, I_MELON, I_LIST, I_LAYOUT, I_SCROLL, I_USER, I_HEART, I_GLOBE};
+    private static final String[] QUICK_LABELS = {"Друзья", "Ломтики", "Скорборд", "Hud", "Правила", "Кабинет", "Донат", "Сайт"};
+    private static final Identifier[] QUICK_ICONS = {Ui.pix("friends"), Ui.pix("slice"), Ui.pix("board"), Ui.pix("hud"),
+            Ui.pix("book"), Ui.pix("person"), Ui.pix("heart"), Ui.pix("globe")};
     private static final int[] QUICK_COLORS = {Colors.RIND, Colors.MELON, Colors.FROST, Colors.LAMP, 0xFFB79BFF, 0xFF8FA8FF, 0xFFFF7FB0, 0xFF5FD0C8};
 
     private static final String[] EXIT_IDS = {"ex_reconnect", "ex_stay", "ex_quit"};
@@ -528,28 +529,24 @@ public class PauseScreen extends GameMenuScreen {
         ui.setAlpha(p * base);
         double t = t();
 
-        // логотип: долька арбуза + пиксельные «Arbuzik / Land»
+        // логотип сервера: арбузный блок в шапке + «Arbuzik Land»; покачивается, по клику — хруст
         float lh = hov("logo"), lp = prs("logo");
         float bob = animated() ? (float) Math.sin(t * 2.1) * 4 : 0;
-        float wob = animated() ? (float) Math.sin(t * 1.6) * 0.07f : 0;
+        float wob = animated() ? (float) Math.sin(t * 1.6) * 0.012f : 0;
         float pop = burstPop();
-        float lcx = LX + 78, lcy = LOGO_Y + 118;
-        ui.glow(lcx, lcy, 120, 100, Colors.alpha(acc(), 0.16f + 0.12f * lh));
-        ui.imageRotated(Ui.LOGO, lcx, lcy + bob, 150 * (1 + 0.06f * lh - 0.08f * lp + 0.12f * pop), wob + 0.25f * pop * (float) Math.sin(t * 30), 0xFFFFFFFF);
-        hit(ui, "logo", lcx - 70, lcy - 70, 140, 140, 0, this::burst);
-        float tx = LX + 172;
-        float textBob = animated() ? (float) Math.sin(t * 1.4 + 1) * 2 : 0;
-        pixelText(ui, "Arbuzik", tx, LOGO_Y + 30 + textBob, 8, 0xFFFFFFFF, 0xFFE2D8EE, 0);
-        pixelText(ui, "Land", tx + 40, LOGO_Y + 120 + textBob, 10, Colors.lerp(acc(), 0xFFFFFFFF, 0.25f), acc(), 0);
-        // подпись под логотипом
-        String sub = "Сочное выживание с 2023";
-        float sw = ui.measure(sub, Font.TEXT, 19) + 92;
-        float sx = LX + LW / 2 - sw / 2 + 10, sy = LOGO_Y + 222;
-        ui.round(sx, sy, sw, 40, 20, 0xB0120D1A);
-        ui.outline(sx, sy, sw, 40, 20, 1.2f, Colors.alpha(acc(), 0.35f));
-        ui.rect(sx + 18, sy + 19, 18, 2, Colors.alpha(acc(), 0.8f));
-        ui.rect(sx + sw - 36, sy + 19, 18, 2, Colors.alpha(acc(), 0.8f));
-        ui.text(sub, sx + sw / 2, sy + 20, Font.TEXT, 19, Colors.SNOW, 0.5f);
+        float bw = 540, bh = bw / Ui.BRAND_ASPECT;
+        float bx = LX - 10, by = LOGO_Y + 40;
+        float lcx = bx + bw * 0.17f, lcy = by + bh * 0.6f;
+        ui.glow(lcx, lcy, 140, 110, Colors.alpha(acc(), 0.16f + 0.12f * lh));
+        ui.glow(bx + bw * 0.62f, by + bh * 0.5f, 220, 90, Colors.alpha(acc(), 0.07f));
+        ui.push();
+        ui.translate(bx + bw / 2, by + bh / 2 + bob);
+        ui.m().rotate(wob + 0.03f * pop * (float) Math.sin(t * 30));
+        float sc = 1 + 0.025f * lh - 0.03f * lp + 0.06f * pop;
+        ui.m().scale(sc, sc);
+        ui.image(Ui.BRAND, -bw / 2, -bh / 2, bw, bh, 0xFFFFFFFF);
+        ui.pop();
+        hit(ui, "logo", bx, by, bw, bh, 0, this::burst);
 
         // «Продолжить»
         float pi = enter(0.1, 0.55);
@@ -940,43 +937,56 @@ public class PauseScreen extends GameMenuScreen {
         glass(ui, sx, TOP_Y, sw, PILL_H, 24, 0.5f);
         ui.image(I_HOURGLASS, sx + 18, cy - 16, 32, 32, soft());
         ui.text(ServerState.season > 0 ? "Сезон" : "Версия", sx + 62, cy - 16, Font.TEXT, 17, Colors.MUTED, 0);
-        ui.text(ServerState.season > 0 ? "№" + ServerState.season : "1.21.11", sx + 62, cy + 14, Font.DISPLAY, 24, Colors.SNOW, 0);
+        ui.text(ServerState.season > 0 ? Integer.toString(ServerState.season) : "1.21.11", sx + 62, cy + 14, Font.DISPLAY, 24, Colors.SNOW, 0);
         cardOut(ui);
 
-        // профиль: лицо скина, ник, ранг и подписка
+        // профиль: аватар в кольце цвета ранга, ник, «в сети», ранг и подписка, затем 2×2 счётчика сессии
         cardIn(ui, 2, base);
-        float py = TOP_Y + PILL_H + 18, ph = 236;
+        float py = TOP_Y + PILL_H + 18, ph = 290;
+        int rc = ServerState.rankColor;
         glass(ui, RX, py, RW, ph, 26, 0.55f);
-        ui.glow(RX + 60, py + 60, 70, 70, Colors.alpha(ServerState.rankColor, 0.22f));
+        ui.glow(RX + 70, py + 66, 80, 70, Colors.alpha(rc, 0.20f));
+        // аватар: подложка, лицо скина, кольцо и зелёная точка «в сети»
+        float ax = RX + 26, ay = py + 24, as = 88;
+        float ring = animated() ? 0.5f + 0.5f * (float) Math.sin(t * 2.0) : 0.7f;
+        ui.roundV(ax - 4, ay - 4, as + 8, as + 8, 22, Colors.lerp(rc, 0xFFFFFFFF, 0.25f), Colors.lerp(rc, 0xFF000000, 0.35f));
+        ui.round(ax, ay, as, as, 18, 0xFF1A1424);
         if (client.player != null) {
-            ui.round(RX + 24, py + 24, 72, 72, 14, 0xFF1A1424);
-            PlayerSkinDrawer.draw(ui.ctx, client.player.getSkin(), Math.round(RX + 28), Math.round(py + 28), 64);
-            ui.outline(RX + 24, py + 24, 72, 72, 14, 1.4f, Colors.alpha(ServerState.rankColor, 0.8f));
+            PlayerSkinDrawer.draw(ui.ctx, client.player.getSkin(), Math.round(ax + 8), Math.round(ay + 8), Math.round(as - 16));
         }
+        ui.outline(ax - 7, ay - 7, as + 14, as + 14, 25, 1.2f, Colors.alpha(rc, 0.15f + 0.25f * ring));
+        ui.circle(ax + as - 2, ay + as - 2, 12, 0xFF1A1424);
+        ui.glow(ax + as - 2, ay + as - 2, 14, 14, Colors.alpha(Colors.RIND, 0.25f + 0.25f * ring));
+        ui.circle(ax + as - 2, ay + as - 2, 8, Colors.RIND);
+        // ник и статус
+        float nx = ax + as + 22;
         String name = client.getSession().getUsername();
         int ns = 28;
-        while (ns > 18 && ui.measure(name, Font.DISPLAY, ns) > RW - 140) ns -= 2;
-        ui.text(name, RX + 116, py + 44, Font.DISPLAY, ns, Colors.SNOW, 0);
+        while (ns > 18 && ui.measure(name, Font.DISPLAY, ns) > RX + RW - 24 - nx) ns -= 2;
+        ui.text(name, nx, py + 46, Font.DISPLAY, ns, Colors.SNOW, 0);
+        ui.text("в сети на Arbuzik Land", nx, py + 74, Font.TEXT, 15, Colors.lerp(Colors.RIND, Colors.SNOW, 0.35f), 0);
+        // ранг и подписка — капсулы
         String rank = ServerState.rank.toUpperCase();
-        int rc = ServerState.rankColor;
-        float rw = ui.measure(rank, Font.DISPLAY, 14) + 40;
-        ui.roundV(RX + 116, py + 66, rw, 32, 12, Colors.lerp(0xFF1C1628, rc, 0.3f), Colors.lerp(0xFF1C1628, rc, 0.15f));
-        ui.outline(RX + 116, py + 66, rw, 32, 12, 1.2f, Colors.alpha(rc, 0.9f));
-        ui.image(I_MELON, RX + 126, py + 73, 18, 18, rc);
-        ui.text(rank, RX + 150, py + 82, Font.DISPLAY, 14, Colors.lerp(rc, 0xFFFFFFFF, 0.35f), 0);
+        float cy0 = py + 92, chH = 28;
+        float rw = ui.measure(rank, Font.DISPLAY, 13) + 24;
+        ui.roundV(nx, cy0, rw, chH, 14, Colors.lerp(0xFF1C1628, rc, 0.45f), Colors.lerp(0xFF1C1628, rc, 0.2f));
+        ui.outline(nx, cy0, rw, chH, 14, 1.2f, Colors.alpha(rc, 0.9f));
+        ui.text(rank, nx + rw / 2, cy0 + chH / 2, Font.DISPLAY, 13, Colors.lerp(rc, 0xFFFFFFFF, 0.5f), 0.5f);
         String sub = ServerState.subscription;
         if (sub != null) {
             int sc = ServerState.subscriptionColor;
-            float subW = ui.measure(sub.toUpperCase(), Font.DISPLAY, 14) + 44;
-            float bx = RX + 116 + rw + 10;
-            ui.roundGradientH(bx, py + 66, subW, 32, 12, Colors.lerp(sc, Colors.MELON, 0.35f), sc);
-            ui.outlineV(bx, py + 66, subW, 32, 12, 1.2f, 0x99FFFFFF, 0x22FFFFFF);
-            ui.image(Ui.STAR, bx + 10, py + 73, 18, 18, 0xFFFFFFFF);
-            ui.text(sub.toUpperCase(), bx + 32, py + 82, Font.DISPLAY, 14, 0xFFFFFFFF, 0);
+            String su = sub.toUpperCase();
+            float subW = ui.measure(su, Font.DISPLAY, 13) + 42;
+            float bx = nx + rw + 8;
+            ui.roundGradientH(bx, cy0, subW, chH, 14, Colors.lerp(sc, Colors.MELON, 0.35f), sc);
+            ui.outlineV(bx, cy0, subW, chH, 14, 1.2f, 0x99FFFFFF, 0x22FFFFFF);
+            float sp = animated() ? (float) t * 1.5f : 0;
+            ui.imageRotated(Ui.STAR, bx + 16, cy0 + chH / 2, 16, sp, 0xFFFFFFFF);
+            ui.text(su, bx + 28, cy0 + chH / 2, Font.DISPLAY, 13, 0xFFFFFFFF, 0);
         }
-        // за эту сессию: четыре счётчика
-        ui.hairline(RX + 24, py + 118, RW - 48, 1.5f, Colors.alpha(acc(), 0.3f));
-        ui.text("За эту сессию", RX + 28, py + 140, Font.TEXT, 16, Colors.MUTED, 0);
+        // за эту сессию: 2×2
+        ui.hairline(RX + 24, py + 136, RW - 48, 1.5f, Colors.alpha(acc(), 0.3f));
+        ui.text("За эту сессию", RX + 28, py + 156, Font.TEXT, 15, Colors.MUTED, 0);
         SessionStats.Snapshot ss = SessionStats.session();
         String[] vals = new String[4];
         if (ss == null) java.util.Arrays.fill(vals, "…");
@@ -987,31 +997,34 @@ public class PauseScreen extends GameMenuScreen {
             double m = cDist.get(ss.distanceCm() / 100.0);
             vals[3] = m >= 1000 ? String.format("%.1f км", m / 1000.0).replace('.', ',') : Math.round(m) + " м";
         }
-        Identifier[] sic = {I_SWORDS, I_SKULL, I_PICK, I_STEPS};
+        Identifier[] sic = {Ui.pix("sword"), Ui.pix("skull"), Ui.pix("pickaxe"), Ui.pix("boots")};
+        String[] slab = {"Убийства", "Смерти", "Добыто блоков", "Пройдено"};
         int[] scol = {Colors.MELON, Colors.MUTED, Colors.FROST, Colors.RIND};
-        float stw = (RW - 48 - 3 * 10) / 4f;
+        float stw = (RW - 48 - 12) / 2f, sth = 50;
         for (int i = 0; i < 4; i++) {
-            float stx = RX + 24 + i * (stw + 10), sty = py + 158;
+            float stx = RX + 24 + (i % 2) * (stw + 12), sty = py + 172 + (i / 2) * (sth + 10);
             String sid = "stat" + i;
             float hv = hov(sid);
-            ui.roundV(stx, sty, stw, 58, 14, Colors.lerp(0xF0231B30, Colors.lerp(0xFF231B30, scol[i], 0.15f), hv), 0xF0181220);
-            ui.outline(stx, sty, stw, 58, 14, 1.2f, Colors.alpha(scol[i], 0.18f + 0.5f * hv));
-            ui.image(sic[i], stx + 12, sty + 17 - 2 * hv, 24, 24, scol[i] == Colors.MUTED ? Colors.SNOW : scol[i]);
-            ui.text(vals[i], stx + 44, sty + 29, Font.DISPLAY, 17, Colors.SNOW, 0);
-            hit(ui, sid, stx, sty, stw, 58, 0, null);
+            ui.roundV(stx, sty, stw, sth, 14, Colors.lerp(0xF0231B30, Colors.lerp(0xFF231B30, scol[i], 0.18f), hv), 0xF0181220);
+            ui.outline(stx, sty, stw, sth, 14, 1.2f, Colors.alpha(scol[i], 0.2f + 0.5f * hv));
+            ui.round(stx + 7, sty + 6, 38, 38, 10, Colors.lerp(0xFF1A1424, scol[i], 0.22f));
+            ui.image(sic[i], stx + 8 - hv * 1.5f, sty + 7 - hv * 1.5f, 36 + 3 * hv, 36 + 3 * hv, 0xFFFFFFFF);
+            ui.text(vals[i], stx + 54, sty + 18, Font.DISPLAY, 20, Colors.SNOW, 0);
+            ui.text(slab[i], stx + 54, sty + 38, Font.TEXT, 14, Colors.MUTED, 0);
+            hit(ui, sid, stx, sty, stw, sth, 0, null);
         }
         cardOut(ui);
 
         // быстрый доступ
         cardIn(ui, 3, base);
-        float qy = py + ph + 18, qh = 82 + 2 * 150 + 12 + 22;
+        float qy = py + ph + 18, qh = 82 + 2 * 136 + 12 + 20;
         glass(ui, RX, qy, RW, qh, 26, 0.6f);
         ui.glow(RX + 46, qy + 42, 30, 30, Colors.alpha(Colors.LAMP, 0.4f));
         float zap = animated() ? (float) Math.max(0, Math.sin(t * 2.6)) : 0;
-        ui.image(I_BOLT, RX + 28, qy + 24, 36, 36, Colors.lerp(Colors.LAMP, 0xFFFFFFFF, 0.4f * zap));
+        ui.image(Ui.pix("bolt"), RX + 28, qy + 24 - 3 * zap, 36, 36, 0xFFFFFFFF);
         ui.text("Быстрый доступ", RX + 76, qy + 42, Font.DISPLAY, 22, Colors.SNOW, 0);
         ui.hairline(RX + 24, qy + 76, RW - 48, 1.5f, Colors.alpha(acc(), 0.3f));
-        float tw = (RW - 48 - 3 * 12) / 4f, th = 150;
+        float tw = (RW - 48 - 3 * 12) / 4f, th = 136;
         for (int i = 0; i < QUICK_IDS.length; i++) {
             float ip = enter(0.25 + 0.035 * i, 0.5);
             float tx = RX + 24 + (i % 4) * (tw + 12), ty = qy + 90 + (i / 4) * (th + 12) + 16 * (1 - ip);
@@ -1065,15 +1078,20 @@ public class PauseScreen extends GameMenuScreen {
         if (hv > 0.01f) ui.shadow(x, y + 8, w, h, 20, Colors.alpha(color, 0.3f * hv));
         ui.roundV(x, y, w, h, 18, Colors.lerp(0xF0231B30, Colors.lerp(0xFF231B30, color, 0.22f), hv), 0xF0181220);
         ui.outlineV(x, y, w, h, 18, 1.4f, Colors.alpha(color, 0.25f + 0.65f * hv), Colors.alpha(color, 0.05f + 0.3f * hv));
-        float bcx = x + w / 2, bcy = y + 50;
+        float bcx = x + w / 2, bcy = y + 48;
         ui.glow(bcx, bcy, 36, 36, Colors.alpha(color, 0.18f + 0.25f * hv));
-        ui.roundV(bcx - 28, bcy - 28, 56, 56, 16, Colors.lerp(0xFF2A2036, color, 0.5f + 0.15f * hv), Colors.lerp(0xFF2A2036, color, 0.25f));
-        ui.outline(bcx - 28, bcy - 28, 56, 56, 16, 1.2f, Colors.alpha(color, 0.8f));
+        ui.roundV(bcx - 30, bcy - 30, 60, 60, 16, Colors.lerp(0xFF2A2036, color, 0.32f + 0.15f * hv), Colors.lerp(0xFF1A1424, color, 0.12f));
+        ui.outlineV(bcx - 30, bcy - 30, 60, 60, 16, 1.3f, Colors.alpha(color, 0.9f), Colors.alpha(color, 0.35f));
         float bob = (float) Math.sin(hv * Math.PI) * -4;
-        ui.image(icon, bcx - 17, bcy - 17 + bob, 34, 34, 0xFFFFFFFF);
+        float tilt = hv * 0.12f * (float) Math.sin(t() * 9);
+        ui.push();
+        ui.translate(bcx, bcy + bob);
+        ui.m().rotate(tilt);
+        ui.image(icon, -18, -18, 36, 36, 0xFFFFFFFF);
+        ui.pop();
         float size = 16;
         while (size > 12 && ui.measure(label, Font.TEXT, size) > w - 10) size -= 0.5f;
-        ui.text(label, bcx, y + h - 24, Font.TEXT, size, Colors.lerp(Colors.SNOW, 0xFFFFFFFF, hv), 0.5f);
+        ui.text(label, bcx, y + h - 20, Font.TEXT, size, Colors.lerp(Colors.SNOW, 0xFFFFFFFF, hv), 0.5f);
         ui.pop();
         hit(ui, id, x, y, w, h, 0, action(id));
     }
