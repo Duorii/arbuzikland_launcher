@@ -5,7 +5,14 @@
   "compatibilityLevel": "JAVA_21",
   "client": [
     "ClientPlayNetworkHandlerMixin",
-    "MinecraftClientMixin"
+    "DrawContextMixin",
+    "HandledScreenMixin",
+    "MinecraftClientMixin",
+    "PressableWidgetMixin",
+    "ScreenMixin",
+    "SliderWidgetMixin"
   ],
-  "injectors": { "defaultRequire": 1 }
+  "injectors": {
+    "defaultRequire": 1
+  }
 }

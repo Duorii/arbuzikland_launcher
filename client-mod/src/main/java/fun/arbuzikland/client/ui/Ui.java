@@ -86,6 +86,24 @@ public final class Ui {
         this.fullH = fh / ls;
     }
 
+    /** Рисование прямо в GUI-координатах Minecraft (для ванильных кнопок и окон), но с чёткостью физических пикселей. */
+    private Ui(DrawContext ctx, MinecraftClient mc, boolean guiSpace) {
+        this.ctx = ctx;
+        this.mc = mc;
+        this.gui = mc.getWindow().getScaleFactor();
+        this.ls = gui;
+        this.ox = 0;
+        this.oy = 0;
+        this.fullX = 0;
+        this.fullY = 0;
+        this.fullW = mc.getWindow().getScaledWidth();
+        this.fullH = mc.getWindow().getScaledHeight();
+    }
+
+    public static Ui gui(DrawContext ctx) {
+        return new Ui(ctx, MinecraftClient.getInstance(), true);
+    }
+
     private static Identifier tex(String name) {
         return Identifier.of(ArbuzikClient.MOD_ID, "textures/gui/" + name + ".png");
     }
@@ -198,11 +216,32 @@ public final class Ui {
         nine(SHADOW, 194, 96, x - spread, y - spread, w + spread * 2, h + spread * 2, corner, c);
     }
 
+    /** Вертикальный градиент со скруглением: верх, середина (fillGradient) и низ. */
+    public void gradientRound(float x, float y, float w, float h, float r, int top, int bottom) {
+        r = Math.max(1f, Math.min(r, Math.min(w, h) / 2f));
+        int ct = col(top), cb = col(bottom);
+        quad(RR, 130, x, y, r, r, 0, 0, 64, 64, ct);
+        quad(RR, 130, x + r, y, w - r * 2, r, 64, 0, 2, 64, ct);
+        quad(RR, 130, x + w - r, y, r, r, 66, 0, 64, 64, ct);
+        push();
+        m().translate(x, y + r);
+        float hh = h - r * 2;
+        if (hh > 0) {
+            m().scale(w / 64f, hh / 64f);
+            ctx.fillGradient(0, 0, 64, 64, ct, cb);
+        }
+        pop();
+        quad(RR, 130, x, y + h - r, r, r, 0, 66, 64, 64, cb);
+        quad(RR, 130, x + r, y + h - r, w - r * 2, r, 64, 66, 2, 64, cb);
+        quad(RR, 130, x + w - r, y + h - r, r, r, 66, 66, 64, 64, cb);
+    }
+
     /** Горизонтальный градиент со скруглением: полосы-срезы 9-slice, каждая своего цвета. */
     public void roundGradientH(float x, float y, float w, float h, float r, int left, int right) {
         r = Math.max(1f, Math.min(r, Math.min(w, h) / 2f));
         float mid = w - r * 2;
-        int strips = Math.max(1, Math.min(48, Math.round(mid / 8f)));
+        // полосы не шире ~3 физических пикселей — без «ступенек» градиента
+        int strips = Math.max(1, Math.min(200, Math.round(mid * ls / 3f)));
         // левый край
         quad(RR, 130, x, y, r, r, 0, 0, 64, 64, col(left));
         quad(RR, 130, x, y + r, r, h - r * 2, 0, 64, 64, 2, col(left));

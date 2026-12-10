@@ -47,6 +47,7 @@ on:
       - main
     paths:
       - "launcher/**"
+      - "client-mod/**"   # мод интерфейса едет внутри лаунчера — его правки тоже выпускают новую версию
       - ".github/workflows/build-windows.yml"
     tags:
       - "v*"

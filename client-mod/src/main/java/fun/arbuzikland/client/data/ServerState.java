@@ -43,6 +43,11 @@ public final class ServerState {
     public static volatile List<Quest> quests = null; // null — сервер не прислал (плагина ещё нет)
     public static volatile Reward reward = null;
     public static volatile boolean fromServer = false;
+    /** Косметика: ранг (по игровым заслугам) и подписка. На игру не влияют. */
+    public static volatile String rank = "Игрок";
+    public static volatile int rankColor = 0xFF7BD389;
+    public static volatile String subscription = null; // null — подписки нет, плашку не рисуем
+    public static volatile int subscriptionColor = 0xFFFFB347;
 
     private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
     private static volatile long lastFetch = 0;
@@ -86,6 +91,13 @@ public final class ServerState {
             JsonObject o = JsonParser.parseString(json).getAsJsonObject();
             fromServer = true;
             if (o.has("season")) season = o.get("season").getAsInt();
+            if (o.has("rank")) rank = str(o, "rank", "Игрок");
+            if (o.has("rankColor")) rankColor = color(str(o, "rankColor", null), rankColor);
+            if (o.has("subscription")) {
+                String sub = str(o, "subscription", null);
+                subscription = sub == null || sub.isBlank() ? null : sub;
+            }
+            if (o.has("subscriptionColor")) subscriptionColor = color(str(o, "subscriptionColor", null), subscriptionColor);
             if (o.has("wipeAt")) wipeAt = o.get("wipeAt").getAsLong();
             if (o.has("seasonStartAt")) seasonStartAt = o.get("seasonStartAt").getAsLong();
             if (o.has("voteOpen")) voteOpen = o.get("voteOpen").getAsBoolean();
@@ -116,10 +128,23 @@ public final class ServerState {
     }
 
     /** При выходе с сервера — забыть данные сервера (API-данные остаются). */
+    private static int color(String hex, int def) {
+        if (hex == null) return def;
+        try {
+            String h = hex.startsWith("#") ? hex.substring(1) : hex;
+            return 0xFF000000 | (int) Long.parseLong(h, 16);
+        } catch (NumberFormatException e) {
+            return def;
+        }
+    }
+
     public static void onDisconnect() {
         fromServer = false;
         quests = null;
         reward = null;
         season = 0;
+        rank = "Игрок";
+        rankColor = 0xFF7BD389;
+        subscription = null;
     }
 }
