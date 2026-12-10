@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { AppInfo, PlayState, Settings as S } from '../../shared/ipc';
+import type { AppInfo, PlayState, Settings as S, UpdateState } from '../../shared/ipc';
 import { bridge } from '../lib/bridge';
 import { useI18n } from '../lib/i18n';
 import { Modal } from '../components/Modal';
@@ -22,6 +22,23 @@ export function Settings({ settings, onChange, info, play, onRepair }: { setting
   const [ram, setRam] = useState(settings.memoryMb);
   const [logs, setLogs] = useState<string | null>(null);
   useEffect(() => setRam(settings.memoryMb), [settings.memoryMb]);
+  const [upd, setUpd] = useState<UpdateState>({ status: 'idle' });
+  useEffect(() => {
+    void bridge().updater.state().then(setUpd);
+    return bridge().updater.onState(setUpd);
+  }, []);
+  const updText =
+    upd.status === 'checking'
+      ? 'Проверяю обновления…'
+      : upd.status === 'latest'
+        ? `У вас последняя версия ✓ (проверено в ${new Date(upd.checkedAt).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })})`
+        : upd.status === 'downloading'
+          ? `Скачивается версия ${upd.version}: ${upd.percent}%`
+          : upd.status === 'ready'
+            ? `Версия ${upd.version} скачана — нажмите «Перезапустить» слева`
+            : upd.status === 'error'
+              ? 'Не получилось проверить обновления (нет интернета?)'
+              : 'Обновления проверяются при каждом запуске';
 
   const total = info.totalMemoryMb;
   const min = 2048;
@@ -181,6 +198,15 @@ export function Settings({ settings, onChange, info, play, onRepair }: { setting
               <IconFolder />
               {t('settings.logs.folder')}
             </button>
+          </div>
+          <div className="row row--wrap" style={{ alignItems: 'center', marginTop: 12 }}>
+            <button className="btn btn--sm" disabled={upd.status === 'checking' || upd.status === 'downloading'} onClick={() => bridge().updater.check()}>
+              <IconRefresh />
+              Проверить обновления
+            </button>
+            <span className="small" role="status" aria-live="polite">
+              {updText}
+            </span>
           </div>
           <p className="muted small" style={{ marginBottom: 0 }}>
             {t('settings.about')}: Arbuzik Land Client · {t('settings.version', { v: info.version })} · {info.platform}-{info.arch}

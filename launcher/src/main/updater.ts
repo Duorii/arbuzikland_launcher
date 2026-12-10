@@ -38,7 +38,7 @@ export function initUpdater(w: BrowserWindow): void {
     if (state.status !== 'ready') set({ status: 'checking' });
   });
   autoUpdater.on('update-not-available', () => {
-    if (state.status !== 'ready') set({ status: 'idle' });
+    if (state.status !== 'ready') set({ status: 'latest', checkedAt: new Date().toISOString() });
   });
   autoUpdater.on('download-progress', (p) => {
     set({ status: 'downloading', percent: Math.round(p.percent), version: (state as any).version ?? '' });
@@ -53,9 +53,17 @@ export function initUpdater(w: BrowserWindow): void {
     if (state.status !== 'ready') set({ status: 'error', message: 'Не удалось проверить обновления' });
   });
 
-  const check = () => autoUpdater.checkForUpdates().catch((e) => log.warn('[updater] check failed', e));
-  void check();
-  setInterval(check, 30 * 60 * 1000);
+  enabled = true;
+  checkUpdates();
+  setInterval(checkUpdates, 30 * 60 * 1000);
+}
+
+let enabled = false;
+
+/** Проверка обновлений: при запуске, раз в 30 минут и по кнопке в настройках. */
+export function checkUpdates(): void {
+  if (!enabled || state.status === 'downloading' || state.status === 'ready') return;
+  autoUpdater.checkForUpdates().catch((e) => log.warn('[updater] check failed', e));
 }
 
 export function installUpdate(gameRunning: boolean): void {

@@ -137,6 +137,7 @@ export interface PlayState {
 export type UpdateState =
   | { status: 'idle' }
   | { status: 'checking' }
+  | { status: 'latest'; checkedAt: string }
   | { status: 'downloading'; percent: number; version: string }
   | { status: 'ready'; version: string; notes?: string }
   | { status: 'error'; message: string };
@@ -219,6 +220,8 @@ export interface ArbuzikApi {
   updater: {
     state(): Promise<UpdateState>;
     install(): void;
+    /** Проверить обновления прямо сейчас (кнопка в настройках). */
+    check(): void;
     onState(cb: (s: UpdateState) => void): () => void;
   };
   /** Админ-режим: вызовы уходят на бэкенд с токеном игрока, права проверяет сервер. */
@@ -264,7 +267,7 @@ export const INVOKE_CHANNELS = [
   'admin:promo',
 ] as const;
 
-export const SEND_CHANNELS = ['win:minimize', 'win:toggleMaximize', 'win:toggleFullscreen', 'win:close', 'updater:install'] as const;
+export const SEND_CHANNELS = ['win:minimize', 'win:toggleMaximize', 'win:toggleFullscreen', 'win:close', 'updater:install', 'updater:check'] as const;
 export const EVENT_CHANNELS = ['game:state', 'updater:state', 'win:state'] as const;
 
 export type InvokeChannel = (typeof INVOKE_CHANNELS)[number];
