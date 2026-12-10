@@ -89,10 +89,39 @@ public class PauseMenuScreenshots implements FabricClientGameTest {
             waitReal(ctx, 1.8);
             ctx.takeScreenshot("pause-demo");
 
-            // 3. Наведение на пункт меню и диалог выхода
-            ctx.getInput().setCursorPos(300, 420);
+            // 3. Наведение на пункт меню, подсказка темы, пасхалка с логотипом, все темы
+            ctx.getInput().setCursorPos(300, 460);
             waitReal(ctx, 0.6);
             ctx.takeScreenshot("pause-hover");
+            ctx.getInput().setCursorPos(498, 98);
+            waitReal(ctx, 0.5);
+            ctx.takeScreenshot("pause-theme-tooltip");
+            ctx.getInput().setCursorPos(164, 150);
+            ctx.getInput().pressMouse(0);
+            waitReal(ctx, 0.12);
+            ctx.getInput().pressMouse(0);
+            waitReal(ctx, 0.18);
+            ctx.takeScreenshot("pause-logo-burst");
+            for (fun.arbuzikland.client.ui.Theme th : fun.arbuzikland.client.ui.Theme.values()) {
+                ctx.runOnClient(mc -> {
+                    fun.arbuzikland.client.ui.Theme.set(th);
+                    mc.setScreen(null);
+                });
+                ctx.waitTicks(2);
+                ctx.setScreen(() -> new GameMenuScreen(true));
+                ctx.waitForScreen(PauseScreen.class);
+                ctx.getInput().setCursorPos(300, 536);
+                waitReal(ctx, 1.8);
+                ctx.takeScreenshot("pause-theme-" + th.id);
+            }
+            ctx.runOnClient(mc -> fun.arbuzikland.client.ui.Theme.set(fun.arbuzikland.client.ui.Theme.ARBUZ));
+            if (System.getenv("ARBUZIK_PAUSE_ONLY") != null) {
+                ctx.runOnClient(mc -> ((PauseScreen) mc.currentScreen).showExitDialog());
+                waitReal(ctx, 0.8);
+                ctx.takeScreenshot("pause-exit-dialog");
+                recordVideo(ctx);
+                return;
+            }
             ctx.runOnClient(mc -> ((PauseScreen) mc.currentScreen).showExitDialog());
             waitReal(ctx, 0.8);
             ctx.takeScreenshot("pause-exit-dialog");

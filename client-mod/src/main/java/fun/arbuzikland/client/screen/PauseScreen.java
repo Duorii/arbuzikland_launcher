@@ -6,6 +6,7 @@ import fun.arbuzikland.client.data.ServerState;
 import fun.arbuzikland.client.data.SessionStats;
 import fun.arbuzikland.client.ui.Anim;
 import fun.arbuzikland.client.ui.Colors;
+import fun.arbuzikland.client.ui.Theme;
 import fun.arbuzikland.client.ui.Ui;
 import fun.arbuzikland.client.ui.Ui.Font;
 import net.minecraft.client.gui.Click;
@@ -107,6 +108,13 @@ public class PauseScreen extends GameMenuScreen {
 
     private int mouseX, mouseY;
 
+    // тема (с плавным переходом), параллакс фона и фокус с клавиатуры
+    private Theme theme = Theme.current();
+    private Theme themeFrom = theme;
+    private double themeChangedAt = -10;
+    private final Anim.Spring parSpringX = new Anim.Spring(0, 40, 14), parSpringY = new Anim.Spring(0, 40, 14);
+    private String focused;
+
     public PauseScreen() {
         super(true);
     }
@@ -148,6 +156,22 @@ public class PauseScreen extends GameMenuScreen {
                 resume();
             }
             return true;
+        }
+        int k = input.key();
+        if (k == GLFW.GLFW_KEY_DOWN || k == GLFW.GLFW_KEY_UP || k == GLFW.GLFW_KEY_TAB) {
+            boolean back = k == GLFW.GLFW_KEY_UP || (k == GLFW.GLFW_KEY_TAB && input.hasShift());
+            moveFocus(back ? -1 : 1);
+            return true;
+        }
+        if ((k == GLFW.GLFW_KEY_ENTER || k == GLFW.GLFW_KEY_KP_ENTER || k == GLFW.GLFW_KEY_SPACE) && focused != null) {
+            int layer = exitOpen ? 1 : 0;
+            for (Hit h : hits) {
+                if (h.id.equals(focused) && h.layer == layer && h.action != null) {
+                    client.getSoundManager().play(PositionedSoundInstance.ui(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+                    h.action.run();
+                    return true;
+                }
+            }
         }
         return super.keyPressed(input);
     }
@@ -201,6 +225,22 @@ public class PauseScreen extends GameMenuScreen {
         return super.mouseDragged(click, offsetX, offsetY);
     }
 
+    /** Стрелки и Tab ходят по пунктам меню (или по кнопкам диалога выхода). */
+    private void moveFocus(int dir) {
+        String[] order = exitOpen ? EXIT_IDS : new String[]{"continue", "adv", "stats", "video", "options", "anim", "exit"};
+        int i = -1;
+        for (int j = 0; j < order.length; j++) if (order[j].equals(focused)) i = j;
+        i = i < 0 ? (dir > 0 ? 0 : order.length - 1) : Math.floorMod(i + dir, order.length);
+        focused = order[i];
+        client.getSoundManager().play(PositionedSoundInstance.ui(SoundEvents.UI_BUTTON_CLICK.value(), 1.6F, 0.25F));
+    }
+
+    @Override
+    public void mouseMoved(double x, double y) {
+        if (Math.abs(x - mouseX) + Math.abs(y - mouseY) > 2) focused = null;
+        super.mouseMoved(x, y);
+    }
+
     private Hit hitAt(double x, double y) {
         int layer = exitOpen ? 1 : 0;
         for (int i = hits.size() - 1; i >= 0; i--) {
@@ -244,6 +284,7 @@ public class PauseScreen extends GameMenuScreen {
 
     private void setExit(boolean open) {
         exitOpen = open;
+        if (focused != null) focused = open ? EXIT_IDS[0] : "exit";
         exitChangedAt = Anim.now();
         if (!animated()) exitSpring.snap(open ? 1 : 0);
     }
@@ -321,7 +362,7 @@ public class PauseScreen extends GameMenuScreen {
     }
 
     private float hov(String id) {
-        boolean on = id.equals(hovered) && closingAt < 0;
+        boolean on = (id.equals(hovered) || id.equals(focused)) && closingAt < 0;
         Anim.Spring s = hover.computeIfAbsent(id, k -> new Anim.Spring(0));
         if (!animated()) {
             s.snap(on ? 1 : 0);
@@ -348,6 +389,43 @@ public class PauseScreen extends GameMenuScreen {
         return animated() ? Anim.now() - openedAt : 0;
     }
 
+    // ----------------------------------------------------------------- тема
+
+    /** Цвета темы с плавным перетеканием при переключении. */
+    private int acc() {
+        return Colors.lerp(themeFrom.accent, theme.accent, themeMix());
+    }
+
+    private int acc2() {
+        return Colors.lerp(themeFrom.accent2, theme.accent2, themeMix());
+    }
+
+    private int tint() {
+        return Colors.lerp(themeFrom.tint, theme.tint, themeMix());
+    }
+
+    private int soft() {
+        return Colors.lerp(themeFrom.soft, theme.soft, themeMix());
+    }
+
+    private float themeMix() {
+        return animated() ? Anim.ease(Anim.progress(themeChangedAt, 0, 0.6)) : 1f;
+    }
+
+    private void setTheme(Theme t) {
+        if (t == theme) return;
+        themeFrom = theme;
+        theme = t;
+        themeChangedAt = Anim.now();
+        Theme.set(t);
+        if (animated()) client.getSoundManager().play(PositionedSoundInstance.ui(SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME, 1.4F, 0.8F));
+    }
+
+    /** Стеклянная панель в цветах темы. */
+    private void glass(Ui ui, float x, float y, float w, float h, float r, float edge) {
+        ui.glass(x, y, w, h, r, tint(), acc(), edge);
+    }
+
     // ----------------------------------------------------------------- фон
 
     private void drawBackdrop(Ui ui, float a) {
@@ -355,29 +433,47 @@ public class PauseScreen extends GameMenuScreen {
         float x = ui.fullX, y = ui.fullY, w = ui.fullW, h = ui.fullH;
         ui.gradientV(x, y, w, h, 0x8C17121F, 0xE617121F);
         double t = t();
-        // тёплые пятна света: фонарь снизу слева, арбуз сверху справа, сумерки по центру
+        // параллакс: свет и частицы чуть следуют за мышкой — меню «объёмное»
+        float px = parX(ui), py = parY(ui);
         float breathe = (float) (0.5 + 0.5 * Math.sin(t * 0.8));
-        ui.glow(140, 1040, 760, 520, Colors.alpha(Colors.LAMP, 0.16f + 0.04f * breathe));
-        ui.glow(1800, 40, 700, 460, Colors.alpha(Colors.MELON, 0.12f + 0.03f * (1 - breathe)));
-        ui.glow(960, 560, 620, 420, Colors.alpha(Colors.DUSK, 0.35f));
-        if (animated()) drawParticles(ui, x, y, w, h, t);
+        ui.glow(140 - px * 30, 1040 - py * 20, 760, 520, Colors.alpha(acc2(), 0.14f + 0.04f * breathe));
+        ui.glow(1800 - px * 30, 40 - py * 20, 700, 460, Colors.alpha(acc(), 0.14f + 0.04f * (1 - breathe)));
+        ui.glow(960 - px * 14, 560 - py * 10, 640, 440, Colors.alpha(Colors.lerp(Colors.DUSK, tint(), 0.4f), 0.45f));
+        // виньетка: края темнее, взгляд — в центр
+        ui.gradientV(x, y, w, 160, 0x66080510, 0x00080510);
+        ui.gradientV(x, y + h - 200, w, 200, 0x00080510, 0x8C080510);
+        if (animated()) drawParticles(ui, x, y, w, h, t, px, py);
         ui.setAlpha(1);
     }
 
-    /** Падающие арбузные семечки и снежинки (как снег на сайте). */
-    private void drawParticles(Ui ui, float x0, float y0, float w, float h, double t) {
-        for (int i = 0; i < 34; i++) {
+    private float parX(Ui ui) {
+        if (!animated()) return 0;
+        return parSpringX.update(MathHelper.clamp((ui.mx(mouseX) - 960) / 960f, -1, 1));
+    }
+
+    private float parY(Ui ui) {
+        if (!animated()) return 0;
+        return parSpringY.update(MathHelper.clamp((ui.my(mouseY) - 540) / 540f, -1, 1));
+    }
+
+    /** Падающие арбузные семечки, снежинки и искорки в цвет темы (как снег на сайте). */
+    private void drawParticles(Ui ui, float x0, float y0, float w, float h, double t, float px, float py) {
+        for (int i = 0; i < 40; i++) {
             float r1 = hash(i * 3 + 1), r2 = hash(i * 3 + 2), r3 = hash(i * 3 + 3);
-            boolean seed = i % 3 == 0;
-            float speed = seed ? 26 + 20 * r2 : 18 + 26 * r2;
-            float size = seed ? 10 + 6 * r3 : 7 + 9 * r3;
-            float px = x0 + r1 * w + (float) Math.sin(t * (0.4 + r3 * 0.6) + i) * (18 + 20 * r2);
-            float py = y0 - 40 + (float) ((r3 * (h + 80) + t * speed) % (h + 80));
-            float fade = MathHelper.clamp(Math.min(py - y0 + 40, y0 + h + 40 - py) / 160f, 0, 1);
-            if (seed) {
-                ui.imageRotated(Ui.SEED, px, py, size, (float) (t * (0.6 + r1) + i), Colors.alpha(Colors.SEED, 0.55f * fade));
+            int kind = i % 4; // 0 — семечка, 1/2 — снежинка, 3 — искорка темы
+            float depth = 0.4f + r3 * 0.8f;
+            float speed = kind == 0 ? 26 + 20 * r2 : 18 + 26 * r2;
+            float size = kind == 0 ? 10 + 6 * r3 : kind == 3 ? 8 + 8 * r3 : 7 + 9 * r3;
+            float sx = x0 + r1 * w + (float) Math.sin(t * (0.4 + r3 * 0.6) + i) * (18 + 20 * r2) - px * 24 * depth;
+            float sy = y0 - 40 + (float) ((r3 * (h + 80) + t * speed) % (h + 80)) - py * 16 * depth;
+            float fade = MathHelper.clamp(Math.min(sy - y0 + 40, y0 + h + 40 - sy) / 160f, 0, 1);
+            if (kind == 0) {
+                ui.imageRotated(Ui.SEED, sx, sy, size, (float) (t * (0.6 + r1) + i), Colors.alpha(Colors.SEED, 0.55f * fade));
+            } else if (kind == 3) {
+                float tw = (float) (0.5 + 0.5 * Math.sin(t * (2 + r2 * 2) + i * 1.7));
+                ui.imageRotated(Ui.STAR, sx, sy, size * (0.6f + 0.4f * tw), 0, Colors.alpha(acc(), (0.10f + 0.30f * tw) * fade));
             } else {
-                ui.imageRotated(Ui.SPARK, px, py, size, (float) (t * 0.3 * (r1 - 0.5)), Colors.alpha(Colors.FROST, (0.14f + 0.18f * r2) * fade));
+                ui.imageRotated(Ui.SPARK, sx, sy, size, (float) (t * 0.3 * (r1 - 0.5)), Colors.alpha(Colors.FROST, (0.14f + 0.18f * r2) * fade));
             }
         }
     }
@@ -390,44 +486,66 @@ public class PauseScreen extends GameMenuScreen {
 
     // ----------------------------------------------------------------- левая панель
 
+    private static final String[] MENU_IDS = {"adv", "stats", "video", "options", "anim"};
+    private static final String[] MENU_LABELS = {"Достижения", "Статистика", "Графика и FPS", "Настройки", "Анимации"};
+    /** У каждого пункта свой цвет значка — меню читается с одного взгляда. */
+    private static final int[] MENU_COLORS = {Colors.LAMP, Colors.FROST, Colors.RIND, 0xFFB79BFF, Colors.MELON};
+
+    private static final String[] TIPS = {
+            "Приват ставится изумрудной рудой: регион 12×12 до самого неба",
+            "Крути своего героя мышкой прямо в этом меню",
+            "Зажми TAB, чтобы увидеть, кто из друзей в сети",
+            "Свой HUD двигается мышкой: кнопка «Свой HUD» под героем",
+            "Меню слушается и клавиатуры: стрелки, Tab и Enter",
+            "Во второй половине сезона можно голосовать за его продление",
+            "Вайп раз в месяц: постройки уйдут, дружба останется",
+            "Нажми на арбуз в логотипе. Просто нажми",
+            "Кружки в углу меняют цвет меню. Выбери свой арбуз",
+    };
+
     private void drawLeft(Ui ui, float base) {
         float p = enter(0.02, 0.6);
         ui.push();
         ui.translate(-70 * (1 - p), 0);
         ui.setAlpha(p * base);
 
-        ui.shadow(LX, LY + 18, LW, LH, 46, 0x99060210);
-        ui.panel(LX, LY, LW, LH, 28, Colors.GLASS, Colors.LINE_2, 1.5f);
-        // мягкий тёплый блик в шапке
-        ui.glow(LX + LW / 2, LY + 40, 300, 120, Colors.alpha(Colors.LAMP, 0.08f));
+        glass(ui, LX, LY, LW, LH, 28, 0.55f);
+        // мягкий блик в шапке и светлая «кромка» под логотипом
+        ui.glow(LX + 120, LY + 30, 260, 120, Colors.alpha(acc(), 0.10f));
 
-        // логотип: долька арбуза покачивается
+        // логотип: долька арбуза покачивается; по клику — фонтан семечек
         double t = t();
+        float lh = hov("logo"), lp = prs("logo");
         float wob = animated() ? (float) Math.sin(t * 1.6) * 0.06f : 0;
         float bob = animated() ? (float) Math.sin(t * 2.1) * 3 : 0;
-        ui.imageRotated(Ui.LOGO, LX + 84, LY + 86 + bob, 92, wob, 0xFFFFFFFF);
+        float pop = burstPop();
+        float lsz = 92 * (1 + 0.06f * lh - 0.08f * lp + 0.12f * pop);
+        ui.glow(LX + 84, LY + 90, 70, 60, Colors.alpha(acc(), 0.10f + 0.12f * lh));
+        ui.imageRotated(Ui.LOGO, LX + 84, LY + 86 + bob, lsz, wob + 0.25f * pop * (float) Math.sin(t * 30), 0xFFFFFFFF);
+        hit(ui, "logo", LX + 38, LY + 40, 92, 92, 0, this::burst);
         ui.text("Arbuzik", LX + 146, LY + 70, Font.DISPLAY, 38, Colors.SNOW, 0);
-        ui.text("Land", LX + 146, LY + 114, Font.DISPLAY, 38, Colors.LAMP, 0);
+        ui.text("Land", LX + 146, LY + 114, Font.DISPLAY, 38, Colors.lerp(acc(), Colors.SNOW, 0.08f), 0);
         float landW = ui.measure("Land", Font.DISPLAY, 38);
-        ui.round(LX + 146 + landW + 14, LY + 100, 92, 28, 14, Colors.alpha(Colors.RIND, 0.16f));
-        ui.text(season(), LX + 146 + landW + 60, LY + 114, Font.TEXT, 15, Colors.RIND, 0.5f);
+        float chipX = LX + 146 + landW + 14, chipW = ui.measure(season(), Font.TEXT, 15) + 26;
+        ui.round(chipX, LY + 100, chipW, 28, 14, Colors.alpha(Colors.RIND, 0.16f));
+        ui.outline(chipX, LY + 100, chipW, 28, 14, 1.2f, Colors.alpha(Colors.RIND, 0.45f));
+        ui.text(season(), chipX + chipW / 2, LY + 114, Font.TEXT, 15, Colors.RIND, 0.5f);
+
+        drawThemeDots(ui, LX + LW - 34, LY + 34);
 
         // разделитель
-        ui.rect(LX + 34, LY + 158, LW - 68, 1, Colors.LINE);
+        ui.hairline(LX + 30, LY + 158, LW - 60, 1.5f, Colors.alpha(acc(), 0.35f));
 
-        // «Продолжить» — главная кнопка, градиент арбуз → фонарь, как «Играть» в лаунчере
+        // «Продолжить» — главная кнопка, градиент темы, как «Играть» в лаунчере
         float py = LY + 182;
         float pi = enter(0.1, 0.55);
         ui.push();
         ui.translate(-30 * (1 - pi), 0);
         ui.setAlpha(pi * base);
-        primaryButton(ui, "continue", LX + 24, py, LW - 48, 84, "Продолжить", this::resume);
+        primaryButton(ui, "continue", LX + 24, py, LW - 48, 84, this::resume);
         ui.pop();
 
-        // пункты меню
-        String[] ids = {"adv", "stats", "video", "options", "anim"};
-        String[] labels = {"Достижения", "Статистика", "Графика и FPS", "Настройки", "Анимации"};
-        ItemStack[] icons = {ICON_ADV, ICON_STATS, ICON_VIDEO, ICON_OPTIONS, ICON_ANIM};
+        // пункты меню — каждый в своей капсуле с контуром
         Runnable[] actions = {
                 () -> open(new AdvancementsScreen(client.player.networkHandler.getAdvancementHandler(), this)),
                 () -> open(new ArbuzStatsScreen(this)),
@@ -438,33 +556,167 @@ public class PauseScreen extends GameMenuScreen {
                     ClientConfig.save();
                 },
         };
+        ItemStack[] icons = {ICON_ADV, ICON_STATS, ICON_VIDEO, ICON_OPTIONS, ICON_ANIM};
         float y = py + 84 + 22;
-        for (int i = 0; i < ids.length; i++) {
+        for (int i = 0; i < MENU_IDS.length; i++) {
             float ip = enter(0.14 + 0.045 * i, 0.5);
             ui.push();
             ui.translate(-26 * (1 - ip), 0);
             ui.setAlpha(ip * base);
-            menuItem(ui, ids[i], LX + 24, y, LW - 48, 64, labels[i], icons[i], actions[i], false, i == ids.length - 1);
+            menuItem(ui, MENU_IDS[i], LX + 24, y, LW - 48, 64, MENU_LABELS[i], icons[i], MENU_COLORS[i], actions[i], false, i == MENU_IDS.length - 1);
             ui.pop();
             y += 76;
         }
 
+        // совет от Арбузика — меняется каждые 7 секунд
+        float tp = enter(0.4, 0.5);
+        ui.push();
+        ui.translate(-26 * (1 - tp), 0);
+        ui.setAlpha(tp * base);
+        drawTip(ui, LX + 24, y - 4, LW - 48, 62);
+        ui.pop();
+
         // разделитель с ромбиком
         float sy = LY + LH - 108;
         ui.setAlpha(p * base);
-        ui.rect(LX + 40, sy, LW / 2 - 60, 1, Colors.LINE_2);
-        ui.rect(LX + LW / 2 + 20, sy, LW / 2 - 60, 1, Colors.LINE_2);
-        ui.image(Ui.DIAMOND, LX + LW / 2 - 9, sy - 9, 18, 18, Colors.alpha(Colors.MELON, 0.8f));
+        ui.hairline(LX + 30, sy, LW / 2 - 50, 1.5f, Colors.alpha(acc(), 0.4f));
+        ui.hairline(LX + LW / 2 + 20, sy, LW / 2 - 50, 1.5f, Colors.alpha(acc(), 0.4f));
+        float spin = animated() ? (float) (t * 0.8) : 0;
+        ui.imageRotated(Ui.STAR, LX + LW / 2 - 6 + 6, sy, 20, spin, Colors.alpha(acc(), 0.85f));
 
         float ep = enter(0.42, 0.5);
         ui.push();
         ui.translate(-26 * (1 - ep), 0);
         ui.setAlpha(ep * base);
-        menuItem(ui, "exit", LX + 24, LY + LH - 84, LW - 48, 64, "Выход", ICON_EXIT, () -> setExit(true), true, false);
+        menuItem(ui, "exit", LX + 24, LY + LH - 84, LW - 48, 64, "Выход", ICON_EXIT, Colors.MELON, () -> setExit(true), true, false);
         ui.pop();
+
+        drawBurst(ui);
+        drawThemeTooltip(ui, LX + LW - 34, LY + 34);
 
         ui.pop();
         ui.setAlpha(1);
+    }
+
+    /** Три кружка-темы в шапке. Выбранный — с кольцом, при наведении — подсказка с названием. */
+    private void drawThemeDots(Ui ui, float rightX, float cy) {
+        Theme[] all = Theme.values();
+        for (int i = 0; i < all.length; i++) {
+            Theme th = all[all.length - 1 - i];
+            float cx = rightX - i * 28;
+            String id = "theme_" + th.id;
+            float hv = hov(id);
+            boolean sel = th == theme;
+            float rr = 8 + 2 * hv;
+            if (sel) {
+                ui.glow(cx, cy, 20, 20, Colors.alpha(th.accent, 0.45f));
+                ui.ring(cx, cy, 13, Colors.alpha(th.accent, 0.9f));
+            } else if (hv > 0.01f) {
+                ui.ring(cx, cy, 13, Colors.alpha(th.accent, 0.4f * hv));
+            }
+            ui.circle(cx, cy, rr, th.accent);
+            // половинка второго цвета — как долька
+            ui.push();
+            ui.ctx.enableScissor(Math.round(cx - rr), Math.round(cy), Math.round(cx + rr), Math.round(cy + rr));
+            ui.circle(cx, cy, rr, th.accent2);
+            ui.ctx.disableScissor();
+            ui.pop();
+            hit(ui, id, cx - 13, cy - 13, 26, 26, 0, () -> setTheme(th));
+        }
+    }
+
+    private void drawThemeTooltip(Ui ui, float rightX, float cy) {
+        for (Theme th : Theme.values()) {
+            float hv = hov("theme_" + th.id);
+            if (hv < 0.02f) continue;
+            float a = ui.alpha();
+            ui.setAlpha(a * Math.min(1, hv));
+            float w = ui.measure(th.title, Font.TEXT, 16) + 28;
+            float x = rightX + 14 - w, y = cy - 76 - 6 * (1 - hv);
+            ui.shadow(x, y + 6, w, 34, 18, 0x99060210);
+            ui.round(x, y, w, 34, 12, 0xF5201828);
+            ui.outline(x, y, w, 34, 12, 1.2f, Colors.alpha(th.accent, 0.7f));
+            ui.text(th.title, x + w / 2, y + 17, Font.TEXT, 16, Colors.SNOW, 0.5f);
+            ui.setAlpha(a);
+        }
+    }
+
+    private void drawTip(Ui ui, float x, float y, float w, float h) {
+        double t = animated() ? Anim.now() : 0;
+        int idx = (int) ((t / 7.0) % TIPS.length);
+        float ph = (float) ((t / 7.0) % 1.0);
+        // мягкая смена: исчезает в конце и появляется в начале своего «окна»
+        float vis = animated() ? MathHelper.clamp(Math.min(ph * 7f / 0.4f, (1 - ph) * 7f / 0.4f), 0, 1) : 1;
+        ui.round(x, y, w, h, 18, Colors.alpha(acc(), 0.06f));
+        ui.outline(x, y, w, h, 18, 1.2f, Colors.alpha(acc(), 0.22f));
+        float spin = animated() ? (float) Math.sin(t * 1.3) * 0.4f : 0;
+        ui.glow(x + 27, y + h / 2, 22, 22, Colors.alpha(acc(), 0.3f));
+        ui.imageRotated(Ui.STAR, x + 27, y + h / 2, 22, spin, Colors.alpha(acc(), 0.95f));
+        float a = ui.alpha();
+        ui.setAlpha(a * vis);
+        // перенос на две строки по словам
+        String[] words = TIPS[idx].split(" ");
+        float maxW = w - 66, size = 16;
+        StringBuilder l1 = new StringBuilder(), l2 = new StringBuilder();
+        for (String wd : words) {
+            StringBuilder cur = l2.length() > 0 || ui.measure(l1 + " " + wd, Font.TEXT, size) > maxW ? l2 : l1;
+            if (cur.length() > 0) cur.append(' ');
+            cur.append(wd);
+        }
+        float tx = x + 50 + 4 * (1 - vis);
+        if (l2.length() == 0) {
+            ui.text(l1.toString(), tx, y + h / 2, Font.TEXT, size, Colors.MUTED, 0);
+        } else {
+            ui.text(l1.toString(), tx, y + h / 2 - 11, Font.TEXT, size, Colors.MUTED, 0);
+            ui.text(l2.toString(), tx, y + h / 2 + 11, Font.TEXT, size, Colors.MUTED, 0);
+        }
+        ui.setAlpha(a);
+    }
+
+    // ----- пасхалка: фонтан семечек из логотипа
+
+    private record Seed(float x, float y, float vx, float vy, float spin, double born, boolean star) {}
+
+    private final List<Seed> seeds = new ArrayList<>();
+    private double lastBurst = -10;
+    private int crunches;
+
+    private void burst() {
+        double now = Anim.now();
+        lastBurst = now;
+        crunches++;
+        float cx = LX + 84, cy = LY + 90;
+        for (int i = 0; i < 24; i++) {
+            float ang = (float) (-Math.PI / 2 + (Math.random() - 0.5) * 2.6);
+            float sp = 260 + (float) Math.random() * 380;
+            seeds.add(new Seed(cx, cy, (float) Math.cos(ang) * sp, (float) Math.sin(ang) * sp, (float) (Math.random() * 12 - 6), now, i % 3 == 0));
+        }
+        client.getSoundManager().play(PositionedSoundInstance.ui(SoundEvents.ENTITY_GENERIC_EAT.value(), 0.9F + (float) Math.random() * 0.3F, 0.7F));
+    }
+
+    private float burstPop() {
+        if (!animated()) return 0;
+        float k = (float) ((Anim.now() - lastBurst) / 0.35);
+        return k < 0 || k > 1 ? 0 : (float) Math.sin(k * Math.PI);
+    }
+
+    private void drawBurst(Ui ui) {
+        double now = Anim.now();
+        seeds.removeIf(s -> now - s.born > 1.6);
+        for (Seed s : seeds) {
+            float tt = (float) (now - s.born);
+            float x = s.x + s.vx * tt, y = s.y + s.vy * tt + 900 * tt * tt;
+            float fade = 1 - tt / 1.6f;
+            if (s.star) ui.imageRotated(Ui.STAR, x, y, 22, s.spin * tt, Colors.alpha(acc(), fade));
+            else ui.imageRotated(Ui.SEED, x, y, 22, s.spin * tt, Colors.alpha(0xFF1E1218, fade));
+        }
+        float since = (float) (now - lastBurst);
+        if (crunches > 0 && since < 1.2f) {
+            float a = ui.alpha();
+            ui.setAlpha(a * (1 - since / 1.2f));
+            ui.text(crunches == 1 ? "хрум!" : "хрум ×" + crunches, LX + 84, LY + 34 - since * 40, Font.DISPLAY, 18, soft(), 0.5f);
+            ui.setAlpha(a);
+        }
     }
 
     private String season() {
@@ -472,7 +724,7 @@ public class PauseScreen extends GameMenuScreen {
         return s > 0 ? "сезон " + s : "1.21.11";
     }
 
-    private void primaryButton(Ui ui, String id, float x, float y, float w, float h, String label, Runnable action) {
+    private void primaryButton(Ui ui, String id, float x, float y, float w, float h, Runnable action) {
         float hv = hov(id), pr = prs(id);
         double t = t();
         float breathe = animated() ? (float) (0.5 + 0.5 * Math.sin(t * 2.4)) : 0.5f;
@@ -480,10 +732,11 @@ public class PauseScreen extends GameMenuScreen {
         ui.push();
         ui.scaleAt(1 + 0.015f * hv - 0.03f * pr, x + w / 2, y + h / 2);
         // свечение под кнопкой «дышит»
-        ui.shadow(x + 10, y + 16, w - 20, h - 10, 34 + 8 * hv, Colors.alpha(Colors.MELON, (0.30f + 0.16f * breathe + 0.18f * hv)));
-        ui.roundGradientH(x, y, w, h, 24, Colors.lerp(Colors.MELON, 0xFFFF6F7F, hv), Colors.lerp(Colors.LAMP, Colors.LAMP_SOFT, hv));
-        // стеклянный блик сверху
-        ui.round(x + 3, y + 3, w - 6, h * 0.48f, 21, 0x1FFFFFFF);
+        ui.shadow(x + 10, y + 16, w - 20, h - 10, 34 + 8 * hv, Colors.alpha(acc(), (0.30f + 0.16f * breathe + 0.18f * hv)));
+        ui.roundGradientH(x, y, w, h, 24, Colors.lerp(acc(), 0xFFFFFFFF, 0.08f * hv), Colors.lerp(acc2(), 0xFFFFFFFF, 0.12f * hv));
+        // стеклянный блик сверху и светлая кромка
+        ui.roundV(x + 3, y + 3, w - 6, h * 0.5f, 21, 0x30FFFFFF, 0x00FFFFFF);
+        ui.outlineV(x, y, w, h, 24, 1.6f, 0x80FFFFFF, 0x10FFFFFF);
         // пробегающий блик каждые 4 секунды
         if (animated()) {
             float sweep = (float) ((t % 4.0) / 1.1);
@@ -493,10 +746,16 @@ public class PauseScreen extends GameMenuScreen {
                 ui.glow(sx, y + h / 2, 70, h * 0.9f, 0x40FFFFFF);
                 ui.ctx.disableScissor();
             }
+            // искорки-блёстки в углу кнопки
+            for (int k = 0; k < 3; k++) {
+                float tw = (float) Math.max(0, Math.sin(t * 2.2 + k * 2.1));
+                ui.image(Ui.STAR, x + w - 64 + k * 18 - 7, y + 14 + (k % 2) * 30 - 7, 14 * tw, 14 * tw, Colors.alpha(0xFFFFFFFF, 0.85f * tw));
+            }
         }
         // значок и подпись
         float ix = x + 36 + 4 * hv;
         ui.round(ix - 4, y + h / 2 - 25, 50, 50, 16, 0x33FFFFFF);
+        ui.outline(ix - 4, y + h / 2 - 25, 50, 50, 16, 1.2f, 0x55FFFFFF);
         ui.image(Ui.PLAY, ix + 6, y + h / 2 - 14, 28, 28, 0xFFFFFFFF);
         ui.text("ПРОДОЛЖИТЬ", ix + 70 + 6 * hv, y + h / 2, Font.DISPLAY, 27, 0xFFFFFFFF, 0);
         ui.pop();
@@ -504,34 +763,45 @@ public class PauseScreen extends GameMenuScreen {
         hit(ui, id, x, y, w, h, 0, action);
     }
 
-    private void menuItem(Ui ui, String id, float x, float y, float w, float h, String label, ItemStack icon, Runnable action, boolean danger, boolean toggle) {
+    private void menuItem(Ui ui, String id, float x, float y, float w, float h, String label, ItemStack icon, int color, Runnable action, boolean danger, boolean toggle) {
         float hv = hov(id), pr = prs(id);
+        int hi = danger ? Colors.MELON : acc();
         ui.push();
         ui.scaleAt(1 - 0.02f * pr, x + w / 2, y + h / 2);
-        // подсветка строки при наведении
-        ui.round(x, y, w, h, 18, Colors.alpha(danger ? Colors.MELON : 0xFFFFECDC, 0.075f * hv));
-        // акцентная полоска слева вырастает
-        float bar = h * 0.5f * hv;
-        if (bar > 1) ui.round(x + 2, y + h / 2 - bar / 2, 4, bar, 2, danger ? Colors.MELON : Colors.LAMP);
-        // плитка-иконка
-        float tx = x + 14 + 6 * hv, ty = y + (h - 48) / 2;
-        ui.panel(tx, ty, 48, 48, 14, Colors.lerp(0xFF221B30, danger ? 0xFF3A1E2A : 0xFF2E2440, hv), Colors.alpha(danger ? Colors.MELON : Colors.LAMP, 0.10f + 0.35f * hv), 1.5f);
+        // капсула: еле заметная в покое, при наведении — светится контуром темы
+        if (hv > 0.01f) ui.shadow(x + 6, y + 8, w - 12, h - 8, 22, Colors.alpha(hi, 0.22f * hv));
+        ui.roundV(x, y, w, h, 20, Colors.alpha(Colors.lerp(0xFFFFECDC, hi, hv), 0.035f + 0.075f * hv), Colors.alpha(Colors.lerp(0xFFFFECDC, hi, hv), 0.015f + 0.04f * hv));
+        ui.outlineV(x, y, w, h, 20, 1.3f, Colors.lerp(0x1FFFECDC, Colors.alpha(hi, 0.95f), hv), Colors.lerp(0x0DFFECDC, Colors.alpha(danger ? Colors.MELON_DEEP : acc2(), 0.55f), hv));
+        // блик пробегает по капсуле при наведении
+        if (hv > 0.02f && hv < 0.98f && animated()) {
+            ui.ctx.enableScissor(Math.round(x), Math.round(y), Math.round(x + w), Math.round(y + h));
+            ui.glow(x + w * hv, y + h / 2, 60, h, Colors.alpha(0xFFFFFFFF, 0.10f * (1 - Math.abs(hv * 2 - 1))));
+            ui.ctx.disableScissor();
+        }
+        // круглый значок своего цвета
+        float bx = x + 40 + 4 * hv, by = y + h / 2;
+        ui.glow(bx, by, 34, 34, Colors.alpha(color, 0.18f + 0.22f * hv));
+        ui.circle(bx, by, 24, Colors.lerp(0xFF221A2E, color, 0.22f + 0.12f * hv));
+        ui.ring(bx, by, 24, Colors.alpha(color, 0.45f + 0.4f * hv));
         float bounce = (float) Math.sin(hv * Math.PI) * -3;
-        ui.item(icon, tx + 8, ty + 8 + bounce, 32);
+        ui.item(icon, bx - 15, by - 15 + bounce, 30);
         int textColor = danger ? Colors.lerp(Colors.MELON, 0xFFFF8090, hv) : Colors.lerp(Colors.SNOW, 0xFFFFFFFF, hv);
         String text = toggle ? label + (ClientConfig.get().animations ? ": вкл" : ": выкл") : label;
-        ui.text(text, tx + 66 + 4 * hv, y + h / 2, Font.TEXT, 24, textColor, 0);
+        ui.text(text, x + 80 + 6 * hv, y + h / 2, Font.TEXT, 24, textColor, 0);
 
         if (toggle) {
             float on = animated() ? animToggle.update(ClientConfig.get().animations ? 1 : 0) : (ClientConfig.get().animations ? 1 : 0);
             if (!animated()) animToggle.snap(on);
             float sw = 64, sh = 34, sx = x + w - sw - 14, sy = y + (h - sh) / 2;
             ui.round(sx, sy, sw, sh, 17, Colors.lerp(0xFF3A3346, Colors.RIND_DEEP, on));
+            ui.outline(sx, sy, sw, sh, 17, 1.2f, Colors.alpha(Colors.lerp(0xFFFFFFFF, Colors.RIND, on), 0.25f + 0.35f * on));
             if (on > 0.01f) ui.shadow(sx + 4, sy + 4, sw - 8, sh - 8, 14, Colors.alpha(Colors.RIND, 0.35f * on));
             float kx = sx + 4 + (sw - 34) * on;
             ui.circle(kx + 13, sy + sh / 2, 13 + 1.5f * hv, 0xFFFFF6EC);
         } else if (!danger) {
-            ui.image(Ui.CHEVRON, x + w - 40 + 6 * hv, y + h / 2 - 11, 22, 22, Colors.alpha(Colors.MUTED, 0.25f + 0.6f * hv));
+            float cx = x + w - 40 + 6 * hv;
+            if (hv > 0.01f) ui.circle(cx + 11, y + h / 2, 17, Colors.alpha(hi, 0.18f * hv));
+            ui.image(Ui.CHEVRON, cx, y + h / 2 - 11, 22, 22, Colors.lerp(Colors.alpha(Colors.MUTED, 0.3f), hi, hv));
         }
         ui.pop();
         hit(ui, id, x, y, w, h, 0, action);
@@ -545,8 +815,7 @@ public class PauseScreen extends GameMenuScreen {
         ui.translate(0, 40 * (1 - p));
         ui.setAlpha(p * base);
         float x = LX - 20, y = 952, w = 520, h = 64;
-        ui.shadow(x, y + 10, w, h, 30, 0x80060210);
-        ui.panel(x, y, w, h, 22, Colors.GLASS_2, Colors.LINE, 1.5f);
+        glass(ui, x, y, w, h, 22, 0.35f);
 
         int ping = ping();
         int pingColor = ping < 0 ? Colors.DIM : ping < 80 ? Colors.RIND : ping < 180 ? Colors.LAMP : Colors.MELON;
@@ -557,12 +826,12 @@ public class PauseScreen extends GameMenuScreen {
         ui.circle(cx, cy, 8, pingColor);
         ui.text(ping < 0 ? "— мс" : ping + " мс", cx + 22, cy, Font.TEXT, 21, Colors.SNOW, 0);
 
-        ui.rect(x + 160, y + 18, 1.5f, h - 36, Colors.LINE_2);
+        ui.hairlineV(x + 160, y + 14, 1.5f, h - 28, Colors.alpha(acc(), 0.4f));
         ui.item(ICON_HEAD, x + 178, cy - 14, 28);
         int online = client.getNetworkHandler() == null ? 0 : client.getNetworkHandler().getPlayerList().size();
-        ui.text(online + " " + plural(online, "в сети", "в сети", "в сети"), x + 216, cy, Font.TEXT, 21, Colors.SNOW, 0);
+        ui.text(online + " в сети", x + 216, cy, Font.TEXT, 21, Colors.SNOW, 0);
 
-        ui.rect(x + 336, y + 18, 1.5f, h - 36, Colors.LINE_2);
+        ui.hairlineV(x + 336, y + 14, 1.5f, h - 28, Colors.alpha(acc(), 0.4f));
         ui.item(ICON_CLOCK, x + 352, cy - 14, 28);
         ui.text(duration(SessionStats.sessionMillis()) + " в игре", x + 390, cy, Font.TEXT, 21, Colors.SNOW, 0);
         ui.pop();
@@ -588,18 +857,42 @@ public class PauseScreen extends GameMenuScreen {
         // плашка игрока: только ранг, ник и подписка (всё косметика, на игру не влияет)
         drawPlate(ui, CX, 56, CW, 112);
 
-        // подиум под игроком: пульсирующие кольца
+        // прожектор сверху и подиум под игроком
         float mcx = CX + CW / 2, floorY = 772;
         double t = t();
-        ui.glow(mcx, floorY, 230, 46, Colors.alpha(Colors.MELON, 0.20f));
+        ui.glow(mcx, 470, 210, 340, Colors.alpha(acc(), 0.09f));
+        ui.glow(mcx, floorY, 240, 50, Colors.alpha(acc(), 0.26f));
+        // вращающееся пунктирное кольцо и расходящиеся волны
+        ui.push();
+        ui.translate(mcx, floorY);
+        ui.m().scale(1, 0.24f);
+        ui.m().rotate(animated() ? (float) (t * 0.35) : 0);
+        ui.image(Ui.DASH_RING, -150, -150, 300, 300, Colors.alpha(acc(), 0.55f));
+        ui.pop();
+        ui.push();
+        ui.translate(mcx, floorY);
+        ui.m().scale(1, 0.24f);
+        ui.ring(0, 0, 112, Colors.alpha(acc2(), 0.55f));
+        ui.circle(0, 0, 108, Colors.alpha(acc(), 0.10f));
+        ui.pop();
         for (int k = 0; k < 2; k++) {
             float ph = animated() ? (float) ((t * 0.45 + k * 0.5) % 1.0) : 0.3f + k * 0.3f;
-            float rr = 70 + 130 * ph;
+            float rr = 80 + 140 * ph;
             ui.push();
             ui.translate(mcx, floorY);
             ui.m().scale(1, 0.24f);
-            ui.ring(0, 0, rr, Colors.alpha(k == 0 ? Colors.LAMP : Colors.MELON, 0.45f * (1 - ph)));
+            ui.ring(0, 0, rr, Colors.alpha(k == 0 ? acc2() : acc(), 0.45f * (1 - ph)));
             ui.pop();
+        }
+        // искорки поднимаются с подиума
+        if (animated()) {
+            for (int i = 0; i < 8; i++) {
+                float r1 = hash(i * 7 + 100), r2 = hash(i * 7 + 101);
+                float ph = (float) ((t * (0.25 + 0.2 * r2) + r1) % 1.0);
+                float sx = mcx + (r1 - 0.5f) * 220, sy = floorY - 10 - ph * 260;
+                float a = (float) Math.sin(ph * Math.PI);
+                ui.image(Ui.STAR, sx - 6, sy - 6, 12, 12, Colors.alpha(i % 2 == 0 ? acc() : acc2(), 0.55f * a));
+            }
         }
 
         // слоты брони
@@ -646,21 +939,21 @@ public class PauseScreen extends GameMenuScreen {
         }
     }
 
-    /** Плашка как в референсе: слева ранг, в центре ник, справа подписка (если есть). */
+    /** Плашка: слева ранг, в центре ник, справа подписка (если есть). */
     private void drawPlate(Ui ui, float x, float y, float w, float h) {
-        ui.shadow(x, y + 16, w, h, 44, 0x8C060210);
-        ui.panel(x, y, w, h, 28, Colors.GLASS, Colors.LINE_2, 1.5f);
-        ui.glow(x + w / 2, y, 360, 100, Colors.alpha(Colors.MELON, 0.10f));
+        glass(ui, x, y, w, h, 28, 0.6f);
+        ui.glow(x + w / 2, y, 360, 90, Colors.alpha(acc(), 0.12f));
         float cy = y + h / 2;
         double t = t();
 
         // ранг
         String rank = ServerState.rank;
         int rc = ServerState.rankColor;
-        float rw = ui.measure(rank, Font.DISPLAY, 18) + 64;
+        float rw = ui.measure(rank.toUpperCase(), Font.DISPLAY, 18) + 64;
         float rx = x + 26;
         ui.shadow(rx, cy - 18, rw, 40, 18, Colors.alpha(rc, 0.25f));
-        ui.panel(rx, cy - 22, rw, 44, 14, Colors.lerp(0xFF1C1628, rc, 0.22f), Colors.alpha(rc, 0.75f), 1.5f);
+        ui.roundV(rx, cy - 22, rw, 44, 14, Colors.lerp(0xFF1C1628, rc, 0.28f), Colors.lerp(0xFF1C1628, rc, 0.14f));
+        ui.outlineV(rx, cy - 22, rw, 44, 14, 1.4f, Colors.alpha(rc, 0.95f), Colors.alpha(rc, 0.45f));
         ui.item(ICON_MELON, rx + 12, cy - 12, 24);
         ui.text(rank.toUpperCase(), rx + 44, cy, Font.DISPLAY, 18, Colors.lerp(rc, 0xFFFFFFFF, 0.35f), 0);
 
@@ -670,22 +963,25 @@ public class PauseScreen extends GameMenuScreen {
         float subW = 0;
         if (sub != null) {
             int sc = ServerState.subscriptionColor;
-            subW = ui.measure(sub, Font.DISPLAY, 18) + 64;
+            subW = ui.measure(sub.toUpperCase(), Font.DISPLAY, 18) + 64;
             float sx = sx2 - subW;
             float shine = animated() ? (float) (0.5 + 0.5 * Math.sin(t * 2.2)) : 0.5f;
             ui.shadow(sx, cy - 18, subW, 40, 18, Colors.alpha(sc, 0.2f + 0.15f * shine));
             ui.roundGradientH(sx, cy - 22, subW, 44, 14, Colors.lerp(sc, Colors.MELON, 0.35f), sc);
-            ui.round(sx + 2, cy - 20, subW - 4, 18, 12, 0x22FFFFFF);
-            ui.image(Ui.SPARK, sx + 12, cy - 11, 22, 22, 0xFFFFFFFF);
+            ui.roundV(sx + 2, cy - 20, subW - 4, 20, 12, 0x30FFFFFF, 0x00FFFFFF);
+            ui.outlineV(sx, cy - 22, subW, 44, 14, 1.4f, 0x99FFFFFF, 0x22FFFFFF);
+            ui.image(Ui.STAR, sx + 12, cy - 11, 22, 22, 0xFFFFFFFF);
             ui.text(sub.toUpperCase(), sx + 42, cy, Font.DISPLAY, 18, 0xFFFFFFFF, 0);
         }
 
-        // ник по центру свободного места, ужимается если длинный
+        // ник по центру свободного места, ужимается если длинный; под ником — тонкая подсветка
         String name = client.getSession().getUsername();
         float left = rx + rw + 18, right = sx2 - subW - 18;
         int size = 34;
         while (size > 20 && ui.measure(name, Font.DISPLAY, size) > right - left) size -= 2;
-        ui.text(name, (left + right) / 2, cy, Font.DISPLAY, size, Colors.SNOW, 0.5f);
+        ui.text(name, (left + right) / 2, cy - 4, Font.DISPLAY, size, Colors.SNOW, 0.5f);
+        float nw = Math.min(right - left, ui.measure(name, Font.DISPLAY, size) + 40);
+        ui.hairline((left + right) / 2 - nw / 2, cy + 24, nw, 2, Colors.alpha(acc(), 0.7f));
     }
 
     private void drawSlot(Ui ui, float x, float y, String label, EquipmentSlot slot) {
@@ -695,10 +991,25 @@ public class PauseScreen extends GameMenuScreen {
         float hv = hov(id);
         ui.push();
         ui.scaleAt(1 + 0.04f * hv, x + 54, y + 54);
-        ui.shadow(x, y + 8, 108, 108, 22, 0x66060210);
-        ui.panel(x, y, 108, 108, 22, Colors.lerp(0xE01B1628, 0xF0261E36, hv), has ? Colors.alpha(Colors.LAMP, 0.55f) : Colors.LINE_2, 1.5f);
+        ui.shadow(x, y + 8, 108, 108, 22, has ? Colors.alpha(acc(), 0.10f + 0.18f * hv) : 0x66060210);
+        ui.roundV(x, y, 108, 108, 22, Colors.alpha(Colors.lerp(tint(), 0xFFFFFFFF, 0.04f + 0.04f * hv), 0.88f), Colors.alpha(Colors.lerp(tint(), 0xFF0B0812, 0.4f), 0.92f));
+        int edge = has ? acc() : 0xFFFFECDC;
+        ui.outlineV(x, y, 108, 108, 22, 1.5f, Colors.alpha(edge, has ? 0.85f : 0.20f + 0.3f * hv), Colors.alpha(has ? acc2() : edge, has ? 0.30f : 0.06f));
+        // уголки-«скобки», как прицел: слот выглядит деталью брони
+        if (has || hv > 0.01f) {
+            int cc = Colors.alpha(has ? acc() : 0xFFFFECDC, has ? 0.9f : 0.4f * hv);
+            float k = 12, o = -5;
+            ui.rect(x + o, y + o, k, 2, cc);
+            ui.rect(x + o, y + o, 2, k, cc);
+            ui.rect(x + 108 - o - k, y + o, k, 2, cc);
+            ui.rect(x + 108 - o - 2, y + o, 2, k, cc);
+            ui.rect(x + o, y + 108 - o - 2, k, 2, cc);
+            ui.rect(x + o, y + 108 - o - k, 2, k, cc);
+            ui.rect(x + 108 - o - k, y + 108 - o - 2, k, 2, cc);
+            ui.rect(x + 108 - o - 2, y + 108 - o - k, 2, k, cc);
+        }
         if (has) {
-            ui.glow(x + 54, y + 54, 56, 56, Colors.alpha(Colors.LAMP, 0.16f));
+            ui.glow(x + 54, y + 54, 58, 58, Colors.alpha(acc(), 0.20f));
             ui.item(st, x + 22, y + 22, 64);
             if (st.isDamaged()) {
                 float frac = st.getItemBarStep() / 13f;
@@ -709,22 +1020,22 @@ public class PauseScreen extends GameMenuScreen {
             ui.image(Ui.DIAMOND, x + 38, y + 38, 32, 32, Colors.alpha(Colors.DIM, 0.35f));
         }
         float lw = ui.measure(label, Font.TEXT, 17) + 28;
-        ui.panel(x + 54 - lw / 2, y + 116, lw, 32, 16, 0xF0201A2C, Colors.alpha(has ? Colors.LAMP : Colors.MELON, 0.45f), 1.5f);
+        ui.round(x + 54 - lw / 2, y + 116, lw, 32, 16, 0xF0201A2C);
+        ui.outline(x + 54 - lw / 2, y + 116, lw, 32, 16, 1.2f, Colors.alpha(has ? acc() : Colors.DIM, 0.55f));
         ui.text(label, x + 54, y + 132, Font.TEXT, 17, Colors.SNOW, 0.5f);
         ui.pop();
         hit(ui, id, x, y, 108, 108, 0, null);
     }
 
     private void softButton(Ui ui, String id, float x, float y, float w, float h, String label, ItemStack icon, Runnable action) {
-        boolean soon = action == null;
-        float hv = soon ? hov(id) * 0.35f : hov(id), pr = prs(id);
+        float hv = hov(id), pr = prs(id);
         ui.push();
         ui.scaleAt(1 + 0.02f * hv - 0.04f * pr, x + w / 2, y + h / 2);
-        if (hv > 0.01f) ui.shadow(x, y + 6, w, h, 22, Colors.alpha(Colors.LAMP, 0.18f * hv));
-        ui.panel(x, y, w, h, 18, Colors.lerp(0xE6201A2E, 0xF02E2440, hv), Colors.alpha(Colors.LAMP, 0.12f + 0.4f * hv), 1.5f);
-        ui.item(icon, x + 16, y + h / 2 - 13, 26);
-        ui.text(label, x + 52, y + h / 2 - (soon ? 7 : 0), Font.TEXT, 18, soon ? Colors.MUTED : Colors.SNOW, 0);
-        if (soon) ui.text("скоро", x + 52, y + h / 2 + 13, Font.TEXT, 13, Colors.LAMP, 0);
+        if (hv > 0.01f) ui.shadow(x, y + 6, w, h, 22, Colors.alpha(acc(), 0.22f * hv));
+        ui.roundV(x, y, w, h, 18, Colors.alpha(Colors.lerp(tint(), acc(), 0.06f + 0.14f * hv), 0.92f), Colors.alpha(Colors.lerp(tint(), 0xFF0B0812, 0.35f), 0.92f));
+        ui.outlineV(x, y, w, h, 18, 1.3f, Colors.alpha(acc(), 0.30f + 0.6f * hv), Colors.alpha(acc2(), 0.08f + 0.35f * hv));
+        ui.item(icon, x + 16, y + h / 2 - 13 - 2 * hv, 26);
+        ui.text(label, x + 52, y + h / 2, Font.TEXT, 18, Colors.SNOW, 0);
         ui.pop();
         hit(ui, id, x, y, w, h, 0, action);
     }
@@ -777,13 +1088,17 @@ public class PauseScreen extends GameMenuScreen {
         ui.translate(70 * (1 - p), 0);
         ui.setAlpha(p * base);
         boolean highlight = index == 2;
-        ui.shadow(RX, y + 14, RW, h, 40, highlight ? Colors.alpha(Colors.LAMP, 0.18f) : 0x80060210);
         if (highlight) {
+            // выделенная карточка: тёплое стекло, контур второго цвета «переливается»
             double t = t();
             float shimmer = animated() ? (float) (0.5 + 0.5 * Math.sin(t * 2.0)) : 0.5f;
-            ui.panel(RX, y, RW, h, 26, 0xE81C1628, Colors.alpha(Colors.LAMP, 0.45f + 0.35f * shimmer), 2f);
+            ui.shadow(RX, y + 14, RW, h, 40, Colors.alpha(acc2(), 0.20f + 0.08f * shimmer));
+            ui.roundV(RX, y, RW, h, 26, Colors.alpha(Colors.lerp(tint(), acc2(), 0.16f), 0.92f), Colors.alpha(Colors.lerp(tint(), 0xFF0B0812, 0.4f), 0.92f));
+            ui.outlineV(RX + 1.5f, y + 1.5f, RW - 3, h - 3, 24.5f, 1.2f, 0x30FFFFFF, 0x00FFFFFF);
+            ui.outlineV(RX, y, RW, h, 26, 2f, Colors.alpha(acc2(), 0.65f + 0.35f * shimmer), Colors.alpha(acc(), 0.25f + 0.35f * (1 - shimmer)));
+            ui.glow(RX + RW - 60, y + 10, 140, 60, Colors.alpha(acc2(), 0.12f + 0.08f * shimmer));
         } else {
-            ui.panel(RX, y, RW, h, 26, Colors.GLASS, Colors.LINE_2, 1.5f);
+            glass(ui, RX, y, RW, h, 26, 0.5f);
         }
         body.draw(ui, RX, y, RW, h);
         ui.pop();
@@ -791,15 +1106,17 @@ public class PauseScreen extends GameMenuScreen {
         return y + h;
     }
 
-    private void cardTitle(Ui ui, float x, float y, String title, ItemStack icon) {
-        ui.round(x + 24, y + 22, 52, 52, 16, 0xFF261E36);
+    private void cardTitle(Ui ui, float x, float y, String title, ItemStack icon, int color) {
+        ui.glow(x + 50, y + 48, 40, 40, Colors.alpha(color, 0.25f));
+        ui.circle(x + 50, y + 48, 27, Colors.lerp(0xFF221A2E, color, 0.24f));
+        ui.ring(x + 50, y + 48, 27, Colors.alpha(color, 0.6f));
         ui.item(icon, x + 32, y + 30, 36);
         ui.text(title, x + 94, y + 48, Font.DISPLAY, 22, Colors.SNOW, 0);
-        ui.rect(x + 24, y + 90, RW - 48, 1, Colors.LINE);
+        ui.hairline(x + 24, y + 90, RW - 48, 1.5f, Colors.alpha(acc(), 0.30f));
     }
 
     private void drawSession(Ui ui, float x, float y, float w, float h) {
-        cardTitle(ui, x, y, "За эту сессию", ICON_BOOK);
+        cardTitle(ui, x, y, "За эту сессию", ICON_BOOK, Colors.LAMP);
         SessionStats.Snapshot s = SessionStats.session();
         String[] labels = {"Победы", "Смерти", "Добыто", "Пройдено"};
         ItemStack[] icons = {ICON_SWORD, ICON_BONE, ICON_PICK, ICON_BOOTS};
@@ -819,7 +1136,9 @@ public class PauseScreen extends GameMenuScreen {
             float tx = x + 24 + (i % 2) * (tw + 14), ty = y + 108 + (i / 2) * (th + 12);
             String id = "stat" + i;
             float hv = hov(id);
-            ui.panel(tx, ty, tw, th, 18, Colors.lerp(0xFF1E1829, 0xFF282036, hv), Colors.alpha(colors[i], 0.12f + 0.3f * hv), 1.5f);
+            ui.roundV(tx, ty, tw, th, 18, Colors.alpha(Colors.lerp(0xFF221B30, colors[i], 0.05f + 0.08f * hv), 0.95f), 0xF0191423);
+            ui.outlineV(tx, ty, tw, th, 18, 1.3f, Colors.alpha(colors[i], 0.22f + 0.5f * hv), Colors.alpha(colors[i], 0.04f + 0.15f * hv));
+            ui.glow(tx + 34, ty + th / 2, 30, 30, Colors.alpha(colors[i], 0.12f + 0.12f * hv));
             ui.item(icons[i], tx + 16, ty + th / 2 - 18 - 4 * hv, 36);
             ui.text(labels[i], tx + 66, ty + 30, Font.TEXT, 16, Colors.MUTED, 0);
             ui.text(values[i], tx + 66, ty + 62, Font.DISPLAY, 24, colors[i] == Colors.MUTED ? Colors.SNOW : colors[i], 0);
@@ -828,7 +1147,7 @@ public class PauseScreen extends GameMenuScreen {
     }
 
     private void drawQuests(Ui ui, float x, float y, float w, float h) {
-        cardTitle(ui, x, y, "Задания дня", ICON_GLISTER);
+        cardTitle(ui, x, y, "Задания дня", ICON_GLISTER, Colors.RIND);
         List<ServerState.Quest> qs = ServerState.quests;
         if (qs == null || qs.isEmpty()) {
             double t = t();
@@ -840,17 +1159,28 @@ public class PauseScreen extends GameMenuScreen {
             return;
         }
         float qy = y + 106;
+        double t = t();
         for (ServerState.Quest q : qs) {
             float frac = MathHelper.clamp(q.progress() / (float) q.goal(), 0, 1);
             boolean done = frac >= 1;
             ItemStack icon = icon(q.icon(), ICON_MELON);
             ui.item(icon, x + 26, qy, 30);
             ui.text(q.title(), x + 68, qy + 9, Font.TEXT, 17, done ? Colors.RIND : Colors.SNOW, 0);
-            ui.text(q.progress() + "/" + q.goal(), x + w - 26, qy + 9, Font.TEXT, 16, Colors.MUTED, 1);
+            ui.text(done ? "готово" : q.progress() + "/" + q.goal(), x + w - 26, qy + 9, Font.TEXT, 16, done ? Colors.RIND : Colors.MUTED, 1);
             float bw = w - 68 - 26;
             float fill = frac * enter(0.4, 0.9);
             ui.round(x + 68, qy + 24, bw, 8, 4, 0xFF2A2236);
-            if (fill > 0) ui.roundGradientH(x + 68, qy + 24, Math.max(8, bw * fill), 8, 4, done ? Colors.RIND_DEEP : Colors.MELON, done ? Colors.RIND : Colors.LAMP);
+            ui.outline(x + 68, qy + 24, bw, 8, 4, 1f, 0x14FFFFFF);
+            if (fill > 0) {
+                float fw = Math.max(8, bw * fill);
+                ui.shadow(x + 68, qy + 24, fw, 8, 8, Colors.alpha(done ? Colors.RIND : acc(), 0.35f));
+                ui.roundGradientH(x + 68, qy + 24, fw, 8, 4, done ? Colors.RIND_DEEP : acc(), done ? Colors.RIND : acc2());
+                // бегущий блик на незавершённой полоске
+                if (!done && animated()) {
+                    float sx = x + 68 + fw * (float) ((t * 0.6) % 1.0);
+                    ui.glow(sx, qy + 28, 18, 6, 0x66FFFFFF);
+                }
+            }
             qy += 42;
         }
     }
@@ -859,12 +1189,14 @@ public class PauseScreen extends GameMenuScreen {
         ServerState.Reward r = ServerState.reward;
         double t = t();
         float bob = animated() ? (float) Math.sin(t * 2.0) * 4 : 0;
-        ui.glow(x + 64, y + h / 2, 60, 60, Colors.alpha(Colors.LAMP, 0.25f));
+        ui.glow(x + 64, y + h / 2, 64, 64, Colors.alpha(acc2(), 0.30f));
+        // лучи вокруг награды медленно вращаются
+        ui.imageRotated(Ui.STAR, x + 62, y + h / 2, 96, animated() ? (float) (t * 0.4) : 0, Colors.alpha(acc2(), 0.18f));
         if (r != null) {
             ui.item(icon(r.icon(), ICON_EMERALD), x + 32, y + h / 2 - 30 + bob, 60);
             ui.text("Следующая награда", x + 116, y + h / 2 - 16, Font.DISPLAY, 21, Colors.SNOW, 0);
             long left = r.readyAt() - System.currentTimeMillis();
-            ui.text(left <= 0 ? "Готова! Забери в меню сервера" : "через " + countdown(left), x + 116, y + h / 2 + 20, Font.TEXT, 19, Colors.LAMP, 0);
+            ui.text(left <= 0 ? "Готова! Забери в меню сервера" : "через " + countdown(left), x + 116, y + h / 2 + 20, Font.TEXT, 19, Colors.lerp(acc2(), Colors.SNOW, 0.2f), 0);
             return;
         }
         // Наград пока нет — показываем голосование за продление сезона (данные API бэкенда).
@@ -875,7 +1207,7 @@ public class PauseScreen extends GameMenuScreen {
         else if (ServerState.voteOpen) line = "Открыто! Голосуй в лаунчере";
         else if (ServerState.voteOpensAt > System.currentTimeMillis()) line = "откроется через " + countdown(ServerState.voteOpensAt - System.currentTimeMillis());
         else line = "Голосование закрыто";
-        ui.text(line, x + 116, y + h / 2 + 20, Font.TEXT, 18, Colors.LAMP, 0);
+        ui.text(line, x + 116, y + h / 2 + 20, Font.TEXT, 18, Colors.lerp(acc2(), Colors.SNOW, 0.2f), 0);
     }
 
     private void drawWipe(Ui ui, float x, float y, float w, float h) {
@@ -883,7 +1215,9 @@ public class PauseScreen extends GameMenuScreen {
         float cy = y + h / 2;
         // «часы» вайпа: кольцо прогресса сезона вокруг часов
         float ccx = x + 72, ccy = cy;
+        ui.glow(ccx, ccy, 70, 70, Colors.alpha(acc(), 0.14f));
         ui.circle(ccx, ccy, 44, 0xFF241C32);
+        ui.ring(ccx, ccy, 34, Colors.alpha(acc(), 0.25f));
         long now = System.currentTimeMillis();
         float frac = 0;
         if (ServerState.wipeAt > 0) {
@@ -892,11 +1226,14 @@ public class PauseScreen extends GameMenuScreen {
         }
         float shown = frac * enter(0.35, 1.0);
         int dots = 28;
+        int lit = Math.round(shown * dots);
         for (int i = 0; i < dots; i++) {
             double ang = -Math.PI / 2 + Math.PI * 2 * i / dots;
-            boolean on = i < Math.round(shown * dots);
+            boolean on = i < lit;
             float dx = (float) Math.cos(ang) * 44, dy = (float) Math.sin(ang) * 44;
-            ui.circle(ccx + dx, ccy + dy, on ? 4.2f : 3f, on ? Colors.lerp(Colors.RIND, Colors.MELON, i / (float) dots) : 0x40FFFFFF);
+            int c = on ? Colors.lerp(Colors.RIND, acc(), i / (float) dots) : 0x40FFFFFF;
+            if (on && i == lit - 1) ui.glow(ccx + dx, ccy + dy, 14, 14, Colors.alpha(acc(), 0.8f));
+            ui.circle(ccx + dx, ccy + dy, on ? 4.2f : 3f, c);
         }
         float tick = animated() ? (float) Math.sin(t * Math.PI) * 0.12f : 0;
         ui.push();
@@ -923,29 +1260,42 @@ public class PauseScreen extends GameMenuScreen {
         ui.push();
         ui.translate(0, 40 * (1 - p));
         ui.setAlpha(p * base);
-        String[][] keys = {{"Esc", "Продолжить"}, {"F5", "Вид"}, {"F2", "Скриншот"}};
+        String[][] keys = {{"Esc", "Продолжить"}, {"↑↓", "Меню"}, {"F5", "Вид"}, {"F2", "Скриншот"}};
         float total = 0;
         float[] widths = new float[keys.length];
         for (int i = 0; i < keys.length; i++) {
-            widths[i] = ui.measure(keys[i][0], Font.TEXT, 17) + 22 + 10 + ui.measure(keys[i][1], Font.TEXT, 19);
+            widths[i] = keyW(ui, keys[i][0]) + 10 + ui.measure(keys[i][1], Font.TEXT, 19);
             total += widths[i];
         }
-        total += 36 * (keys.length - 1) + 40;
+        total += 30 * (keys.length - 1) + 40;
         float x = CX + CW / 2 - total / 2, y = 952, h = 64;
-        ui.panel(x, y, total, h, 22, Colors.GLASS_2, Colors.LINE, 1.5f);
+        glass(ui, x, y, total, h, 22, 0.35f);
         float kx = x + 20;
         for (int i = 0; i < keys.length; i++) {
-            float kw = ui.measure(keys[i][0], Font.TEXT, 17) + 22;
-            ui.panel(kx, y + 16, kw, 32, 9, 0xFF2A2236, Colors.LINE_2, 1.5f);
-            ui.text(keys[i][0], kx + kw / 2, y + 32, Font.TEXT, 17, Colors.LAMP_SOFT, 0.5f);
+            float kw = keyW(ui, keys[i][0]);
+            ui.roundV(kx, y + 16, kw, 32, 9, 0xFF2E2640, 0xFF221C30);
+            ui.outlineV(kx, y + 16, kw, 32, 9, 1.2f, Colors.alpha(acc(), 0.55f), Colors.alpha(acc(), 0.15f));
+            ui.rect(kx + 4, y + 45, kw - 8, 2, Colors.alpha(acc(), 0.25f));
+            if (keys[i][0].equals("↑↓")) {
+                ui.imageRotated(Ui.CHEVRON, kx + kw / 2 - 7, y + 32, 16, (float) -Math.PI / 2, soft());
+                ui.imageRotated(Ui.CHEVRON, kx + kw / 2 + 7, y + 32, 16, (float) Math.PI / 2, soft());
+            } else {
+                ui.text(keys[i][0], kx + kw / 2, y + 32, Font.TEXT, 17, soft(), 0.5f);
+            }
             ui.text(keys[i][1], kx + kw + 10, y + 32, Font.TEXT, 19, Colors.SNOW, 0);
-            kx += widths[i] + 36;
+            kx += widths[i] + 30;
         }
         ui.pop();
         ui.setAlpha(1);
     }
 
+    private static float keyW(Ui ui, String key) {
+        return key.equals("↑↓") ? 44 : ui.measure(key, Font.TEXT, 17) + 22;
+    }
+
     // ----------------------------------------------------------------- диалог выхода
+
+    private static final String[] EXIT_IDS = {"ex_reconnect", "ex_stay", "ex_quit"};
 
     private void drawExitDialog(Ui ui, float base) {
         float target = exitOpen ? 1 : 0;
@@ -959,15 +1309,15 @@ public class PauseScreen extends GameMenuScreen {
         ui.push();
         ui.scaleAt(0.9f + 0.1f * s, 960, 540);
         ui.shadow(x, y + 24, w, h, 60, 0xCC060210);
-        ui.panel(x, y, w, h, 30, 0xF51A1526, Colors.LINE_2, 1.5f);
-        ui.glow(960, y + 10, 300, 120, Colors.alpha(Colors.MELON, 0.14f));
+        glass(ui, x, y, w, h, 30, 0.7f);
+        ui.roundV(x, y, w, h, 30, 0x60120D1C, 0x80120D1C);
+        ui.glow(960, y + 10, 300, 120, Colors.alpha(acc(), 0.16f));
         ui.item(ICON_EXIT, 960 - 24, y + 30, 48);
         ui.text("Уже уходишь?", 960, y + 112, Font.DISPLAY, 28, Colors.SNOW, 0.5f);
         ui.text("Арбузы будут скучать. Возвращайся скорее!", 960, y + 148, Font.TEXT, 18, Colors.MUTED, 0.5f);
 
         boolean sp = client.isInSingleplayer();
         // на сервере — только «Переподключиться» и «Закрыть игру» (в главное меню не выходим)
-        String[] ids = {"ex_reconnect", "ex_stay", "ex_quit"};
         String[] labels = {sp ? "Сохранить и выйти в меню" : "Переподключиться", "Остаться", "Закрыть игру"};
         Runnable[] acts = {
                 sp ? this::disconnect : this::reconnect,
@@ -976,19 +1326,22 @@ public class PauseScreen extends GameMenuScreen {
         };
         float by = y + 186;
         for (int i = 0; i < 3; i++) {
-            String id = ids[i];
+            String id = EXIT_IDS[i];
             float hv = hov(id), pr = prs(id);
             float bx = x + 40, bw = w - 80, bh = 54;
             boolean danger = i == 2;
             ui.push();
             ui.scaleAt(1 + 0.015f * hv - 0.03f * pr, bx + bw / 2, by + bh / 2);
             if (i == 0) {
-                ui.shadow(bx + 8, by + 10, bw - 16, bh - 8, 26, Colors.alpha(Colors.MELON, 0.25f + 0.2f * hv));
-                ui.roundGradientH(bx, by, bw, bh, 18, Colors.MELON, Colors.LAMP);
+                ui.shadow(bx + 8, by + 10, bw - 16, bh - 8, 26, Colors.alpha(acc(), 0.25f + 0.2f * hv));
+                ui.roundGradientH(bx, by, bw, bh, 18, acc(), acc2());
+                ui.outlineV(bx, by, bw, bh, 18, 1.4f, 0x80FFFFFF, 0x10FFFFFF);
                 ui.text(labels[i], bx + bw / 2, by + bh / 2, Font.TEXT, 21, 0xFFFFFFFF, 0.5f);
             } else {
-                ui.panel(bx, by, bw, bh, 18, Colors.lerp(0xFF241D33, danger ? 0xFF3A1E2A : 0xFF2E2440, hv),
-                        Colors.alpha(danger ? Colors.MELON : Colors.LAMP, 0.12f + 0.4f * hv), 1.5f);
+                int hc = danger ? Colors.MELON : acc();
+                if (hv > 0.01f) ui.shadow(bx + 8, by + 8, bw - 16, bh - 8, 20, Colors.alpha(hc, 0.2f * hv));
+                ui.roundV(bx, by, bw, bh, 18, Colors.lerp(0xFF2A2238, Colors.lerp(0xFF2A2238, hc, 0.2f), hv), 0xFF1E1829);
+                ui.outlineV(bx, by, bw, bh, 18, 1.3f, Colors.alpha(hc, 0.2f + 0.7f * hv), Colors.alpha(hc, 0.05f + 0.25f * hv));
                 ui.text(labels[i], bx + bw / 2, by + bh / 2, Font.TEXT, 21, danger ? Colors.lerp(Colors.MELON, 0xFFFF8A98, hv) : Colors.SNOW, 0.5f);
             }
             ui.pop();

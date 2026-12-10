@@ -17,6 +17,9 @@ public final class ClientConfig {
     /** Плавные анимации интерфейса (как настройка «Анимации интерфейса» в лаунчере). */
     public boolean animations = true;
 
+    /** Тема меню паузы: arbuz, lamp или rind (см. ui.Theme). */
+    public String menuTheme = "arbuz";
+
     /** Настройки элементов HUD (Esc → «Свой HUD»): видимость, место, размер, прозрачность фона. */
     public java.util.Map<String, HudElem> hud = new java.util.HashMap<>();
 
