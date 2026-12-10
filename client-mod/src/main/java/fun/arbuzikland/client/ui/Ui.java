@@ -87,21 +87,26 @@ public final class Ui {
     }
 
     /** Рисование прямо в GUI-координатах Minecraft (для ванильных кнопок и окон), но с чёткостью физических пикселей. */
-    private Ui(DrawContext ctx, MinecraftClient mc, boolean guiSpace) {
+    private Ui(DrawContext ctx, MinecraftClient mc, float k) {
         this.ctx = ctx;
         this.mc = mc;
         this.gui = mc.getWindow().getScaleFactor();
-        this.ls = gui;
+        this.ls = gui * k;
         this.ox = 0;
         this.oy = 0;
         this.fullX = 0;
         this.fullY = 0;
-        this.fullW = mc.getWindow().getScaledWidth();
-        this.fullH = mc.getWindow().getScaledHeight();
+        this.fullW = mc.getWindow().getScaledWidth() / k;
+        this.fullH = mc.getWindow().getScaledHeight() / k;
     }
 
     public static Ui gui(DrawContext ctx) {
-        return new Ui(ctx, MinecraftClient.getInstance(), true);
+        return new Ui(ctx, MinecraftClient.getInstance(), 1f);
+    }
+
+    /** Как {@link #gui}, но единица = k GUI-пикселей (текст всё равно чёткий: шрифт берётся под итоговый размер). */
+    public static Ui gui(DrawContext ctx, float k) {
+        return new Ui(ctx, MinecraftClient.getInstance(), k);
     }
 
     private static Identifier tex(String name) {

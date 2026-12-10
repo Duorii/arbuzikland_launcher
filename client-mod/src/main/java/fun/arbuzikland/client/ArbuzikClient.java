@@ -3,6 +3,10 @@ package fun.arbuzikland.client;
 import fun.arbuzikland.client.data.ClientConfig;
 import fun.arbuzikland.client.data.ServerState;
 import fun.arbuzikland.client.data.SessionStats;
+import fun.arbuzikland.client.data.HudState;
+import fun.arbuzikland.client.hud.ArbuzHud;
+import fun.arbuzikland.client.net.HudActionPayload;
+import fun.arbuzikland.client.net.HudPayload;
 import fun.arbuzikland.client.net.MenuStatePayload;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
@@ -33,11 +37,19 @@ public final class ArbuzikClient implements ClientModInitializer {
         PayloadTypeRegistry.playS2C().register(MenuStatePayload.ID, MenuStatePayload.CODEC);
         ClientPlayNetworking.registerGlobalReceiver(MenuStatePayload.ID, (payload, context) -> ServerState.applyServerJson(payload.json()));
 
+        PayloadTypeRegistry.playS2C().register(HudPayload.ID, HudPayload.CODEC);
+        PayloadTypeRegistry.playC2S().register(HudActionPayload.ID, HudActionPayload.CODEC);
+        ClientPlayNetworking.registerGlobalReceiver(HudPayload.ID, (payload, context) -> HudState.apply(payload.json()));
+        ArbuzHud.register();
+
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
             SessionStats.onJoin();
             ServerState.refreshAsync();
         });
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> ServerState.onDisconnect());
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+            ServerState.onDisconnect();
+            HudState.onDisconnect();
+        });
 
         LOG.info("Arbuzik Land Client {} — арбузы на месте 🍉", VERSION);
     }
