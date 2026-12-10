@@ -39,6 +39,18 @@ public final class Ui {
     public static final Identifier LOGO = tex("logo");
     public static final Identifier DASH_RING = tex("dashring");
     public static final Identifier STAR = tex("star4");
+    /** Пиксельные спрайты (без размытия): листья, лоза, корона, монетка. */
+    public static final Identifier LEAVES = tex("pix/leaves");
+    public static final Identifier LEAVES_R = tex("pix/leaves_r");
+    public static final Identifier VINE = tex("pix/vine");
+    public static final Identifier VINE_R = tex("pix/vine_r");
+    public static final Identifier CROWN = tex("pix/crown");
+    public static final Identifier COIN = tex("pix/coin");
+
+    /** Рисованная иконка из textures/gui/icon/ (белая, красится цветом). */
+    public static Identifier icon(String name) {
+        return tex("icon/" + name);
+    }
     private static final int[] LINE_STROKES = {2, 3, 4, 6, 8, 12};
     private static final Identifier[] LINES = new Identifier[LINE_STROKES.length];
 
@@ -449,6 +461,47 @@ public final class Ui {
         // Базовая линия TTF-глифов Minecraft — на 7 единиц ниже точки рисования.
         ctx.drawText(mc.textRenderer, t, 0, -7, c, false);
         pop();
+    }
+
+    /**
+     * Пиксельный текст шрифтом Minecraft: px — размер пикселя шрифта (округляется до целых физических пикселей),
+     * тёмная обводка с тенью вниз и два тона (top — верхняя половина букв, bottom — нижняя). y — верх строки.
+     * Возвращает ширину.
+     */
+    public float pixel(String s, float x, float y, float px, int top, int bottom, float align) {
+        float k = Math.max(1, Math.round(px * ls)) / ls;
+        Text t = Text.literal(s);
+        int tw = mc.textRenderer.getWidth(t);
+        float w = tw * k;
+        int out = col(0xFF1A0F1E);
+        push();
+        translate(x - w * align, y);
+        m().scale(k, k);
+        if ((out >>> 24) > 8) {
+            for (int dy = 1; dy <= 2; dy++) {
+                for (int dx = -1; dx <= 1; dx++) ctx.drawText(mc.textRenderer, t, dx, dy, out, false);
+            }
+            ctx.drawText(mc.textRenderer, t, -1, 0, out, false);
+            ctx.drawText(mc.textRenderer, t, 1, 0, out, false);
+            ctx.drawText(mc.textRenderer, t, 0, -1, out, false);
+        }
+        ctx.drawText(mc.textRenderer, t, 0, 0, col(bottom), false);
+        ctx.enableScissor(-2, -2, tw + 2, 4);
+        ctx.drawText(mc.textRenderer, t, 0, 0, col(top), false);
+        ctx.disableScissor();
+        pop();
+        return w;
+    }
+
+    /** Ширина пиксельного текста (как вернёт {@link #pixel}). */
+    public float pixelWidth(String s, float px) {
+        float k = Math.max(1, Math.round(px * ls)) / ls;
+        return mc.textRenderer.getWidth(s) * k;
+    }
+
+    /** Высота строки пиксельного текста (8 пикселей шрифта). */
+    public float pixelHeight(float px) {
+        return 8 * Math.max(1, Math.round(px * ls)) / ls;
     }
 
     public float measure(String s, Font font, float size) {

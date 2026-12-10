@@ -270,4 +270,35 @@ def _(d, s):
     clear = (0, 0, 0, 0)
     for x, y in ((40, 52), (64, 60), (88, 52), (52, 76), (76, 76)):
         d.ellipse([s(x - 5), s(y - 7), s(x + 5), s(y + 7)], fill=clear)
+@icon("bolt")
+def _(d, s):
+    poly(d, s, [(74, 8), (24, 72), (60, 72), (50, 120), (104, 52), (68, 52)])
+
+
+@icon("heart")
+def _(d, s):
+    d.ellipse([s(10), s(18), s(66), s(74)], fill=W)
+    d.ellipse([s(62), s(18), s(118), s(74)], fill=W)
+    poly(d, s, [(13, 56), (64, 114), (115, 56), (64, 40)])
+
+
+@icon("user")
+def _(d, s):
+    circle(d, s, 64, 40, 24, fill=True)
+    d.chord([s(18), s(72), s(110), s(160)], 180, 360, fill=W)
+
+
+@icon("scroll")
+def _(d, s):
+    rrect(d, s, (24, 14, 104, 114), 12)
+    for y in (42, 62, 82):
+        line(d, s, [(44, y), (84, y)], 8)
+
+
+@icon("list")
+def _(d, s):
+    rrect(d, s, (14, 14, 114, 114), 16)
+    for y in (44, 64, 84):
+        circle(d, s, 38, y, 5, fill=True)
+        line(d, s, [(54, y), (92, y)], 8)
 print("icons ok")

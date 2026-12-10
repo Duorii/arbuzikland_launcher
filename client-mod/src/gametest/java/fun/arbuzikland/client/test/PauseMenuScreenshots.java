@@ -56,6 +56,10 @@ public class PauseMenuScreenshots implements FabricClientGameTest {
             sp.getServer().runCommand("item replace entity @a weapon.mainhand with minecraft:melon_slice");
             ctx.waitTicks(40);
             ctx.runOnClient(mc -> mc.getToastManager().clear());
+            if (System.getenv("ARBUZIK_HUD_ONLY") != null) {
+                hudShots(ctx, sp);
+                return;
+            }
 
             // 1. Пустое состояние: сервер ещё ничего не прислал
             ctx.setScreen(() -> new GameMenuScreen(true)); // миксин подменит на арбузное меню
@@ -90,16 +94,16 @@ public class PauseMenuScreenshots implements FabricClientGameTest {
             ctx.takeScreenshot("pause-demo");
 
             // 3. Наведение на пункт меню, подсказка темы, пасхалка с логотипом, все темы
-            ctx.getInput().setCursorPos(300, 450);
+            ctx.getInput().setCursorPos(300, 590);
             waitReal(ctx, 0.6);
             ctx.takeScreenshot("pause-hover");
-            ctx.getInput().setCursorPos(1248, 480);
+            ctx.getInput().setCursorPos(1600, 560);
             waitReal(ctx, 0.6);
             ctx.takeScreenshot("pause-look-right");
-            ctx.getInput().setCursorPos(588, 76);
+            ctx.getInput().setCursorPos(554, 1022);
             waitReal(ctx, 0.5);
             ctx.takeScreenshot("pause-theme-tooltip");
-            ctx.getInput().setCursorPos(140, 116);
+            ctx.getInput().setCursorPos(168, 178);
             ctx.getInput().pressMouse(0);
             waitReal(ctx, 0.12);
             ctx.getInput().pressMouse(0);
@@ -113,7 +117,7 @@ public class PauseMenuScreenshots implements FabricClientGameTest {
                 ctx.waitTicks(2);
                 ctx.setScreen(() -> new GameMenuScreen(true));
                 ctx.waitForScreen(PauseScreen.class);
-                ctx.getInput().setCursorPos(300, 524);
+                ctx.getInput().setCursorPos(1312, 376);
                 waitReal(ctx, 1.8);
                 ctx.takeScreenshot("pause-theme-" + th.id);
             }
@@ -208,53 +212,87 @@ public class PauseMenuScreenshots implements FabricClientGameTest {
             ctx.runOnClient(mc -> mc.setScreen(null));
             ctx.waitTicks(2);
 
-            // 7. HUD и меню TAB с данными сервера (как пришлёт ArbuzikLand_Hud)
-            sp.getServer().runCommand("time set 6000");
-            sp.getServer().runCommand("xp add @a 7 levels");
-            sp.getServer().runCommand("xp add @a 30 points");
-            ctx.runOnClient(mc -> {
-                mc.getToastManager().clear();
-                mc.inGameHud.getChatHud().clear(false);
-                HudState.apply("""
-                        {"coins":83385,"slices":2500,"tps":19.9,"maxPlayers":100,"wipeAt":%d,"rank":"Фермер","rankColor":"#5FD08A",
-                         "today":{"kills":4,"deaths":1},"season":{"kills":57,"deaths":19},
-                         "dangerous":[{"name":"Arbuzinka","kills":9},{"name":"Steve","kills":6},{"name":"Alex","kills":3}],
-                         "friends":[{"name":"Arbuzinka","online":true},{"name":"Alex","online":true},{"name":"Kotik","online":false}],
-                         "friendRequests":["Steve"],
-                         "players":{"Player0":{"rank":"Фермер","rankColor":"#5FD08A","order":1}}}
-                        """.formatted(System.currentTimeMillis() + 13L * 86_400_000L + 5L * 3_600_000L));
-            });
-            ctx.waitTicks(10);
-            waitReal(ctx, 1.0);
-            ctx.takeScreenshot("hud");
-            ctx.getInput().holdKey(GLFW.GLFW_KEY_TAB);
-            waitReal(ctx, 0.6);
-            ctx.takeScreenshot("tab");
-            ctx.getInput().releaseKey(GLFW.GLFW_KEY_TAB);
-            ctx.waitTicks(2);
-
-            // 7б. Редактор HUD (Esc → «Свой HUD») и пример своей раскладки
-            ctx.runOnClient(mc -> mc.setScreen(new fun.arbuzikland.client.hud.HudEditorScreen(null)
-                    .select(fun.arbuzikland.client.hud.HudLayout.SCOREBOARD)));
-            waitReal(ctx, 0.8);
-            ctx.takeScreenshot("hud-editor");
-            ctx.runOnClient(mc -> {
-                mc.setScreen(null);
-                var sb = fun.arbuzikland.client.data.ClientConfig.hud("scoreboard");
-                sb.fx = 0; sb.fy = 0.35f; sb.scale = 0.85f; sb.bg = 0.25f;
-                var co = fun.arbuzikland.client.data.ClientConfig.hud("coords");
-                co.visible = false;
-                var mo = fun.arbuzikland.client.data.ClientConfig.hud("money");
-                mo.fx = 1; mo.fy = 0; mo.scale = 1.3f;
-            });
-            waitReal(ctx, 0.5);
-            ctx.takeScreenshot("hud-custom");
-            ctx.runOnClient(mc -> fun.arbuzikland.client.data.ClientConfig.get().hud.clear());
-            ctx.waitTicks(2);
+            hudShots(ctx, sp);
 
             // 8. Видео анимаций: подменённые часы, ровно 30 кадров в секунду
             recordVideo(ctx);
         }
+    }
+
+    /** HUD, скорборд, TAB (с демо-игроками), редактор HUD. */
+    private static void hudShots(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+    // 7. HUD и меню TAB с данными сервера (как пришлёт ArbuzikLand_Hud)
+        sp.getServer().runCommand("time set 6000");
+        sp.getServer().runCommand("xp add @a 7 levels");
+        sp.getServer().runCommand("xp add @a 30 points");
+        ctx.runOnClient(mc -> {
+            mc.getToastManager().clear();
+            mc.inGameHud.getChatHud().clear(false);
+            HudState.apply("""
+                    {"coins":83385,"slices":2500,"tps":19.9,"maxPlayers":500,"season_no":12,"wipeAt":%d,"rank":"Фермер","rankColor":"#5FD08A",
+                     "today":{"kills":4,"deaths":1},"season":{"kills":57,"deaths":19},
+                     "dangerous":[{"name":"Arbuzinka","kills":9},{"name":"Steve","kills":6},{"name":"Alex","kills":3}],
+                     "friends":[{"name":"Arbuzinka","online":true},{"name":"Alex","online":true},{"name":"Kotik","online":false}],
+                     "friendRequests":["Steve"],
+                     "players":{"Player0":{"rank":"Фермер","rankColor":"#5FD08A","order":1},
+                                "Arbuzinka":{"rank":"Легенда","rankColor":"#FFB45A","order":5,"friend":true},
+                                "MegaFisher":{"rank":"Рыбак","rankColor":"#9AD7FF","order":2},
+                                "Alex":{"rank":"Фермер","rankColor":"#5FD08A","order":1,"friend":true}}}
+                    """.formatted(System.currentTimeMillis() + 13L * 86_400_000L + 5L * 3_600_000L));
+        });
+        ctx.waitTicks(10);
+        waitReal(ctx, 1.0);
+        ctx.takeScreenshot("hud");
+        // пополнение: монеты и ломтики растут, над плашками всплывает «+N»
+        ctx.runOnClient(mc -> HudState.apply("{\"coins\":83635,\"slices\":2530}"));
+        waitReal(ctx, 0.45);
+        ctx.takeScreenshot("hud-income");
+        // TAB с толпой: демо-игроки (в одиночной игре в списке только ты)
+        ctx.runOnClient(mc -> {
+            String[] names = {"Arbuzinka", "MegaFisher", "Alex", "Dimon4ik", "KaktusPlay", "EnderBoy", "FrogMan",
+                    "MrWatermelon", "Krolik1337", "SanyaTop", "DraGoN1337", "Lolika_", "NeronYT", "FixPlay", "Denis_228",
+                    "PandaMaster", "ZxcMaks", "ArbuzikFan", "Steve", "Kotik"};
+            int[] lat = {24, 48, 75, 130, 35, 260, 61, 18, 95, 510, 42, 33, 150, 88, 27, 70, 220, 12, 55, 40};
+            java.util.List<net.minecraft.client.network.PlayerListEntry> demo = new java.util.ArrayList<>();
+            for (int i = 0; i < names.length; i++) {
+                int l = lat[i];
+                demo.add(new net.minecraft.client.network.PlayerListEntry(
+                        new com.mojang.authlib.GameProfile(java.util.UUID.nameUUIDFromBytes(names[i].getBytes()), names[i]), false) {
+                    {
+                        setLatency(l);
+                    }
+                });
+            }
+            fun.arbuzikland.client.hud.TabPanel.demoEntries = demo;
+        });
+        ctx.waitTicks(2);
+        ctx.getInput().holdKey(GLFW.GLFW_KEY_TAB);
+        waitReal(ctx, 0.6);
+        ctx.takeScreenshot("tab");
+        ctx.getInput().releaseKey(GLFW.GLFW_KEY_TAB);
+        waitReal(ctx, 0.3);
+        ctx.takeScreenshot("hud-crowd");
+        ctx.runOnClient(mc -> fun.arbuzikland.client.hud.TabPanel.demoEntries = null);
+        ctx.waitTicks(2);
+
+        // 7б. Редактор HUD (Esc → «Свой HUD») и пример своей раскладки
+        ctx.runOnClient(mc -> mc.setScreen(new fun.arbuzikland.client.hud.HudEditorScreen(null)
+                .select(fun.arbuzikland.client.hud.HudLayout.SCOREBOARD)));
+        waitReal(ctx, 0.8);
+        ctx.takeScreenshot("hud-editor");
+        ctx.runOnClient(mc -> {
+            mc.setScreen(null);
+            var sb = fun.arbuzikland.client.data.ClientConfig.hud("scoreboard");
+            sb.fx = 0; sb.fy = 0.35f; sb.scale = 0.85f; sb.bg = 0.25f;
+            var co = fun.arbuzikland.client.data.ClientConfig.hud("coords");
+            co.visible = false;
+            var mo = fun.arbuzikland.client.data.ClientConfig.hud("money");
+            mo.fx = 1; mo.fy = 0; mo.scale = 1.3f;
+        });
+        waitReal(ctx, 0.5);
+        ctx.takeScreenshot("hud-custom");
+        ctx.runOnClient(mc -> fun.arbuzikland.client.data.ClientConfig.get().hud.clear());
+        ctx.waitTicks(2);
     }
 
     private static final double FPS = 30;
@@ -267,18 +305,18 @@ public class PauseMenuScreenshots implements FabricClientGameTest {
         ctx.setScreen(() -> new GameMenuScreen(true));
         ctx.waitForScreen(PauseScreen.class);
         frames(ctx, 1.5);                                   // появление
-        float[] ys = {376, 450, 524, 598, 672};
+        float[] ys = {510, 590, 670, 750};
         for (float y : ys) {                                // пробегаем мышкой по меню
             ctx.getInput().setCursorPos(300, y);
             frames(ctx, 0.22);
         }
-        ctx.getInput().setCursorPos(350, 262);              // «Продолжить»
+        ctx.getInput().setCursorPos(350, 402);              // «Продолжить»
         frames(ctx, 1.4);
-        ctx.getInput().setCursorPos(1248, 410);             // слот брони
+        ctx.getInput().setCursorPos(1312, 260);             // слот брони
         frames(ctx, 0.5);
-        ctx.getInput().setCursorPos(1600, 210);             // плитка статистики
+        ctx.getInput().setCursorPos(1600, 560);             // быстрый доступ
         frames(ctx, 0.5);
-        ctx.getInput().setCursorPos(350, 782);              // «Выход»
+        ctx.getInput().setCursorPos(350, 844);              // «Выход»
         frames(ctx, 0.4);
         ctx.getInput().pressMouse(0);
         frames(ctx, 1.0);                                   // диалог выхода
