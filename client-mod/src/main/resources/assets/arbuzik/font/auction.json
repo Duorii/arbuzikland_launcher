@@ -1,0 +1,49 @@
+{
+  "providers": [
+    {
+      "type": "space",
+      "advances": {
+        "\uf000": -1,
+        "\uf001": -8,
+        "\uf002": -169,
+        "\uf003": 13
+      }
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/auction/grid_l.png",
+      "height": 126,
+      "ascent": 13,
+      "chars": [
+        "\ue000"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/auction/grid_r.png",
+      "height": 126,
+      "ascent": 13,
+      "chars": [
+        "\ue001"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/auction/buy_l.png",
+      "height": 126,
+      "ascent": 13,
+      "chars": [
+        "\ue002"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/auction/buy_r.png",
+      "height": 126,
+      "ascent": 13,
+      "chars": [
+        "\ue003"
+      ]
+    }
+  ]
+}
