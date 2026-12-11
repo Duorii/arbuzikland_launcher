@@ -70,6 +70,15 @@ Plugin channel `arbuzik:menu_state`, полезная нагрузка — од�
 `friendRequests` [ник], `players` {ник: {rank, rankColor, order, friend}}, а также `rank`, `subscription`,
 `wipeAt`, `season_no` (идут и в меню Esc). Клиент → сервер: `{"action":"friend_add|friend_accept|friend_deny|friend_remove","name":"Ник"}`.
 
+### Пакет `arbuzik:restart` (сервер → клиент) — тост о перезагрузке
+
+Шлёт плагин ArbuzikLand_Restart (репозиторий arbuzikland-plugins, README плагина). VarInt + UTF-8 JSON:
+`{"state":"pending|cancel|now","at":мс,"left":секунд,"time":"12:00","reason":"…","notify":true}`.
+`hud/RestartToast` рисует тост в правом верхнем углу (под значками эффектов, если они есть): выезжает справа
+на 9 секунд при каждом предупреждении, в последнюю минуту остаётся и крупно считает секунды; есть вид «отменена»
+(зелёный) и «перезагружаемся». Отсчёт ведётся от `left` в момент получения, а не от `at`, — часы клиента и сервера
+могут расходиться. Скриншоты: `ARBUZIK_RESTART_ONLY=1` (+ `ARBUZIK_RESTART_FALLBACK=<файл>` — вид без мода).
+
 ### HUD и TAB (этап 3)
 
 - `hud/ArbuzHud` — через Fabric `HudElementRegistry`: плашки монет и ломтиков, координаты с пингом,

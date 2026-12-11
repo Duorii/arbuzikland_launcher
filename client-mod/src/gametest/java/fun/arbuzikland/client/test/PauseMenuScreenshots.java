@@ -56,6 +56,10 @@ public class PauseMenuScreenshots implements FabricClientGameTest {
             sp.getServer().runCommand("item replace entity @a weapon.mainhand with minecraft:melon_slice");
             ctx.waitTicks(40);
             ctx.runOnClient(mc -> mc.getToastManager().clear());
+            if (System.getenv("ARBUZIK_RESTART_ONLY") != null) {
+                restartShots(ctx, sp);
+                return;
+            }
             if (System.getenv("ARBUZIK_HUD_ONLY") != null) {
                 hudShots(ctx, sp);
                 return;
@@ -239,6 +243,74 @@ public class PauseMenuScreenshots implements FabricClientGameTest {
             // 8. Видео анимаций: подменённые часы, ровно 30 кадров в секунду
             recordVideo(ctx);
         }
+    }
+
+    /**
+     * Тост о перезагрузке (arbuzik:restart от ArbuzikLand_Restart): за 30 и 5 минут, последняя минута, отмена.
+     * Если задан ARBUZIK_RESTART_FALLBACK (файл «ключ<TAB>JSON» с текстами плагина) — ещё запасной вариант
+     * без мода: чат, боссбар и титр, как их отправит сервер.
+     */
+    private static void restartShots(ClientGameTestContext ctx, TestSingleplayerContext sp) {
+        sp.getServer().runCommand("time set 6000");
+        ctx.runOnClient(mc -> {
+            mc.getToastManager().clear();
+            mc.inGameHud.getChatHud().clear(false);
+            HudState.apply("""
+                    {"coins":83385,"slices":2500,"tps":19.9,"maxPlayers":500,"season_no":12,"wipeAt":%d,"rank":"Фермер","rankColor":"#5FD08A",
+                     "today":{"kills":4,"deaths":1},"season":{"kills":57,"deaths":19}}
+                    """.formatted(System.currentTimeMillis() + 13L * 86_400_000L + 5L * 3_600_000L));
+            fun.arbuzikland.client.hud.RestartToast.apply("{\"state\":\"pending\",\"left\":1800,\"time\":\"12:00\",\"reason\":\"Плановая перезагрузка\",\"notify\":true}");
+        });
+        waitReal(ctx, 0.12);
+        ctx.takeScreenshot("restart-slide-in");
+        waitReal(ctx, 1.2);
+        ctx.takeScreenshot("restart-30");
+        ctx.runOnClient(mc -> fun.arbuzikland.client.hud.RestartToast.apply("{\"state\":\"pending\",\"left\":300,\"time\":\"12:00\",\"notify\":true}"));
+        waitReal(ctx, 1.2);
+        ctx.takeScreenshot("restart-5");
+        // с эффектами зелий тост встаёт под их значки
+        sp.getServer().runCommand("effect give @a minecraft:speed 120 1");
+        sp.getServer().runCommand("effect give @a minecraft:night_vision 120 0");
+        ctx.runOnClient(mc -> fun.arbuzikland.client.hud.RestartToast.apply("{\"state\":\"pending\",\"left\":42,\"time\":\"12:00\",\"notify\":true}"));
+        waitReal(ctx, 1.2);
+        ctx.takeScreenshot("restart-last-minute");
+        sp.getServer().runCommand("effect clear @a");
+        ctx.runOnClient(mc -> fun.arbuzikland.client.hud.RestartToast.apply("{\"state\":\"cancel\",\"left\":0,\"time\":\"12:00\",\"notify\":true}"));
+        waitReal(ctx, 1.2);
+        ctx.takeScreenshot("restart-cancel");
+        ctx.runOnClient(mc -> fun.arbuzikland.client.hud.RestartToast.apply("{\"state\":\"now\",\"left\":0,\"time\":\"12:00\",\"notify\":true}"));
+        waitReal(ctx, 1.2);
+        ctx.takeScreenshot("restart-now");
+
+        String fallback = System.getenv("ARBUZIK_RESTART_FALLBACK");
+        if (fallback == null) return;
+        java.util.Map<String, String> t = new java.util.HashMap<>();
+        try {
+            for (String line : java.nio.file.Files.readAllLines(java.nio.file.Path.of(fallback))) {
+                int tab = line.indexOf('\t');
+                if (tab > 0) t.put(line.substring(0, tab), line.substring(tab + 1));
+            }
+        } catch (java.io.IOException e) {
+            throw new RuntimeException(e);
+        }
+        ctx.runOnClient(mc -> fun.arbuzikland.client.hud.RestartToast.onDisconnect());
+        sp.getServer().runCommand("bossbar add arbuzik:restart \"\"");
+        sp.getServer().runCommand("bossbar set arbuzik:restart name " + t.get("bossbar"));
+        sp.getServer().runCommand("bossbar set arbuzik:restart color pink");
+        sp.getServer().runCommand("bossbar set arbuzik:restart style notched_10");
+        sp.getServer().runCommand("bossbar set arbuzik:restart value 17");
+        sp.getServer().runCommand("bossbar set arbuzik:restart players @a");
+        sp.getServer().runCommand("tellraw @a " + t.get("warn"));
+        waitReal(ctx, 1.0);
+        ctx.takeScreenshot("restart-fallback");
+        sp.getServer().runCommand("title @a times 0 40 10");
+        sp.getServer().runCommand("title @a subtitle " + t.get("final-subtitle"));
+        sp.getServer().runCommand("title @a title " + t.get("final-title"));
+        sp.getServer().runCommand("bossbar set arbuzik:restart color red");
+        sp.getServer().runCommand("bossbar set arbuzik:restart value 1");
+        waitReal(ctx, 0.6);
+        ctx.takeScreenshot("restart-fallback-final");
+        sp.getServer().runCommand("bossbar remove arbuzik:restart");
     }
 
     /** HUD, скорборд, TAB (с демо-игроками), редактор HUD. */

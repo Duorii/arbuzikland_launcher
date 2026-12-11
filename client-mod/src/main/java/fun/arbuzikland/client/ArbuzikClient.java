@@ -8,6 +8,8 @@ import fun.arbuzikland.client.hud.ArbuzHud;
 import fun.arbuzikland.client.net.HudActionPayload;
 import fun.arbuzikland.client.net.HudPayload;
 import fun.arbuzikland.client.net.MenuStatePayload;
+import fun.arbuzikland.client.net.RestartPayload;
+import fun.arbuzikland.client.hud.RestartToast;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -42,6 +44,10 @@ public final class ArbuzikClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(HudPayload.ID, (payload, context) -> HudState.apply(payload.json()));
         ArbuzHud.register();
 
+        PayloadTypeRegistry.playS2C().register(RestartPayload.ID, RestartPayload.CODEC);
+        ClientPlayNetworking.registerGlobalReceiver(RestartPayload.ID, (payload, context) -> RestartToast.apply(payload.json()));
+        RestartToast.register();
+
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
             SessionStats.onJoin();
             ServerState.refreshAsync();
@@ -49,6 +55,7 @@ public final class ArbuzikClient implements ClientModInitializer {
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
             ServerState.onDisconnect();
             HudState.onDisconnect();
+            RestartToast.onDisconnect();
         });
 
         LOG.info("Arbuzik Land Client {} — арбузы на месте 🍉", VERSION);
