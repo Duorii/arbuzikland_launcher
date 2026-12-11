@@ -75,19 +75,25 @@ CYAN = (90, 220, 230, 255)
 
 @icon("friends")
 def _(d, img):
-    d.ellipse([10, 2, 16, 8], fill=SKIN); d.rounded_rectangle([9, 9, 18, 17], 3, fill=BLUE)
-    d.ellipse([3, 4, 9, 10], fill=SKIN); d.rounded_rectangle([1, 11, 11, 18], 3, fill=GREEN)
-    d.point([(5, 7), (7, 7), (12, 5), (14, 5)], fill=FLAT(K))
+    teal = (60, 190, 170, 255)
+    d.pieslice([8, 9, 19, 24], 180, 360, fill=teal)
+    d.ellipse([10, 1, 17, 8], fill=SKIN)
+    d.chord([10, 1, 17, 8], 180, 360, fill=(90, 60, 40, 255))
+    d.pieslice([0, 12, 12, 28], 180, 360, fill=GREEN)
+    d.ellipse([2, 3, 10, 11], fill=SKIN)
+    d.chord([2, 3, 10, 11], 180, 360, fill=BROWN)
+    d.rectangle([0, 19, 19, 19], fill=(0, 0, 0, 0))
+    d.point([(4, 8), (7, 8), (12, 5), (15, 5)], fill=FLAT(K))
 
 
 @icon("slice")
 def _(d, img):
-    d.pieslice([1, -6, 18, 15], 20, 160, fill=DGREEN)
-    d.pieslice([2, -6, 17, 13], 20, 160, fill=W)
-    d.pieslice([3, -6, 16, 12], 20, 160, fill=RED)
+    d.pieslice([0, -7, 19, 17], 0, 180, fill=DGREEN)
+    d.pieslice([1, -7, 18, 15], 0, 180, fill=GREEN)
+    d.pieslice([2, -7, 17, 13], 0, 180, fill=W)
+    d.pieslice([3, -7, 16, 12], 0, 180, fill=RED)
     d.rectangle([0, 0, 19, 4], fill=(0, 0, 0, 0))
-    d.rectangle([2, 4, 17, 5], fill=RED)
-    for p in [(6, 7), (10, 9), (13, 7), (8, 10)]:
+    for p in [(6, 7), (9, 9), (12, 7), (10, 6), (7, 10)]:
         d.point(p, fill=FLAT(K))
 
 
@@ -119,16 +125,19 @@ def _(d, img):
 
 @icon("person")
 def _(d, img):
-    d.ellipse([6, 1, 13, 8], fill=SKIN)
-    d.rectangle([6, 1, 13, 3], fill=BROWN)
-    d.rounded_rectangle([2, 10, 17, 18], 4, fill=BLUE)
-    d.point([(8, 5), (11, 5)], fill=FLAT(K))
+    d.ellipse([0, 0, 19, 19], fill=DBLUE)
+    d.ellipse([6, 3, 13, 10], fill=SKIN)
+    d.chord([6, 3, 13, 10], 180, 360, fill=BROWN)
+    d.pieslice([3, 11, 16, 26], 180, 360, fill=CYAN)
+    d.point([(8, 7), (11, 7)], fill=FLAT(K))
 
 
 @icon("heart")
 def _(d, img):
-    d.ellipse([1, 3, 10, 12], fill=PINK); d.ellipse([9, 3, 18, 12], fill=PINK)
-    d.polygon([(2, 10), (17, 10), (9.5, 18)], fill=PINK)
+    hp = (255, 70, 125, 255)
+    d.ellipse([1, 2, 10, 11], fill=hp); d.ellipse([9, 2, 18, 11], fill=hp)
+    d.polygon([(1.5, 8), (17.5, 8), (9.5, 17)], fill=hp)
+    d.point([(4, 4), (5, 4), (3, 5), (3, 6)], fill=FLAT(W))
 
 
 @icon("globe")

@@ -352,7 +352,6 @@ public class PauseScreen extends GameMenuScreen {
 
     private void glass(Ui ui, float x, float y, float w, float h, float r, float edge) {
         ui.glass(x, y, w, h, r, tint(), acc(), Colors.RIND, edge);
-        ui.snowCap(x, y, w, r);
     }
 
     // ================================================================= рисование
@@ -666,7 +665,6 @@ public class PauseScreen extends GameMenuScreen {
         ui.image(icon, bx - 20, by - 20 + bounce, 40, 40, 0xFFFFFFFF);
         ui.text(label, x + 88, y + h / 2, Font.TEXT, 25, danger ? Colors.lerp(Colors.MELON, 0xFFFF8A98, hv) : Colors.SNOW, 0);
         if (!danger) ui.image(Ui.CHEVRON, x + w - 42 + 4 * hv, y + h / 2 - 11, 22, 22, Colors.lerp(Colors.alpha(Colors.MUTED, 0.3f), hi, hv));
-        ui.snowCap(x, y, w, 18);
         ui.pop();
         hit(ui, id, x, y, w, h, 0, action(id));
     }
@@ -905,7 +903,6 @@ public class PauseScreen extends GameMenuScreen {
         ui.roundV(x, y, s, s, 20, Colors.alpha(Colors.lerp(tint(), 0xFFFFFFFF, 0.04f + 0.05f * hv), 0.88f), Colors.alpha(Colors.lerp(tint(), 0xFF0B0812, 0.4f), 0.92f));
         int edge = has ? acc() : Colors.lerp(acc(), 0xFFFFECDC, 0.4f);
         ui.outlineV(x, y, s, s, 20, 1.8f, Colors.alpha(edge, has ? 0.9f : 0.5f + 0.4f * hv), Colors.alpha(Colors.RIND, has ? 0.7f : 0.4f + 0.3f * hv));
-        ui.snowCap(x, y, s, 20);
         if (has) {
             ui.glow(x + s / 2, y + s / 2, s * 0.55f, s * 0.55f, Colors.alpha(acc(), 0.22f));
             ui.item(st, x + s / 2 - 30, y + s / 2 - 30, 60);

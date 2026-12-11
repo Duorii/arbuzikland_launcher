@@ -28,7 +28,7 @@ public final class Sidebar {
     private static final ItemStack SLICE = new ItemStack(Items.MELON_SLICE);
     private static final Identifier I_USER = Ui.icon("user"), I_SERVER = Ui.icon("melon"), I_GLOBE = Ui.icon("globe");
 
-    static final float W = 112, HEAD = 46, SEC = 11, ROW = 9, GAP = 4, PAD = 6;
+    static final float W = 112, HEAD = 5, SEC = 11, ROW = 9, GAP = 4, PAD = 6;
 
     public static void render(DrawContext ctx, RenderTickCounter tick, HudElement orig) {
         MinecraftClient mc = MinecraftClient.getInstance();
@@ -57,20 +57,13 @@ public final class Sidebar {
             ui.roundV(0, 0, w, h, 7, Colors.alpha(0xFF181220, 0.90f * bg), Colors.alpha(0xFF0E0B14, 0.92f * bg));
             ui.outline(-1, -1, w + 2, h + 2, 8, 1.3f, Colors.alpha(acc, 0.14f * bg));
             ui.outlineV(0, 0, w, h, 7, 0.8f, Colors.alpha(acc, 0.95f * bg), Colors.alpha(acc, 0.5f * bg));
-            ui.glow(w / 2, 6, 50, 20, Colors.alpha(acc, 0.12f * bg));
+            ui.glow(w / 2, 4, 50, 16, Colors.alpha(acc, 0.10f * bg));
             float sway = anim ? (float) Math.sin(t * 1.4) * 0.07f : 0;
             TabPanel.leaves(ui, 3, h - 3, 15, -1.9f - sway, false, bg);
             TabPanel.leaves(ui, w - 3, 3, 15, 0.3f + sway, true, bg);
         }
         // при прозрачном фоне тексту нужна тень, чтобы читался на небе и снегу
         float sh = (1 - Math.min(1, bg)) * 0.75f;
-
-        // логотип сервера
-        float bob = anim ? (float) Math.sin(t * 2.0) * 0.6f : 0;
-        float lw = 94, lh = lw / Ui.BRAND_ASPECT;
-        ui.glow(w / 2 - lw * 0.33f, 5 + lh * 0.6f, 16, 13, Colors.alpha(Colors.MELON, 0.22f));
-        ui.image(Ui.BRAND, w / 2 - lw / 2, 5 + bob, lw, lh, 0xFFFFFFFF);
-        ui.hairline(8, HEAD - 2, w - 16, 0.6f, Colors.alpha(acc, 0.6f));
 
         float y = HEAD;
         // Профиль
