@@ -251,6 +251,15 @@ def _(d, img):
     d.polygon(pts, fill=GOLD)
 
 
+@icon("menu")
+def _(d, img):
+    # меню сервера: четыре цветные плитки 2×2
+    d.rounded_rectangle([1, 1, 8, 8], 1, fill=RED)
+    d.rounded_rectangle([11, 1, 18, 8], 1, fill=GOLD)
+    d.rounded_rectangle([1, 11, 8, 18], 1, fill=GREEN)
+    d.rounded_rectangle([11, 11, 18, 18], 1, fill=PURPLE)
+
+
 # лист для проверки
 sheet = Image.new("RGBA", (len(ICONS) * 88, 88), (45, 30, 60, 255))
 for i, (n, im) in enumerate(ICONS.items()):

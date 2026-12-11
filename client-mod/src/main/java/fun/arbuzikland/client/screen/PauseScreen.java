@@ -102,11 +102,11 @@ public class PauseScreen extends GameMenuScreen {
     private static final Identifier[] MENU_ICONS = {Ui.pix("gear"), Ui.pix("monitor"), Ui.pix("trophy"), Ui.pix("chart"), Ui.pix("exit")};
     private static final int[] MENU_COLORS = {0xFFB79BFF, Colors.FROST, Colors.LAMP, 0xFF8FA8FF, Colors.MELON};
 
-    private static final String[] QUICK_IDS = {"q_friends", "q_slices", "q_board", "q_hud", "q_rules", "q_cabinet", "q_donate", "q_site"};
-    private static final String[] QUICK_LABELS = {"Друзья", "Ломтики", "Скорборд", "Hud", "Правила", "Кабинет", "Донат", "Сайт"};
-    private static final Identifier[] QUICK_ICONS = {Ui.pix("friends"), Ui.pix("slice"), Ui.pix("board"), Ui.pix("hud"),
+    private static final String[] QUICK_IDS = {"q_friends", "q_slices", "q_menu", "q_hud", "q_rules", "q_cabinet", "q_donate", "q_site"};
+    private static final String[] QUICK_LABELS = {"Друзья", "Ломтики", "Меню сервера", "Hud", "Правила", "Кабинет", "Донат", "Сайт"};
+    private static final Identifier[] QUICK_ICONS = {Ui.pix("friends"), Ui.pix("slice"), Ui.pix("menu"), Ui.pix("hud"),
             Ui.pix("book"), Ui.pix("person"), Ui.pix("heart"), Ui.pix("globe")};
-    private static final int[] QUICK_COLORS = {Colors.RIND, Colors.MELON, Colors.FROST, Colors.LAMP, 0xFFB79BFF, 0xFF8FA8FF, 0xFFFF7FB0, 0xFF5FD0C8};
+    private static final int[] QUICK_COLORS = {Colors.RIND, Colors.MELON, 0xFFFFB347, Colors.LAMP, 0xFFB79BFF, 0xFF8FA8FF, 0xFFFF7FB0, 0xFF5FD0C8};
 
     private static final String[] EXIT_IDS = {"ex_reconnect", "ex_stay", "ex_quit"};
 
@@ -128,6 +128,11 @@ public class PauseScreen extends GameMenuScreen {
     private Runnable slotTip;
     private final Anim.Counter cKills = new Anim.Counter(0.9), cDeaths = new Anim.Counter(0.9), cMined = new Anim.Counter(0.9), cDist = new Anim.Counter(0.9);
     private final Anim.Spring animToggle = new Anim.Spring(ClientConfig.get().animations ? 1 : 0, 300, 24);
+    /** Панель «Эффекты» над нижней плашкой. */
+    private boolean fxOpen;
+    private float[] fxAnchor = {0, 0};
+    private final Anim.Spring fxSpring = new Anim.Spring(0, 260, 22);
+    private final java.util.Map<String, Anim.Spring> fxToggles = new java.util.HashMap<>();
 
     // герой следит за курсором
     private final Anim.Spring lookYawSpring = new Anim.Spring(0, 70, 14), lookHeadSpring = new Anim.Spring(0, 90, 15), lookPitchSpring = new Anim.Spring(0, 90, 15);
@@ -184,7 +189,7 @@ public class PauseScreen extends GameMenuScreen {
             return true;
         }
         if ((k == GLFW.GLFW_KEY_ENTER || k == GLFW.GLFW_KEY_KP_ENTER || k == GLFW.GLFW_KEY_SPACE) && focused != null) {
-            int layer = exitOpen ? 1 : 0;
+            int layer = exitOpen ? 1 : fxOpen ? 2 : 0;
             for (Hit h : hits) {
                 if (h.id.equals(focused) && h.layer == layer && h.action != null) {
                     click();
@@ -198,7 +203,7 @@ public class PauseScreen extends GameMenuScreen {
 
     private void moveFocus(int dir) {
         String[] order = exitOpen ? EXIT_IDS : new String[]{"continue", "options", "video", "adv", "stats", "exit",
-                "q_friends", "q_slices", "q_board", "q_hud", "q_rules", "q_cabinet", "q_donate", "q_site"};
+                "fx", "q_friends", "q_slices", "q_menu", "q_hud", "q_rules", "q_cabinet", "q_donate", "q_site"};
         int i = -1;
         for (int j = 0; j < order.length; j++) if (order[j].equals(focused)) i = j;
         i = i < 0 ? (dir > 0 ? 0 : order.length - 1) : Math.floorMod(i + dir, order.length);
@@ -223,6 +228,10 @@ public class PauseScreen extends GameMenuScreen {
             }
             if (exitOpen) {
                 setExit(false);
+                return true;
+            }
+            if (fxOpen) {
+                fxOpen = false;
                 return true;
             }
         }
@@ -309,7 +318,7 @@ public class PauseScreen extends GameMenuScreen {
             case "exit" -> () -> setExit(true);
             case "q_friends" -> () -> command("friends");
             case "q_slices" -> () -> command("slices");
-            case "q_board" -> () -> command("hud скорборд");
+            case "q_menu" -> () -> command("menu");
             case "q_hud" -> () -> open(new HudEditorScreen(this));
             case "q_rules" -> () -> link("/rules.html");
             case "q_cabinet" -> () -> link("/cabinet.html");
@@ -384,7 +393,7 @@ public class PauseScreen extends GameMenuScreen {
         ui.pop();
 
         // ближние хлопья — поверх всего, крупные и полупрозрачные
-        if (animated()) {
+        if (animated() && ClientConfig.get().fxSnow) {
             ui.ctx.createNewRootLayer();
             ui.setAlpha(0.42f * Anim.ease(open) * base);
             float fpx = parSpringX.value, fpy = parSpringY.value;
@@ -397,6 +406,7 @@ public class PauseScreen extends GameMenuScreen {
             slotTip.run();
         }
         slotTip = null;
+        drawFxPanel(ui, base);
         drawExitDialog(ui, base);
         ui.end();
 
@@ -453,8 +463,9 @@ public class PauseScreen extends GameMenuScreen {
         float x = ui.fullX, y = ui.fullY, w = ui.fullW, h = ui.fullH;
         ui.gradientV(x, y, w, h, 0x8017121F, 0xD917121F);
         double t = t();
-        float px = animated() ? parSpringX.update(MathHelper.clamp((ui.mx(mouseX) - 960) / 960f, -1, 1)) : 0;
-        float py = animated() ? parSpringY.update(MathHelper.clamp((ui.my(mouseY) - 540) / 540f, -1, 1)) : 0;
+        boolean par = animated() && ClientConfig.get().fxParallax;
+        float px = par ? parSpringX.update(MathHelper.clamp((ui.mx(mouseX) - 960) / 960f, -1, 1)) : parSpringX.update(0);
+        float py = par ? parSpringY.update(MathHelper.clamp((ui.my(mouseY) - 540) / 540f, -1, 1)) : parSpringY.update(0);
         float breathe = (float) (0.5 + 0.5 * Math.sin(t * 0.8));
         // закатное небо: тёплый свет снизу, цвет темы сверху, мягкие лучи от центра
         ui.glow(1010 - px * 20, 980 - py * 10, 900, 420, Colors.alpha(acc2(), 0.16f + 0.05f * breathe));
@@ -473,9 +484,10 @@ public class PauseScreen extends GameMenuScreen {
         ui.gradientV(x, y, w, 180, 0x66080510, 0x00080510);
         ui.gradientV(x, y + h - 220, w, 220, 0x00080510, 0x99080510);
         if (animated()) {
-            drawFloatingMelons(ui, t, px, py);
-            drawFireflies(ui, x, y, w, h, t, px, py);
-            drawSnow(ui, x, y, w, h, t, px, py, 110, 0.4f, 1.0f);
+            ClientConfig cf = ClientConfig.get();
+            if (cf.fxMelons) drawFloatingMelons(ui, t, px, py);
+            if (cf.fxParticles) drawFireflies(ui, x, y, w, h, t, px, py);
+            if (cf.fxSnow) drawSnow(ui, x, y, w, h, t, px, py, 110, 0.4f, 1.0f);
         }
         ui.setAlpha(1);
     }
@@ -495,6 +507,86 @@ public class PauseScreen extends GameMenuScreen {
             ui.item(MELON_BLOCK, -s[2] / 2, -s[2] / 2, s[2]);
             ui.pop();
         }
+    }
+
+    // ----------------------------------------------------------------- панель «Эффекты»
+
+    private static final String[][] FX = {
+            {"fx_anim", "Анимации интерфейса", "плавные переходы и пружинки"},
+            {"fx_snow", "Снегопад", "снег в меню паузы"},
+            {"fx_particles", "Частицы", "светлячки, семечки, искорки"},
+            {"fx_melons", "Летающие арбузы", "арбузы плавают на фоне"},
+            {"fx_parallax", "Параллакс", "фон чуть следует за мышкой"},
+            {"fx_tabsnow", "Снег в TAB", "снежинки в списке игроков"},
+    };
+
+    /** Для скриншот-тестов: открыть панель «Эффекты». */
+    public void showFx(boolean open) {
+        fxOpen = open;
+    }
+
+    private boolean fxGet(String id) {
+        ClientConfig c = ClientConfig.get();
+        return switch (id) {
+            case "fx_anim" -> c.animations;
+            case "fx_snow" -> c.fxSnow;
+            case "fx_particles" -> c.fxParticles;
+            case "fx_melons" -> c.fxMelons;
+            case "fx_parallax" -> c.fxParallax;
+            default -> c.fxTabSnow;
+        };
+    }
+
+    private void fxToggle(String id) {
+        ClientConfig c = ClientConfig.get();
+        switch (id) {
+            case "fx_anim" -> c.animations = !c.animations;
+            case "fx_snow" -> c.fxSnow = !c.fxSnow;
+            case "fx_particles" -> c.fxParticles = !c.fxParticles;
+            case "fx_melons" -> c.fxMelons = !c.fxMelons;
+            case "fx_parallax" -> c.fxParallax = !c.fxParallax;
+            default -> c.fxTabSnow = !c.fxTabSnow;
+        }
+        ClientConfig.save();
+    }
+
+    /** Всплывает над кнопкой «Эффекты»: переключатели с подписями, всё сохраняется сразу. */
+    private void drawFxPanel(Ui ui, float base) {
+        float p = animated() ? fxSpring.update(fxOpen ? 1 : 0) : (fxOpen ? 1 : 0);
+        if (!animated()) fxSpring.snap(fxOpen ? 1 : 0);
+        if (p < 0.01f) return;
+        ui.ctx.createNewRootLayer();
+        float w = 420, rowH = 62, h = 70 + FX.length * rowH;
+        float x = fxAnchor[0] - 40, y = fxAnchor[1] - h - 16;
+        ui.setAlpha(Math.min(1, p) * base);
+        ui.push();
+        ui.scaleAt(0.94f + 0.06f * Math.min(1, p), x + 90, y + h);
+        ui.translate(0, 12 * (1 - Math.min(1, p)));
+        ui.shadow(x, y + 10, w, h, 28, 0x88000000);
+        ui.round(x, y, w, h, 24, 0xF2171120);
+        ui.glass(x, y, w, h, 24, tint(), acc(), Colors.RIND, 0.7f);
+        ui.image(I_SPARKLES, x + 24, y + 22, 28, 28, Colors.LAMP_SOFT);
+        ui.text("Эффекты", x + 62, y + 36, Font.DISPLAY, 21, Colors.SNOW, 0);
+        ui.hairline(x + 22, y + 62, w - 44, 1.5f, Colors.alpha(acc(), 0.35f));
+        for (int i = 0; i < FX.length; i++) {
+            String id = FX[i][0];
+            float ry = y + 70 + i * rowH;
+            float hv = hov(id);
+            if (hv > 0.01f) ui.round(x + 12, ry + 4, w - 24, rowH - 8, 14, Colors.alpha(acc(), 0.10f * hv));
+            ui.text(FX[i][1], x + 28, ry + 22, Font.TEXT, 18, Colors.SNOW, 0);
+            ui.text(FX[i][2], x + 28, ry + 44, Font.TEXT, 13.5f, Colors.MUTED, 0);
+            boolean on = fxGet(id);
+            Anim.Spring sp = fxToggles.computeIfAbsent(id, k -> new Anim.Spring(on ? 1 : 0, 300, 24));
+            float o = animated() ? sp.update(on ? 1 : 0) : (on ? 1 : 0);
+            if (!animated()) sp.snap(on ? 1 : 0);
+            float swx = x + w - 28 - 56, sww = 56, swh = 30, scy = ry + rowH / 2;
+            ui.round(swx, scy - swh / 2, sww, swh, 15, Colors.lerp(0xFF3A3346, Colors.RIND_DEEP, o));
+            ui.outline(swx, scy - swh / 2, sww, swh, 15, 1.2f, Colors.alpha(Colors.lerp(0xFFFFFFFF, Colors.RIND, o), 0.25f + 0.35f * o + 0.2f * hv));
+            ui.circle(swx + 15 + (sww - 30) * o, scy, 11 + hv, 0xFFFFF6EC);
+            hit(ui, id, x + 12, ry + 4, w - 24, rowH - 8, 2, () -> fxToggle(id));
+        }
+        ui.pop();
+        ui.setAlpha(1);
     }
 
     /**
@@ -737,21 +829,17 @@ public class PauseScreen extends GameMenuScreen {
         ui.image(I_CLOCK, x + 152, cy - 12, 24, 24, Colors.LAMP);
         ui.text(duration(SessionStats.sessionMillis()), x + 184, cy, Font.TEXT, 20, Colors.SNOW, 0);
 
-        // анимации: вкл/выкл
+        // эффекты: кнопка открывает панель переключателей (анимации, снег, частицы…)
         ui.hairlineV(x + 256, y + 14, 1.5f, h - 28, Colors.alpha(acc(), 0.4f));
-        String aid = "anim";
-        float ah = hov(aid);
-        float on = animated() ? animToggle.update(ClientConfig.get().animations ? 1 : 0) : 0;
-        if (!animated()) animToggle.snap(0);
-        ui.image(I_SPARKLES, x + 272, cy - 12, 24, 24, Colors.lerp(Colors.MUTED, Colors.SNOW, ah));
-        float swx = x + 306, sww = 52, swh = 28;
-        ui.round(swx, cy - swh / 2, sww, swh, 14, Colors.lerp(0xFF3A3346, Colors.RIND_DEEP, on));
-        ui.outline(swx, cy - swh / 2, sww, swh, 14, 1.2f, Colors.alpha(Colors.lerp(0xFFFFFFFF, Colors.RIND, on), 0.25f + 0.35f * on + 0.2f * ah));
-        ui.circle(swx + 14 + (sww - 28) * on, cy, 10 + ah, 0xFFFFF6EC);
-        hit(ui, aid, x + 266, y + 8, 100, h - 16, 0, () -> {
-            ClientConfig.get().animations = !ClientConfig.get().animations;
-            ClientConfig.save();
-        });
+        String fid = "fx";
+        float fh = Math.max(hov(fid), fxOpen ? 1 : 0);
+        ui.round(x + 266, cy - 20, 106, 40, 14, Colors.alpha(Colors.lerp(0xFF2A2036, acc(), 0.25f * fh), 0.9f));
+        ui.outline(x + 266, cy - 20, 106, 40, 14, 1.2f, Colors.alpha(acc(), 0.2f + 0.6f * fh));
+        float spin = animated() ? (float) Math.sin(t() * 2) * 0.15f : 0;
+        ui.imageRotated(I_SPARKLES, x + 286, cy, 22, spin, Colors.lerp(Colors.LAMP_SOFT, 0xFFFFFFFF, fh));
+        ui.text("Эффекты", x + 300, cy, Font.TEXT, 14, Colors.SNOW, 0);
+        hit(ui, fid, x + 266, cy - 20, 106, 40, 0, () -> fxOpen = !fxOpen);
+        fxAnchor = new float[]{x + 268, y};
 
         // темы
         ui.hairlineV(x + 376, y + 14, 1.5f, h - 28, Colors.alpha(acc(), 0.4f));
@@ -844,7 +932,7 @@ public class PauseScreen extends GameMenuScreen {
         ui.pop();
 
         // искорки поднимаются с островка
-        if (animated()) {
+        if (animated() && ClientConfig.get().fxParticles) {
             for (int i = 0; i < 10; i++) {
                 float r1 = hash(i * 7 + 100), r2 = hash(i * 7 + 101);
                 float ph = (float) ((t * (0.25 + 0.2 * r2) + r1) % 1.0);
@@ -1062,7 +1150,9 @@ public class PauseScreen extends GameMenuScreen {
         float tw = (RW - 48 - 3 * 12) / 4f, th = 136;
         for (int i = 0; i < QUICK_IDS.length; i++) {
             float ip = enter(0.25 + 0.035 * i, 0.5);
-            float tx = RX + 24 + (i % 4) * (tw + 12), ty = qy + 90 + (i / 4) * (th + 12) + 16 * (1 - ip);
+            int rowN = Math.min(4, QUICK_IDS.length - (i / 4) * 4);
+            float rowShift = (4 - rowN) * (tw + 12) / 2f; // неполный ряд — по центру
+            float tx = RX + 24 + rowShift + (i % 4) * (tw + 12), ty = qy + 90 + (i / 4) * (th + 12) + 16 * (1 - ip);
             float a0 = ui.alpha();
             ui.setAlpha(a0 * ip);
             quickTile(ui, QUICK_IDS[i], tx, ty, tw, th, QUICK_LABELS[i], QUICK_ICONS[i], QUICK_COLORS[i]);
@@ -1126,9 +1216,17 @@ public class PauseScreen extends GameMenuScreen {
         ui.m().rotate(tilt);
         ui.image(icon, -26, -26, 52, 52, 0xFFFFFFFF);
         ui.pop();
-        float size = 16;
-        while (size > 12 && ui.measure(label, Font.TEXT, size) > w - 10) size -= 0.5f;
-        ui.text(label, bcx, y + h - 20, Font.TEXT, size, Colors.lerp(Colors.SNOW, 0xFFFFFFFF, hv), 0.5f);
+        int lc = Colors.lerp(Colors.SNOW, 0xFFFFFFFF, hv);
+        int sp = label.indexOf(' ');
+        if (sp > 0 && ui.measure(label, Font.TEXT, 16) > w - 10) {
+            // длинная подпись («Меню сервера») — в две строки
+            ui.text(label.substring(0, sp), bcx, y + h - 29, Font.TEXT, 15, lc, 0.5f);
+            ui.text(label.substring(sp + 1), bcx, y + h - 13, Font.TEXT, 15, lc, 0.5f);
+        } else {
+            float size = 16;
+            while (size > 12 && ui.measure(label, Font.TEXT, size) > w - 10) size -= 0.5f;
+            ui.text(label, bcx, y + h - 20, Font.TEXT, size, lc, 0.5f);
+        }
         ui.pop();
         hit(ui, id, x, y, w, h, 0, action(id));
     }

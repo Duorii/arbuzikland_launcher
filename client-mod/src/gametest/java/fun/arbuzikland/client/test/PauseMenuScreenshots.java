@@ -122,6 +122,12 @@ public class PauseMenuScreenshots implements FabricClientGameTest {
                 ctx.takeScreenshot("pause-theme-" + th.id);
             }
             ctx.runOnClient(mc -> fun.arbuzikland.client.ui.Theme.set(fun.arbuzikland.client.ui.Theme.ARBUZ));
+            ctx.runOnClient(mc -> ((PauseScreen) mc.currentScreen).showFx(true));
+            ctx.getInput().setCursorPos(520, 700);
+            waitReal(ctx, 0.8);
+            ctx.takeScreenshot("pause-effects");
+            ctx.runOnClient(mc -> ((PauseScreen) mc.currentScreen).showFx(false));
+            waitReal(ctx, 0.4);
             if (System.getenv("ARBUZIK_PAUSE_ONLY") != null) {
                 ctx.runOnClient(mc -> ((PauseScreen) mc.currentScreen).showExitDialog());
                 waitReal(ctx, 0.8);
@@ -291,6 +297,17 @@ public class PauseMenuScreenshots implements FabricClientGameTest {
         });
         waitReal(ctx, 0.5);
         ctx.takeScreenshot("hud-custom");
+        ctx.runOnClient(mc -> {
+            var sb2 = fun.arbuzikland.client.data.ClientConfig.hud("scoreboard");
+            sb2.ew = 30; sb2.eh = 40; sb2.bg = 1; sb2.scale = 1; sb2.fx = 1; sb2.fy = 0.6f;
+            var co2 = fun.arbuzikland.client.data.ClientConfig.hud("coords");
+            co2.visible = true; co2.ew = 40; co2.eh = 6;
+            mc.setScreen(new fun.arbuzikland.client.hud.HudEditorScreen(null)
+                    .select(fun.arbuzikland.client.hud.HudLayout.SCOREBOARD));
+        });
+        waitReal(ctx, 0.8);
+        ctx.takeScreenshot("hud-resized");
+        ctx.runOnClient(mc -> mc.setScreen(null));
         ctx.runOnClient(mc -> fun.arbuzikland.client.data.ClientConfig.get().hud.clear());
         ctx.waitTicks(2);
     }

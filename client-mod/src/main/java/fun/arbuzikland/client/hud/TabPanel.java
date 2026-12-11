@@ -130,7 +130,7 @@ public final class TabPanel {
         ui.image(Ui.VINE_R, x + w / 2 + 132 - 45, y - 5, 45, 12, 0xFFFFFFFF);
 
         // снег падает по всей панели (за строками)
-        if (animated()) snow(ui, x + 3, y + 3, w - 6, h - 6, t);
+        if (animated() && ClientConfig.get().fxTabSnow) snow(ui, x + 3, y + 3, w - 6, h - 6, t);
 
         // логотип сервера над панелью (арбузный блок в шапке + «Arbuzik Land»), покачивается
         float bob = animated() ? (float) Math.sin(t * 2.0) * 1.2f : 0;

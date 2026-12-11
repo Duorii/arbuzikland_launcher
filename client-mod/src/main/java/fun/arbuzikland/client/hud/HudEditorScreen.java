@@ -8,6 +8,7 @@ import fun.arbuzikland.client.ui.Ui;
 import fun.arbuzikland.client.ui.Ui.Font;
 import net.minecraft.client.gui.Click;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.cursor.StandardCursors;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.input.KeyInput;
 import net.minecraft.client.sound.PositionedSoundInstance;
@@ -30,6 +31,11 @@ public class HudEditorScreen extends Screen {
     private HudLayout.Element dragging;
     private float dragDX, dragDY;
     private String sliderDrag;
+    /** Растягивание окна за край/угол: стороны (L, R, T, B), исходный прямоугольник и точка мыши. */
+    private boolean rsL, rsR, rsT, rsB;
+    private float[] rsStart;
+    private double rsMX, rsMY;
+    private static final float GRIP = 3.5f;
     private double openedAt = -1;
 
     private record Hit(String id, float x1, float y1, float x2, float y2, Runnable action) {}
@@ -117,10 +123,44 @@ public class HudEditorScreen extends Screen {
             ui.text(t, r[0] + 3, ty + 5, Font.TEXT, 6, sel ? Colors.LAMP_SOFT : Colors.SNOW, 0);
         }
 
+        // ручки у выбранного окна: тяни за края и углы, как окно в Windows
+        float[] sr = rects.get(selected);
+        if (sr != null) {
+            float x1 = sr[0] - 2, y1 = sr[1] - 2, x2 = sr[0] + sr[2] + 2, y2 = sr[1] + sr[3] + 2;
+            float[][] grips = {{x1, y1}, {x2, y1}, {x1, y2}, {x2, y2}, {(x1 + x2) / 2, y1}, {(x1 + x2) / 2, y2}, {x1, (y1 + y2) / 2}, {x2, (y1 + y2) / 2}};
+            for (int i = 0; i < grips.length; i++) {
+                float gs = i < 4 ? 4.5f : 3.5f;
+                ui.round(grips[i][0] - gs / 2 - 0.6f, grips[i][1] - gs / 2 - 0.6f, gs + 1.2f, gs + 1.2f, 1.4f, 0xCC120D18);
+                ui.round(grips[i][0] - gs / 2, grips[i][1] - gs / 2, gs, gs, 1, Colors.LAMP);
+            }
+            if (rsStart != null) {
+                HudElem sc = ClientConfig.hud(selected.id);
+                String dim = Math.round(sr[2]) + " × " + Math.round(sr[3]);
+                float dw = ui.measure(dim, Font.TEXT, 6) + 10;
+                float dy = sr[1] + sr[3] + 5;
+                ui.panel(sr[0] + sr[2] / 2 - dw / 2, dy, dw, 10, 5, 0xF02A2016, Colors.alpha(Colors.LAMP, 0.7f), 0.5f);
+                ui.text(dim, sr[0] + sr[2] / 2, dy + 5, Font.TEXT, 6, Colors.LAMP_SOFT, 0.5f);
+            }
+        }
+        // курсор: стрелки растягивания у краёв, «перемещение» над окном
+        boolean[] f = rsStart != null ? new boolean[]{rsL, rsR, rsT, rsB} : edgeAt(mx, my);
+        if (f != null && (f[0] || f[1]) && (f[2] || f[3])) ctx.setCursor(StandardCursors.RESIZE_ALL);
+        else if (f != null && (f[0] || f[1])) ctx.setCursor(StandardCursors.RESIZE_EW);
+        else if (f != null && (f[2] || f[3])) ctx.setCursor(StandardCursors.RESIZE_NS);
+        else if (dragging != null) ctx.setCursor(StandardCursors.RESIZE_ALL);
+        else {
+            for (HudLayout.Element e : HudLayout.ALL) {
+                if (inside(rects.get(e), mx, my)) {
+                    ctx.setCursor(StandardCursors.POINTING_HAND);
+                    break;
+                }
+            }
+        }
+
         drawPanel(ui, sw, sh);
 
         // подсказка — со стороны панели, обращённой к центру экрана
-        String hint = "Тяни элементы мышью  ·  клик — настройки  ·  Esc — сохранить";
+        String hint = "Тяни окна мышью  ·  края и углы — размер  ·  Esc — сохранить";
         float hw = ui.measure(hint, Font.TEXT, 6) + 18;
         boolean panelTop = panelRect[1] < sh / 2;
         float hy = panelTop ? panelRect[3] + 5 : panelRect[1] - 19;
@@ -179,6 +219,8 @@ public class HudEditorScreen extends Screen {
             c.fy = -1;
             c.scale = 1;
             c.bg = 1;
+            c.ew = 0;
+            c.eh = 0;
             c.visible = true;
             ClientConfig.save();
         });
@@ -271,6 +313,17 @@ public class HudEditorScreen extends Screen {
             return true;
         }
         if (insideAbs(panelRect, x, y)) return true;
+        boolean[] edge = edgeAt(x, y);
+        if (edge != null) {
+            rsL = edge[0];
+            rsR = edge[1];
+            rsT = edge[2];
+            rsB = edge[3];
+            rsStart = rects.get(selected).clone();
+            rsMX = x;
+            rsMY = y;
+            return true;
+        }
         for (int i = HudLayout.ALL.size() - 1; i >= 0; i--) {
             HudLayout.Element e = HudLayout.ALL.get(i);
             float[] r = rects.get(e);
@@ -291,6 +344,10 @@ public class HudEditorScreen extends Screen {
             applySlider(click.x());
             return true;
         }
+        if (rsStart != null) {
+            resize(click.x(), click.y());
+            return true;
+        }
         if (dragging != null) {
             float[] r = rects.get(dragging);
             HudElem c = ClientConfig.hud(dragging.id);
@@ -309,13 +366,49 @@ public class HudEditorScreen extends Screen {
 
     @Override
     public boolean mouseReleased(Click click) {
-        if (dragging != null || sliderDrag != null) {
+        if (dragging != null || sliderDrag != null || rsStart != null) {
+            rsStart = null;
             dragging = null;
             sliderDrag = null;
             ClientConfig.save();
             return true;
         }
         return super.mouseReleased(click);
+    }
+
+    /** Какие стороны выбранного окна под мышью (L, R, T, B) или null — не у края. */
+    private boolean[] edgeAt(double x, double y) {
+        float[] r = rects.get(selected);
+        if (r == null || dragging != null) return null;
+        float x1 = r[0] - 2, y1 = r[1] - 2, x2 = r[0] + r[2] + 2, y2 = r[1] + r[3] + 2;
+        if (x < x1 - GRIP || x > x2 + GRIP || y < y1 - GRIP || y > y2 + GRIP) return null;
+        boolean l = Math.abs(x - x1) <= GRIP, rr = Math.abs(x - x2) <= GRIP;
+        boolean t = Math.abs(y - y1) <= GRIP, b = Math.abs(y - y2) <= GRIP;
+        if (!(l || rr || t || b)) return null;
+        return new boolean[]{l, rr, t, b};
+    }
+
+    /** Растягивание: окно не меньше своего содержимого и не вылезает за экран; позиция пересчитывается в доли. */
+    private void resize(double x, double y) {
+        float[] r0 = rsStart;
+        HudElem c = ClientConfig.hud(selected.id);
+        float s = r0[4], minW = r0[5] * s, minH = r0[6] * s;
+        float dx = (float) (x - rsMX), dy = (float) (y - rsMY);
+        float nx = r0[0], ny = r0[1], nw = r0[2], nh = r0[3];
+        if (rsR) nw = Math.max(minW, Math.min(width - r0[0], r0[2] + dx));
+        if (rsL) {
+            nw = Math.max(minW, Math.min(r0[0] + r0[2], r0[2] - dx));
+            nx = r0[0] + r0[2] - nw;
+        }
+        if (rsB) nh = Math.max(minH, Math.min(height - r0[1], r0[3] + dy));
+        if (rsT) {
+            nh = Math.max(minH, Math.min(r0[1] + r0[3], r0[3] - dy));
+            ny = r0[1] + r0[3] - nh;
+        }
+        c.ew = Math.round((nw / s - r0[5]) * 2) / 2f;
+        c.eh = Math.round((nh / s - r0[6]) * 2) / 2f;
+        c.fx = width - nw <= 0 ? 0 : Math.max(0, Math.min(1, nx / (width - nw)));
+        c.fy = height - nh <= 0 ? 0 : Math.max(0, Math.min(1, ny / (height - nh)));
     }
 
     private void applySlider(double x) {
