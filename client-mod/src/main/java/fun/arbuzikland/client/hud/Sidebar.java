@@ -29,6 +29,8 @@ public final class Sidebar {
     private static final Identifier I_USER = Ui.icon("user"), I_SERVER = Ui.icon("melon"), I_GLOBE = Ui.icon("globe");
 
     static final float W = 112, HEAD = 5, SEC = 11, ROW = 9, GAP = 4, PAD = 6;
+    /** Текущие размеры: окно можно растянуть в редакторе HUD — ширина сдвигает значения, высота раздвигает строки. */
+    private static float cw = W, crow = ROW, csec = SEC;
 
     public static void render(DrawContext ctx, RenderTickCounter tick, HudElement orig) {
         MinecraftClient mc = MinecraftClient.getInstance();
@@ -46,9 +48,11 @@ public final class Sidebar {
         return new float[]{W, HEAD + (SEC + 5 * ROW) + GAP + (SEC + 3 * ROW) + GAP + (SEC + ROW) + PAD};
     }
 
-    static void draw(Ui ui, MinecraftClient mc, float bg) {
-        float[] sz = size();
-        float w = sz[0], h = sz[1];
+    static void draw(Ui ui, MinecraftClient mc, float bg, float w, float h) {
+        float extra = Math.max(0, h - size()[1]) / 12f;
+        cw = w;
+        crow = ROW + extra;
+        csec = SEC + extra;
         int acc = Theme.current().accent;
         double t = Anim.now();
         boolean anim = ClientConfig.get().animations;
@@ -88,40 +92,40 @@ public final class Sidebar {
 
         // Наш сайт
         y = section(ui, I_GLOBE, "Наш сайт", y, Colors.FROST, 1, sh);
-        text(ui, "arbuzikland.fun", PAD + 6, y + ROW / 2, Font.DISPLAY, 5.8f, Colors.RIND, 0, sh);
+        text(ui, "arbuzikland.fun", PAD + 6, y + crow / 2, Font.DISPLAY, 5.8f, Colors.RIND, 0, sh);
         float ew = ui.measure("arbuzikland.fun", Font.DISPLAY, 5.8f);
-        ui.imageRotated(Ui.CHEVRON, PAD + 6 + ew + 5, y + ROW / 2, 6, 0, Colors.alpha(Colors.RIND, 0.8f));
+        ui.imageRotated(Ui.CHEVRON, PAD + 6 + ew + 5, y + crow / 2, 6, 0, Colors.alpha(Colors.RIND, 0.8f));
     }
 
     /** Заголовок раздела: иконка в цветном кружке, название, слева — вертикальная полоска на rows строк. */
     private static float section(Ui ui, Identifier icon, String title, float y, int color, int rows, float sh) {
-        ui.circle(PAD + 3.5f, y + SEC / 2, 4.2f, Colors.alpha(color, 0.22f));
-        ui.image(icon, PAD, y + SEC / 2 - 3.5f, 7, 7, color);
-        text(ui, title, PAD + 10, y + SEC / 2, Font.DISPLAY, 6, color, 0, sh);
-        ui.roundGradientH(PAD + 10 + ui.measure(title, Font.DISPLAY, 6) + 4, y + SEC / 2 - 0.3f, 30, 0.6f, 0.3f, Colors.alpha(color, 0.5f), Colors.alpha(color, 0));
-        float barTop = y + SEC, barH = rows * ROW - 2;
+        ui.circle(PAD + 3.5f, y + csec / 2, 4.2f, Colors.alpha(color, 0.22f));
+        ui.image(icon, PAD, y + csec / 2 - 3.5f, 7, 7, color);
+        text(ui, title, PAD + 10, y + csec / 2, Font.DISPLAY, 6, color, 0, sh);
+        ui.roundGradientH(PAD + 10 + ui.measure(title, Font.DISPLAY, 6) + 4, y + csec / 2 - 0.3f, 30, 0.6f, 0.3f, Colors.alpha(color, 0.5f), Colors.alpha(color, 0));
+        float barTop = y + csec, barH = rows * crow - 2;
         ui.gradientV(PAD + 3, barTop, 1, barH, Colors.alpha(color, 0.7f), Colors.alpha(color, 0.05f));
-        return y + SEC;
+        return y + csec;
     }
 
     /** Строка с суммой и значком валюты справа (монетка или долька). */
     private static float money(Ui ui, String label, String value, int color, ItemStack icon, float y, float sh) {
         label(ui, label, y, sh);
-        float rx = W - PAD - 7;
-        if (icon != null) ui.item(icon, rx, y + ROW / 2 - 3.5f, 7);
-        else ui.image(Ui.COIN, rx + 0.5f, y + ROW / 2 - 3, 6, 6, 0xFFFFFFFF);
-        text(ui, value, rx - 2, y + ROW / 2, Font.DISPLAY, 5.6f, color, 1, sh);
-        return y + ROW;
+        float rx = cw - PAD - 7;
+        if (icon != null) ui.item(icon, rx, y + crow / 2 - 3.5f, 7);
+        else ui.image(Ui.COIN, rx + 0.5f, y + crow / 2 - 3, 6, 6, 0xFFFFFFFF);
+        text(ui, value, rx - 2, y + crow / 2, Font.DISPLAY, 5.6f, color, 1, sh);
+        return y + crow;
     }
 
     private static void label(Ui ui, String s, float y, float sh) {
-        text(ui, s, PAD + 8, y + ROW / 2, Font.TEXT, 6.2f, sh > 0.2f ? Colors.SNOW : Colors.MUTED, 0, sh);
+        text(ui, s, PAD + 8, y + crow / 2, Font.TEXT, 6.2f, sh > 0.2f ? Colors.SNOW : Colors.MUTED, 0, sh);
     }
 
     private static float row(Ui ui, String label, String value, int color, float y, float sh) {
         label(ui, label, y, sh);
-        text(ui, value, W - PAD, y + ROW / 2, Font.DISPLAY, 5.6f, color, 1, sh);
-        return y + ROW;
+        text(ui, value, cw - PAD, y + crow / 2, Font.DISPLAY, 5.6f, color, 1, sh);
+        return y + crow;
     }
 
     private static void text(Ui ui, String s, float x, float cy, Font f, float size, int col, float align, float shadow) {

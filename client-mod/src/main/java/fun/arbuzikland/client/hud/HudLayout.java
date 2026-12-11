@@ -36,11 +36,14 @@ public final class HudLayout {
         /** Есть что показать (без данных сервера плашки монет нет). В редакторе показываем всегда. */
         abstract boolean hasContent(MinecraftClient mc);
 
-        /** Размер в единицах при масштабе 1. */
+        /** Наименьший размер (по содержимому) в единицах при масштабе 1. */
         abstract float[] size(Ui ui, MinecraftClient mc, boolean preview);
 
-        /** Рисует с левого верхнего угла (0, 0); bg — непрозрачность фона. */
-        abstract void draw(Ui ui, MinecraftClient mc, float bg, boolean preview);
+        /**
+         * Рисует с левого верхнего угла (0, 0) в окне w×h (не меньше {@link #size}: окно можно растянуть
+         * в редакторе за края и углы); bg — непрозрачность фона.
+         */
+        abstract void draw(Ui ui, MinecraftClient mc, float bg, boolean preview, float w, float h);
 
         /** Место по умолчанию (GUI-пиксели) для размера w×h на экране sw×sh. */
         abstract float[] defaultPos(float sw, float sh, float w, float h);
@@ -58,14 +61,13 @@ public final class HudLayout {
             return new float[]{Math.max(0, w - 4), PILL_H};
         }
 
-        void draw(Ui ui, MinecraftClient mc, float bg, boolean preview) {
+        void draw(Ui ui, MinecraftClient mc, float bg, boolean preview, float w, float h) {
+            boolean c = HudState.coins != null || preview, sl = HudState.slices != null || preview;
+            int n = (c ? 1 : 0) + (sl ? 1 : 0);
+            float extra = n == 0 ? 0 : (w - size(ui, mc, preview)[0]) / n;
             float x = 0;
-            if (HudState.coins != null || preview) {
-                x += pill(ui, x, null, "Монеты", coins(), Colors.LAMP, 0xFF2A2016, bg) + 4;
-            }
-            if (HudState.slices != null || preview) {
-                pill(ui, x, SLICE, "Ломтики", slices(), 0xFFFF6F8E, 0xFF2C1820, bg);
-            }
+            if (c) x += pill(ui, x, null, "Монеты", coins(), Colors.LAMP, 0xFF2A2016, bg, extra, h) + 4;
+            if (sl) pill(ui, x, SLICE, "Ломтики", slices(), 0xFFFF6F8E, 0xFF2C1820, bg, extra, h);
         }
 
         float[] defaultPos(float sw, float sh, float w, float h) {
@@ -82,8 +84,8 @@ public final class HudLayout {
             return new float[]{coordsW(ui, mc), CHIP_H};
         }
 
-        void draw(Ui ui, MinecraftClient mc, float bg, boolean preview) {
-            coords(ui, mc, bg);
+        void draw(Ui ui, MinecraftClient mc, float bg, boolean preview, float w, float h) {
+            coords(ui, mc, bg, w, h);
         }
 
         float[] defaultPos(float sw, float sh, float w, float h) {
@@ -101,13 +103,13 @@ public final class HudLayout {
             return new float[]{chipW(ui, pingText(mc)), CHIP_H};
         }
 
-        void draw(Ui ui, MinecraftClient mc, float bg, boolean preview) {
+        void draw(Ui ui, MinecraftClient mc, float bg, boolean preview, float w, float h) {
             int ping = ping(mc);
             int pc = ping < 80 ? Colors.RIND : ping < 180 ? Colors.LAMP : Colors.MELON;
-            float w = chipW(ui, pingText(mc));
-            plate(ui, w, CHIP_H, bg, pc);
-            TabPanel.pingBars(ui, 5, CHIP_H / 2 + 3.5f, ping);
-            ui.text(pingText(mc), 19, CHIP_H / 2, Font.TEXT, 7f, Colors.SNOW, 0);
+            plate(ui, w, h, bg, pc);
+            float ox = (w - chipW(ui, pingText(mc))) / 2;
+            TabPanel.pingBars(ui, ox + 5, h / 2 + 3.5f, ping);
+            ui.text(pingText(mc), ox + 19, h / 2, Font.TEXT, 7f, Colors.SNOW, 0);
         }
 
         float[] defaultPos(float sw, float sh, float w, float h) {
@@ -125,14 +127,14 @@ public final class HudLayout {
             return new float[]{12 + ui.measure(Integer.toString(fps), Font.DISPLAY, 6.6f) + 2.5f + ui.measure("FPS", Font.TEXT, 6.6f), CHIP_H};
         }
 
-        void draw(Ui ui, MinecraftClient mc, float bg, boolean preview) {
+        void draw(Ui ui, MinecraftClient mc, float bg, boolean preview, float w, float h) {
             int fps = mc.getCurrentFps();
             int fc = fps >= 60 ? Colors.RIND : fps >= 30 ? Colors.LAMP : Colors.MELON;
-            float w = size(ui, mc, preview)[0];
-            plate(ui, w, CHIP_H, bg, fc);
+            plate(ui, w, h, bg, fc);
+            float ox = (w - size(ui, mc, preview)[0]) / 2;
             String num = Integer.toString(fps);
-            ui.text(num, 6, CHIP_H / 2, Font.DISPLAY, 6.6f, fc, 0);
-            ui.text("FPS", 6 + ui.measure(num, Font.DISPLAY, 6.6f) + 2.5f, CHIP_H / 2, Font.TEXT, 6.6f, Colors.MUTED, 0);
+            ui.text(num, ox + 6, h / 2, Font.DISPLAY, 6.6f, fc, 0);
+            ui.text("FPS", ox + 6 + ui.measure(num, Font.DISPLAY, 6.6f) + 2.5f, h / 2, Font.TEXT, 6.6f, Colors.MUTED, 0);
         }
 
         float[] defaultPos(float sw, float sh, float w, float h) {
@@ -149,8 +151,8 @@ public final class HudLayout {
             return Sidebar.size();
         }
 
-        void draw(Ui ui, MinecraftClient mc, float bg, boolean preview) {
-            Sidebar.draw(ui, mc, bg);
+        void draw(Ui ui, MinecraftClient mc, float bg, boolean preview, float w, float h) {
+            Sidebar.draw(ui, mc, bg, w, h);
         }
 
         float[] defaultPos(float sw, float sh, float w, float h) {
@@ -173,7 +175,7 @@ public final class HudLayout {
         HudElem c = ClientConfig.hud(e.id);
         float s = Math.max(0.5f, Math.min(2f, c.scale));
         float[] sz = e.size(Ui.gui(ctx, s), mc, preview);
-        float w = sz[0] * s, h = sz[1] * s;
+        float w = (sz[0] + Math.max(0, c.ew)) * s, h = (sz[1] + Math.max(0, c.eh)) * s;
         float sw = ctx.getScaledWindowWidth(), sh = ctx.getScaledWindowHeight();
         float x, y;
         if (c.fx < 0 || c.fy < 0) {
@@ -199,7 +201,7 @@ public final class HudLayout {
         }
         x = Math.max(0, Math.min(sw - w, x));
         y = Math.max(0, Math.min(sh - h, y));
-        return new float[]{x, y, w, h, s};
+        return new float[]{x, y, w, h, s, sz[0], sz[1]};
     }
 
     /** Рисует элемент на своём месте. alpha — общая прозрачность (в редакторе скрытые полупрозрачные). */
@@ -212,7 +214,7 @@ public final class HudLayout {
         ui.setAlpha(alpha);
         ui.push();
         ui.translate(r[0] / s, r[1] / s);
-        e.draw(ui, mc, Math.max(0, Math.min(1, c.bg)), preview);
+        e.draw(ui, mc, Math.max(0, Math.min(1, c.bg)), preview, r[2] / s, r[3] / s);
         ui.pop();
         ui.setAlpha(1);
         ui.end();
@@ -249,8 +251,8 @@ public final class HudLayout {
      * Плашка валюты: значок в цветном кружке (монетка или долька), подпись и число,
      * неоновый контур цвета валюты, блик по верху. Возвращает ширину.
      */
-    private static float pill(Ui ui, float x, ItemStack icon, String caption, String value, int accent, int fill, float bg) {
-        float h = PILL_H, w = pillW(ui, caption, value);
+    private static float pill(Ui ui, float x, ItemStack icon, String caption, String value, int accent, int fill, float bg, float extra, float h) {
+        float w = pillW(ui, caption, value) + Math.max(0, extra);
         if (bg > 0.01f) {
             ui.shadow(x, 2, w, h, 6, Colors.alpha(0xFF060210, 0.45f * bg));
             ui.roundV(x, 0, w, h, 7, Colors.alpha(Colors.lerp(fill, 0xFF000000, 0.1f), 0.92f * bg), Colors.alpha(Colors.lerp(fill, 0xFF000000, 0.45f), 0.92f * bg));
@@ -267,8 +269,8 @@ public final class HudLayout {
         } else {
             ui.image(Ui.COIN, cx - 4.5f, cy - 4.5f, 9, 9, 0xFFFFFFFF);
         }
-        ui.text(caption, x + 21, 6, Font.TEXT, 5f, Colors.alpha(Colors.lerp(accent, 0xFFFFFFFF, 0.45f), 0.85f), 0);
-        ui.text(value, x + 21, 13.4f, Font.DISPLAY, 7.5f, Colors.SNOW, 0);
+        ui.text(caption, x + 21, h / 2 - 4, Font.TEXT, 5f, Colors.alpha(Colors.lerp(accent, 0xFFFFFFFF, 0.45f), 0.85f), 0);
+        ui.text(value, x + 21, h / 2 + 3.4f, Font.DISPLAY, 7.5f, Colors.SNOW, 0);
         return w;
     }
 
@@ -306,16 +308,16 @@ public final class HudLayout {
      * Координаты: три «клавиши» X / Y / Z — буква цвета оси со свечением, число,
      * снизу полоска того же цвета, как подсветка клавиатуры.
      */
-    private static void coords(Ui ui, MinecraftClient mc, float bg) {
+    private static void coords(Ui ui, MinecraftClient mc, float bg, float w, float h) {
         String[] parts = coordParts(mc);
         int[] colors = {Colors.MELON, Colors.RIND, Colors.FROST};
         String[] axes = {"X", "Y", "Z"};
-        float h = CHIP_H, w = coordsW(ui, mc);
         plate(ui, w, h, bg, Theme.current().accent);
+        float extra = Math.max(0, w - coordsW(ui, mc)) / 3;
         float cx = 3;
         for (int i = 0; i < 3; i++) {
             String v = parts[i * 2 + 1].trim();
-            float sw = segW(ui, v);
+            float sw = segW(ui, v) + extra;
             int c = colors[i];
             ui.round(cx, 2.5f, sw, h - 5, 3, Colors.alpha(c, 0.10f * Math.max(0.4f, bg)));
             ui.round(cx + 3, h - 3.6f, sw - 6, 1.1f, 0.55f, Colors.alpha(c, 0.85f));

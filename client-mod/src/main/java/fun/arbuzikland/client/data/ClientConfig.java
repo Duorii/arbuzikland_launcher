@@ -17,6 +17,9 @@ public final class ClientConfig {
     /** Плавные анимации интерфейса (как настройка «Анимации интерфейса» в лаунчере). */
     public boolean animations = true;
 
+    /** Эффекты меню паузы (Esc → «Эффекты»): снег, частицы (светлячки и семечки), летающие арбузы, параллакс, снег в TAB. */
+    public boolean fxSnow = true, fxParticles = true, fxMelons = true, fxParallax = true, fxTabSnow = true;
+
     /** Тема меню паузы: arbuz, lamp или rind (см. ui.Theme). */
     public String menuTheme = "arbuz";
 
@@ -28,6 +31,8 @@ public final class ClientConfig {
         /** Положение: доля свободного места по X/Y (0 — левый/верхний край, 1 — правый/нижний); -1 — по умолчанию. */
         public float fx = -1, fy = -1;
         public float scale = 1f;
+        /** На сколько окно растянуто сверх содержимого (единицы при масштабе 1): тянется за края в редакторе. */
+        public float ew = 0, eh = 0;
         /** Непрозрачность фона плашек, 0..1. */
         public float bg = 1f;
     }
