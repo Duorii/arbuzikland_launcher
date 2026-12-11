@@ -111,6 +111,32 @@ def logo(d, s):
     d.rounded_rectangle([cx - 70 * s, 54 * s, cx + 62 * s, 76 * s], radius=11 * s, fill=(250, 246, 240, 255))
     d.ellipse([cx + 84 * s, 42 * s, cx + 112 * s, 70 * s], fill=(250, 246, 240, 255))
 save(aa(256, logo), "logo")
+
+# Контуры скруглённых прямоугольников (9-slice, угол 64 px как у rr). Толщина линии в игре = stroke * r / 64,
+# поэтому несколько текстур: код выбирает ближайшую к нужной толщине.
+for stroke in (2, 3, 4, 6, 8, 12):
+    def line(d, s, st=stroke):
+        d.rounded_rectangle([0, 0, 130 * s - 1, 130 * s - 1], radius=64 * s, outline=(255, 255, 255, 255), width=st * s)
+    save(aa(130, line), f"rrline{stroke}")
+
+# Пунктирное кольцо (подиум под игроком)
+def dashed(d, s):
+    c = 128 * s
+    for i in range(36):
+        a0 = i * 10
+        d.arc([6 * s, 6 * s, 250 * s, 250 * s], a0, a0 + 5, fill=(255, 255, 255, 255), width=5 * s)
+save(aa(256, dashed), "dashring")
+
+# Четырёхлучевая искра (блики на кнопках и всплеск у логотипа)
+def star4(d, s):
+    c = 32 * s
+    pts = []
+    for k in range(8):
+        ang = math.pi / 4 * k - math.pi / 2
+        r = (30 if k % 2 == 0 else 7) * s
+        pts.append((c + math.cos(ang) * r, c + math.sin(ang) * r))
+    d.polygon(pts, fill=(255, 255, 255, 255))
+save(aa(64, star4), "star4")
 print("ok")
 
 

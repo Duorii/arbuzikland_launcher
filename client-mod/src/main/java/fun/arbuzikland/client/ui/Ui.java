@@ -37,6 +37,36 @@ public final class Ui {
     public static final Identifier CHEVRON = tex("chevron");
     public static final Identifier CHECK = tex("check");
     public static final Identifier LOGO = tex("logo");
+    /** Логотип сервера целиком: арбузный блок в шапке + «Arbuzik Land». Соотношение сторон BRAND_ASPECT. */
+    public static final Identifier BRAND = tex("brand");
+    public static final float BRAND_ASPECT = 1024f / 395f;
+    public static final Identifier DASH_RING = tex("dashring");
+    public static final Identifier STAR = tex("star4");
+    /** Пиксельные спрайты (без размытия): листья, лоза, корона, монетка. */
+    public static final Identifier LEAVES = tex("pix/leaves");
+    public static final Identifier LEAVES_R = tex("pix/leaves_r");
+    public static final Identifier VINE = tex("pix/vine");
+    public static final Identifier VINE_R = tex("pix/vine_r");
+    public static final Identifier CROWN = tex("pix/crown");
+    public static final Identifier COIN = tex("pix/coin");
+    public static final Identifier SNOWCAP = tex("pix/snowcap");
+    public static final Identifier SNOWPATCH = tex("pix/snowpatch");
+
+    /** Пиксельная цветная иконка 12×12 из textures/gui/pix/i_*.png. */
+    public static Identifier pix(String name) {
+        return tex("pix/i_" + name);
+    }
+
+    /** Рисованная иконка из textures/gui/icon/ (белая, красится цветом). */
+    public static Identifier icon(String name) {
+        return tex("icon/" + name);
+    }
+    private static final int[] LINE_STROKES = {2, 3, 4, 6, 8, 12};
+    private static final Identifier[] LINES = new Identifier[LINE_STROKES.length];
+
+    static {
+        for (int i = 0; i < LINE_STROKES.length; i++) LINES[i] = tex("rrline" + LINE_STROKES[i]);
+    }
 
     private static final int[] FONT_SIZES = {10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40, 44, 48, 52, 56, 60, 64, 72, 80, 88, 96};
     private static final Style[] NUNITO = new Style[FONT_SIZES.length];
@@ -323,6 +353,105 @@ public final class Ui {
         pop();
     }
 
+
+    // ---------------------------------------------------------------- контуры и стекло
+
+    /** Текстура контура, толщина которой при радиусе r ближе всего к bw (толщина = stroke * r / 64). */
+    private static Identifier lineTex(float r, float bw) {
+        float want = bw * 64f / Math.max(1f, r);
+        int best = 0;
+        for (int i = 1; i < LINE_STROKES.length; i++) {
+            if (Math.abs(LINE_STROKES[i] - want) < Math.abs(LINE_STROKES[best] - want)) best = i;
+        }
+        return LINES[best];
+    }
+
+    /** Только контур скруглённого прямоугольника (внутри прозрачно). */
+    public void outline(float x, float y, float w, float h, float r, float bw, int color) {
+        outlineV(x, y, w, h, r, bw, color, color);
+    }
+
+    /** Контур с вертикальным градиентом: сверху top, снизу bottom (свет «сверху», как у стекла). */
+    public void outlineV(float x, float y, float w, float h, float r, float bw, int top, int bottom) {
+        if (w <= 0 || h <= 0) return;
+        r = Math.max(1f, Math.min(r, Math.min(w, h) / 2f));
+        nineV(lineTex(r, bw), x, y, w, h, r, top, bottom);
+    }
+
+    /** Заливка со скруглением и вертикальным градиентом (без «ступенек»: середина режется на полосы). */
+    public void roundV(float x, float y, float w, float h, float r, int top, int bottom) {
+        if (w <= 0 || h <= 0) return;
+        r = Math.max(1f, Math.min(r, Math.min(w, h) / 2f));
+        nineV(RR, x, y, w, h, r, top, bottom);
+    }
+
+    /** 9-slice текстуры 130×130 (угол 64) с цветом, плавно меняющимся сверху вниз. */
+    private void nineV(Identifier id, float x, float y, float w, float h, float r, int top, int bottom) {
+        int ct = col(top), cb = col(bottom);
+        if ((ct >>> 24) == 0 && (cb >>> 24) == 0) return;
+        float cw = Math.min(r, w / 2), ch = Math.min(r, h / 2);
+        float midW = w - cw * 2, midH = h - ch * 2;
+        // верхний ряд
+        quad(id, 130, x, y, cw, ch, 0, 0, 64, 64, ct);
+        quad(id, 130, x + cw, y, midW, ch, 64, 0, 2, 64, ct);
+        quad(id, 130, x + w - cw, y, cw, ch, 66, 0, 64, 64, ct);
+        // середина полосами
+        if (midH > 0) {
+            int strips = ct == cb ? 1 : Math.max(1, Math.min(48, Math.round(midH * ls / 4f)));
+            for (int i = 0; i < strips; i++) {
+                float sy = y + ch + midH * i / strips, ey = y + ch + midH * (i + 1) / strips;
+                int c = Colors.lerp(ct, cb, (i + 0.5f) / strips);
+                quad(id, 130, x, sy, cw, ey - sy, 0, 64, 64, 2, c);
+                quad(id, 130, x + cw, sy, midW, ey - sy, 64, 64, 2, 2, c);
+                quad(id, 130, x + w - cw, sy, cw, ey - sy, 66, 64, 64, 2, c);
+            }
+        }
+        // нижний ряд
+        quad(id, 130, x, y + h - ch, cw, ch, 0, 66, 64, 64, cb);
+        quad(id, 130, x + cw, y + h - ch, midW, ch, 64, 66, 2, 64, cb);
+        quad(id, 130, x + w - cw, y + h - ch, cw, ch, 66, 66, 64, 64, cb);
+    }
+
+    /** Тонкая линия-разделитель, гаснущая к краям. */
+    public void hairline(float x, float y, float w, float h, int color) {
+        int clear = color & 0x00FFFFFF;
+        roundGradientH(x, y, w / 2, h, Math.min(h / 2, 0.5f), clear, color);
+        roundGradientH(x + w / 2, y, w / 2, h, Math.min(h / 2, 0.5f), color, clear);
+    }
+
+    /** Вертикальная линия-разделитель, гаснущая к концам. */
+    public void hairlineV(float x, float y, float w, float h, int color) {
+        int clear = color & 0x00FFFFFF;
+        gradientV(x, y, w, h / 2, clear, color);
+        gradientV(x, y + h / 2, w, h / 2, color, clear);
+    }
+
+    /**
+     * Стеклянная панель: тень, полупрозрачная заливка с градиентом, внутренний блик по верхней кромке
+     * и цветной контур, который светится сверху и гаснет книзу.
+     */
+    public void glass(float x, float y, float w, float h, float r, int tint, int edge, float edgeAlpha) {
+        glass(x, y, w, h, r, tint, edge, edge, edgeAlpha);
+    }
+
+    /** Как {@link #glass}, но контур переливается от edge сверху к edgeBottom снизу. */
+    public void glass(float x, float y, float w, float h, float r, int tint, int edge, int edgeBottom, float edgeAlpha) {
+        shadow(x, y + 16, w, h, 40, 0x8C060210);
+        roundV(x, y, w, h, r, Colors.lerp(Colors.alpha(tint, 0.80f), 0xD0FFFFFF, 0.035f), Colors.alpha(Colors.lerp(tint, 0xFF0B0812, 0.45f), 0.88f));
+        outlineV(x + 1.5f, y + 1.5f, w - 3, h - 3, r - 1.5f, 1.2f, 0x24FFFFFF, 0x00FFFFFF);
+        if (edgeBottom == edge) outlineV(x, y, w, h, r, 1.6f, Colors.alpha(edge, edgeAlpha), Colors.alpha(edge, edgeAlpha * 0.22f));
+        else outlineV(x, y, w, h, r, 1.8f, Colors.alpha(edge, Math.min(1, edgeAlpha * 1.3f)), Colors.alpha(edgeBottom, Math.min(1, edgeAlpha * 1.2f)));
+    }
+
+    /** Снежная шапка у правого верхнего угла плашки шириной w (новогоднее оформление). */
+    public void snowCap(float x, float y, float w, float r) {
+        float cw = Math.min(130, Math.max(44, w * 0.4f));
+        float chh = cw * 9 / 32f;
+        float cx = x + w - cw - Math.max(4, r * 0.35f);
+        // низ шапки (7-й ряд спрайта) ложится на верхнюю кромку плашки
+        image(SNOWCAP, cx, y + 2.5f - chh * 7 / 9f, cw, chh, 0xFFFFFFFF);
+    }
+
     // ---------------------------------------------------------------- текст
 
     private int fontIndex(float sizePx) {
@@ -357,6 +486,47 @@ public final class Ui {
         // Базовая линия TTF-глифов Minecraft — на 7 единиц ниже точки рисования.
         ctx.drawText(mc.textRenderer, t, 0, -7, c, false);
         pop();
+    }
+
+    /**
+     * Пиксельный текст шрифтом Minecraft: px — размер пикселя шрифта (округляется до целых физических пикселей),
+     * тёмная обводка с тенью вниз и два тона (top — верхняя половина букв, bottom — нижняя). y — верх строки.
+     * Возвращает ширину.
+     */
+    public float pixel(String s, float x, float y, float px, int top, int bottom, float align) {
+        float k = Math.max(1, Math.round(px * ls)) / ls;
+        Text t = Text.literal(s);
+        int tw = mc.textRenderer.getWidth(t);
+        float w = tw * k;
+        int out = col(0xFF1A0F1E);
+        push();
+        translate(x - w * align, y);
+        m().scale(k, k);
+        if ((out >>> 24) > 8) {
+            for (int dy = 1; dy <= 2; dy++) {
+                for (int dx = -1; dx <= 1; dx++) ctx.drawText(mc.textRenderer, t, dx, dy, out, false);
+            }
+            ctx.drawText(mc.textRenderer, t, -1, 0, out, false);
+            ctx.drawText(mc.textRenderer, t, 1, 0, out, false);
+            ctx.drawText(mc.textRenderer, t, 0, -1, out, false);
+        }
+        ctx.drawText(mc.textRenderer, t, 0, 0, col(bottom), false);
+        ctx.enableScissor(-2, -2, tw + 2, 4);
+        ctx.drawText(mc.textRenderer, t, 0, 0, col(top), false);
+        ctx.disableScissor();
+        pop();
+        return w;
+    }
+
+    /** Ширина пиксельного текста (как вернёт {@link #pixel}). */
+    public float pixelWidth(String s, float px) {
+        float k = Math.max(1, Math.round(px * ls)) / ls;
+        return mc.textRenderer.getWidth(s) * k;
+    }
+
+    /** Высота строки пиксельного текста (8 пикселей шрифта). */
+    public float pixelHeight(float px) {
+        return 8 * Math.max(1, Math.round(px * ls)) / ls;
     }
 
     public float measure(String s, Font font, float size) {
