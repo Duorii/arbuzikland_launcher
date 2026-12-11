@@ -12,7 +12,7 @@
     {
       "type": "bitmap",
       "file": "arbuzik:font/auction/grid_l.png",
-      "height": 108,
+      "height": 126,
       "ascent": 13,
       "chars": [
         "\ue000"
@@ -21,7 +21,7 @@
     {
       "type": "bitmap",
       "file": "arbuzik:font/auction/grid_r.png",
-      "height": 108,
+      "height": 126,
       "ascent": 13,
       "chars": [
         "\ue001"
@@ -30,7 +30,7 @@
     {
       "type": "bitmap",
       "file": "arbuzik:font/auction/buy_l.png",
-      "height": 108,
+      "height": 126,
       "ascent": 13,
       "chars": [
         "\ue002"
@@ -39,7 +39,7 @@
     {
       "type": "bitmap",
       "file": "arbuzik:font/auction/buy_r.png",
-      "height": 108,
+      "height": 126,
       "ascent": 13,
       "chars": [
         "\ue003"
@@ -48,7 +48,7 @@
     {
       "type": "bitmap",
       "file": "arbuzik:font/auction/sell_l.png",
-      "height": 108,
+      "height": 126,
       "ascent": 13,
       "chars": [
         "\ue004"
@@ -57,7 +57,7 @@
     {
       "type": "bitmap",
       "file": "arbuzik:font/auction/sell_r.png",
-      "height": 108,
+      "height": 126,
       "ascent": 13,
       "chars": [
         "\ue005"

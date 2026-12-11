@@ -24,7 +24,7 @@ import java.util.Map;
 
 /**
  * Предпросмотр окон серверного плагина аукциона (ArbuzikLand_Auction): открывает настоящий
- * сундук 9×5 с теми же предметами и заголовком, что пришлёт плагин, и снимает скриншоты.
+ * сундук 9×6 с теми же предметами и заголовком, что пришлёт плагин, и снимает скриншоты.
  * Окна описаны в JSON (ARBUZIK_AUCTION=путь, генерирует tools/preview_screens.py плагина).
  */
 public class AuctionScreenshots implements FabricClientGameTest {
@@ -58,14 +58,14 @@ public class AuctionScreenshots implements FabricClientGameTest {
                 sp.getServer().runOnServer(server -> {
                     var ops = RegistryOps.of(JsonOps.INSTANCE, server.getRegistryManager());
                     Text title = TextCodecs.CODEC.parse(ops, s.get("title")).getOrThrow();
-                    SimpleInventory inv = new SimpleInventory(45);
+                    SimpleInventory inv = new SimpleInventory(54);
                     for (Map.Entry<String, JsonElement> e : s.getAsJsonObject("items").entrySet()) {
                         ItemStack st = ItemStack.CODEC.parse(ops, e.getValue()).getOrThrow();
                         inv.setStack(Integer.parseInt(e.getKey()), st);
                     }
                     ServerPlayerEntity pl = server.getPlayerManager().getPlayerList().get(0);
                     pl.openHandledScreen(new SimpleNamedScreenHandlerFactory(
-                            (id, pinv, p) -> new GenericContainerScreenHandler(ScreenHandlerType.GENERIC_9X5, id, pinv, inv, 5), title));
+                            (id, pinv, p) -> new GenericContainerScreenHandler(ScreenHandlerType.GENERIC_9X6, id, pinv, inv, 6), title));
                 });
                 ctx.waitTicks(4);
                 ctx.runOnClient(mc -> {
