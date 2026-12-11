@@ -208,7 +208,7 @@ public class HudEditorScreen extends Screen {
 
         // размер и фон
         ry += 19;
-        sliderRects[0] = slider(ui, x + 10, ry, w - 20, "Размер", Math.round(c.scale * 100) + "%", (c.scale - 0.5f) / 1.5f);
+        sliderRects[0] = slider(ui, x + 10, ry, w - 20, "Размер", Math.round(c.scale * 100) + "%", (c.scale - HudLayout.MIN_SCALE) / (2f - HudLayout.MIN_SCALE));
         ry += 19;
         sliderRects[1] = slider(ui, x + 10, ry, w - 20, "Фон", Math.round(c.bg * 100) + "%", c.bg);
 
@@ -405,8 +405,8 @@ public class HudEditorScreen extends Screen {
             nh = Math.max(minH, Math.min(r0[1] + r0[3], r0[3] - dy));
             ny = r0[1] + r0[3] - nh;
         }
-        c.ew = Math.round((nw / s - r0[5]) * 2) / 2f;
-        c.eh = Math.round((nh / s - r0[6]) * 2) / 2f;
+        c.ew = Math.round((nw / s - r0[7]) * 2) / 2f;
+        c.eh = Math.round((nh / s - r0[8]) * 2) / 2f;
         c.fx = width - nw <= 0 ? 0 : Math.max(0, Math.min(1, nx / (width - nw)));
         c.fy = height - nh <= 0 ? 0 : Math.max(0, Math.min(1, ny / (height - nh)));
     }
@@ -416,7 +416,7 @@ public class HudEditorScreen extends Screen {
         if (r == null) return;
         float v = (float) Math.max(0, Math.min(1, (x - r[0]) / (r[2] - r[0])));
         HudElem c = ClientConfig.hud(selected.id);
-        if ("scale".equals(sliderDrag)) c.scale = Math.round((0.5f + 1.5f * v) * 20) / 20f;
+        if ("scale".equals(sliderDrag)) c.scale = Math.round((HudLayout.MIN_SCALE + (2f - HudLayout.MIN_SCALE) * v) * 20) / 20f;
         else c.bg = Math.round(v * 20) / 20f;
     }
 }
