@@ -5,7 +5,7 @@
   "name": "Arbuzik Land Client — скриншот-тесты",
   "environment": "client",
   "entrypoints": {
-    "fabric-client-gametest": ["fun.arbuzikland.client.test.PauseMenuScreenshots", "fun.arbuzikland.client.test.AuctionScreenshots"]
+    "fabric-client-gametest": ["fun.arbuzikland.client.test.PauseMenuScreenshots", "fun.arbuzikland.client.test.ChatScreenshots", "fun.arbuzikland.client.test.AuctionScreenshots"]
   },
   "depends": { "arbuzik-client": "*", "fabric-client-gametest-api-v1": "*" }
 }

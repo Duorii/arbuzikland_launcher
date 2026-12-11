@@ -7,6 +7,7 @@ import fun.arbuzikland.client.data.HudState;
 import fun.arbuzikland.client.hud.ArbuzHud;
 import fun.arbuzikland.client.net.HudActionPayload;
 import fun.arbuzikland.client.net.HudPayload;
+import fun.arbuzikland.client.net.ChatGlyphsPayload;
 import fun.arbuzikland.client.net.MenuStatePayload;
 import fun.arbuzikland.client.net.RestartPayload;
 import fun.arbuzikland.client.hud.RestartToast;
@@ -43,6 +44,10 @@ public final class ArbuzikClient implements ClientModInitializer {
         PayloadTypeRegistry.playC2S().register(HudActionPayload.ID, HudActionPayload.CODEC);
         ClientPlayNetworking.registerGlobalReceiver(HudPayload.ID, (payload, context) -> HudState.apply(payload.json()));
         ArbuzHud.register();
+
+        // метка для плагина чата: у клиента есть глифы arbuzik-client:chat (см. ChatGlyphsPayload)
+        PayloadTypeRegistry.playS2C().register(ChatGlyphsPayload.ID, ChatGlyphsPayload.CODEC);
+        ClientPlayNetworking.registerGlobalReceiver(ChatGlyphsPayload.ID, (payload, context) -> { });
 
         PayloadTypeRegistry.playS2C().register(RestartPayload.ID, RestartPayload.CODEC);
         ClientPlayNetworking.registerGlobalReceiver(RestartPayload.ID, (payload, context) -> RestartToast.apply(payload.json()));

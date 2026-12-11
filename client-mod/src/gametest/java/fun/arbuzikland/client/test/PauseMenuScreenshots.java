@@ -37,6 +37,7 @@ import java.util.List;
 public class PauseMenuScreenshots implements FabricClientGameTest {
     @Override
     public void runTest(ClientGameTestContext ctx) {
+        if (System.getenv("ARBUZIK_CHAT_SERVER") != null) return; // прогон только скриншотов чата
         if (System.getenv("ARBUZIK_AUCTION") != null) return; // снимаем только окна аукциона
         // поменьше чанков — мир грузится быстрее на слабых CI-машинах
         ctx.runOnClient(mc -> {

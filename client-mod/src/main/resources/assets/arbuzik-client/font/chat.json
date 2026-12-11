@@ -1,0 +1,208 @@
+{
+ "providers": [
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/chat/icon_globe.png",
+   "height": 8,
+   "ascent": 7,
+   "chars": [
+    "\ue000"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/chat/icon_pin.png",
+   "height": 8,
+   "ascent": 7,
+   "chars": [
+    "\ue001"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/chat/icon_diamond.png",
+   "height": 8,
+   "ascent": 7,
+   "chars": [
+    "\ue002"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/chat/icon_gift.png",
+   "height": 8,
+   "ascent": 7,
+   "chars": [
+    "\ue003"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/chat/icon_pickaxe.png",
+   "height": 8,
+   "ascent": 7,
+   "chars": [
+    "\ue004"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/chat/icon_melon.png",
+   "height": 8,
+   "ascent": 7,
+   "chars": [
+    "\ue005"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/chat/banner_arbuz_0.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue100\ue101\ue102\ue103\ue104"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/chat/banner_arbuz_1.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue108\ue109\ue10a\ue10b\ue10c"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/chat/banner_arbuz_2.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue110\ue111\ue112\ue113\ue114"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/chat/banner_arbuz_3.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue118\ue119\ue11a\ue11b\ue11c"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/chat/banner_arbuz_4.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue120\ue121\ue122\ue123\ue124"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/chat/banner_event_0.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue140\ue141\ue142\ue143\ue144"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/chat/banner_event_1.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue148\ue149\ue14a\ue14b\ue14c"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/chat/banner_event_2.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue150\ue151\ue152\ue153\ue154"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/chat/banner_event_3.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue158\ue159\ue15a\ue15b\ue15c"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/chat/banner_event_4.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue160\ue161\ue162\ue163\ue164"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/chat/banner_alert_0.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue180\ue181\ue182\ue183\ue184"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/chat/banner_alert_1.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue188\ue189\ue18a\ue18b\ue18c"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/chat/banner_alert_2.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue190\ue191\ue192\ue193\ue194"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/chat/banner_alert_3.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue198\ue199\ue19a\ue19b\ue19c"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/chat/banner_alert_4.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue1a0\ue1a1\ue1a2\ue1a3\ue1a4"
+   ]
+  },
+  {
+   "type": "space",
+   "advances": {
+    "\uf801": -301,
+    "\uf802": 12,
+    "\uf803": -4,
+    "\uf804": 1,
+    "\uf805": -1,
+    "\uf806": 4
+   }
+  },
+  {
+   "type": "reference",
+   "id": "minecraft:default"
+  }
+ ]
+}
