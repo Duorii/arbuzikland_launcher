@@ -258,7 +258,7 @@ public class PauseScreen extends GameMenuScreen {
     }
 
     private Hit hitAt(double x, double y) {
-        int layer = exitOpen ? 1 : 0;
+        int layer = exitOpen ? 1 : fxOpen ? 2 : 0;
         for (int i = hits.size() - 1; i >= 0; i--) {
             Hit h = hits.get(i);
             if (h.layer == layer && x >= h.x1 && x < h.x2 && y >= h.y1 && y < h.y2) return h;

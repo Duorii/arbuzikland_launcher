@@ -25,6 +25,9 @@ import java.util.List;
 public final class HudLayout {
     private HudLayout() {}
 
+    /** Наименьший масштаб окна в редакторе («Размер»). */
+    public static final float MIN_SCALE = 0.3f;
+
     public abstract static class Element {
         public final String id, title;
 
@@ -44,6 +47,11 @@ public final class HudLayout {
          * в редакторе за края и углы); bg — непрозрачность фона.
          */
         abstract void draw(Ui ui, MinecraftClient mc, float bg, boolean preview, float w, float h);
+
+        /** На сколько окно можно сжать меньше содержимого (ширина, высота): строки встают плотнее. */
+        float[] shrink() {
+            return new float[]{0, 0};
+        }
 
         /** Место по умолчанию (GUI-пиксели) для размера w×h на экране sw×sh. */
         abstract float[] defaultPos(float sw, float sh, float w, float h);
@@ -147,6 +155,10 @@ public final class HudLayout {
             return HudState.received;
         }
 
+        float[] shrink() {
+            return new float[]{Sidebar.SHRINK_W, Sidebar.SHRINK_H};
+        }
+
         float[] size(Ui ui, MinecraftClient mc, boolean preview) {
             return Sidebar.size();
         }
@@ -173,9 +185,10 @@ public final class HudLayout {
     /** Прямоугольник элемента на экране в GUI-пикселях: x, y, w, h, scale. */
     public static float[] rect(Element e, MinecraftClient mc, DrawContext ctx, boolean preview) {
         HudElem c = ClientConfig.hud(e.id);
-        float s = Math.max(0.5f, Math.min(2f, c.scale));
+        float s = Math.max(MIN_SCALE, Math.min(2f, c.scale));
         float[] sz = e.size(Ui.gui(ctx, s), mc, preview);
-        float w = (sz[0] + Math.max(0, c.ew)) * s, h = (sz[1] + Math.max(0, c.eh)) * s;
+        float[] sk = e.shrink();
+        float w = (sz[0] + Math.max(-sk[0], c.ew)) * s, h = (sz[1] + Math.max(-sk[1], c.eh)) * s;
         float sw = ctx.getScaledWindowWidth(), sh = ctx.getScaledWindowHeight();
         float x, y;
         if (c.fx < 0 || c.fy < 0) {
@@ -201,7 +214,7 @@ public final class HudLayout {
         }
         x = Math.max(0, Math.min(sw - w, x));
         y = Math.max(0, Math.min(sh - h, y));
-        return new float[]{x, y, w, h, s, sz[0], sz[1]};
+        return new float[]{x, y, w, h, s, sz[0] - sk[0], sz[1] - sk[1], sz[0], sz[1]};
     }
 
     /** Рисует элемент на своём месте. alpha — общая прозрачность (в редакторе скрытые полупрозрачные). */

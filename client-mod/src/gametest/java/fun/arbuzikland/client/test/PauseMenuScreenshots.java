@@ -307,6 +307,13 @@ public class PauseMenuScreenshots implements FabricClientGameTest {
         });
         waitReal(ctx, 0.8);
         ctx.takeScreenshot("hud-resized");
+        ctx.runOnClient(mc -> {
+            var sb3 = fun.arbuzikland.client.data.ClientConfig.hud("scoreboard");
+            sb3.ew = -20; sb3.eh = -26; sb3.scale = 0.6f;
+            mc.setScreen(null);
+        });
+        waitReal(ctx, 0.5);
+        ctx.takeScreenshot("hud-small");
         ctx.runOnClient(mc -> mc.setScreen(null));
         ctx.runOnClient(mc -> fun.arbuzikland.client.data.ClientConfig.get().hud.clear());
         ctx.waitTicks(2);

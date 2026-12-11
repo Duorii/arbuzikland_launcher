@@ -31,6 +31,8 @@ public final class Sidebar {
     static final float W = 112, HEAD = 5, SEC = 11, ROW = 9, GAP = 4, PAD = 6;
     /** Текущие размеры: окно можно растянуть в редакторе HUD — ширина сдвигает значения, высота раздвигает строки. */
     private static float cw = W, crow = ROW, csec = SEC;
+    /** Насколько скорборд можно сжать меньше содержимого в редакторе HUD. */
+    static final float SHRINK_W = 20, SHRINK_H = 26;
 
     public static void render(DrawContext ctx, RenderTickCounter tick, HudElement orig) {
         MinecraftClient mc = MinecraftClient.getInstance();
@@ -49,7 +51,7 @@ public final class Sidebar {
     }
 
     static void draw(Ui ui, MinecraftClient mc, float bg, float w, float h) {
-        float extra = Math.max(0, h - size()[1]) / 12f;
+        float extra = Math.max(-SHRINK_H, h - size()[1]) / 12f;
         cw = w;
         crow = ROW + extra;
         csec = SEC + extra;
