@@ -122,11 +122,27 @@ public class PauseMenuScreenshots implements FabricClientGameTest {
                 ctx.takeScreenshot("pause-theme-" + th.id);
             }
             ctx.runOnClient(mc -> fun.arbuzikland.client.ui.Theme.set(fun.arbuzikland.client.ui.Theme.ARBUZ));
-            ctx.runOnClient(mc -> ((PauseScreen) mc.currentScreen).showFx(true));
-            ctx.getInput().setCursorPos(520, 700);
+            // окно «Эффекты»: открывается отдельным экраном, строка переключается настоящим кликом мыши
+            ctx.runOnClient(mc -> mc.setScreen(new fun.arbuzikland.client.screen.EffectsScreen(mc.currentScreen)));
             waitReal(ctx, 0.8);
+            int[] snowRow = ctx.computeOnClient(mc -> {
+                double k = mc.getWindow().getScaleFactor();
+                int gh = mc.getWindow().getScaledHeight(), gw = mc.getWindow().getScaledWidth();
+                float h = 44 + 6 * 30 + 30, y = (gh - h) / 2f;
+                return new int[]{(int) (gw / 2.0 * k), (int) ((y + 37 + 30 + 14) * k)};
+            });
+            boolean snowBefore = ctx.computeOnClient(mc -> fun.arbuzikland.client.data.ClientConfig.get().fxSnow);
+            ctx.getInput().setCursorPos(snowRow[0], snowRow[1]);
+            waitReal(ctx, 0.3);
+            ctx.getInput().pressMouse(org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_LEFT);
+            waitReal(ctx, 0.5);
+            boolean snowAfter = ctx.computeOnClient(mc -> fun.arbuzikland.client.data.ClientConfig.get().fxSnow);
+            if (snowAfter == snowBefore) throw new AssertionError("клик по «Снегопад» не переключил настройку");
             ctx.takeScreenshot("pause-effects");
-            ctx.runOnClient(mc -> ((PauseScreen) mc.currentScreen).showFx(false));
+            ctx.getInput().pressMouse(org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_LEFT);
+            waitReal(ctx, 0.3);
+            ctx.getInput().pressKey(org.lwjgl.glfw.GLFW.GLFW_KEY_ESCAPE);
+            ctx.waitForScreen(PauseScreen.class);
             waitReal(ctx, 0.4);
             if (System.getenv("ARBUZIK_PAUSE_ONLY") != null) {
                 ctx.runOnClient(mc -> ((PauseScreen) mc.currentScreen).showExitDialog());

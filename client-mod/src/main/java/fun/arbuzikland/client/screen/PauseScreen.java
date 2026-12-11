@@ -129,10 +129,6 @@ public class PauseScreen extends GameMenuScreen {
     private final Anim.Counter cKills = new Anim.Counter(0.9), cDeaths = new Anim.Counter(0.9), cMined = new Anim.Counter(0.9), cDist = new Anim.Counter(0.9);
     private final Anim.Spring animToggle = new Anim.Spring(ClientConfig.get().animations ? 1 : 0, 300, 24);
     /** Панель «Эффекты» над нижней плашкой. */
-    private boolean fxOpen;
-    private float[] fxAnchor = {0, 0};
-    private final Anim.Spring fxSpring = new Anim.Spring(0, 260, 22);
-    private final java.util.Map<String, Anim.Spring> fxToggles = new java.util.HashMap<>();
 
     // герой следит за курсором
     private final Anim.Spring lookYawSpring = new Anim.Spring(0, 70, 14), lookHeadSpring = new Anim.Spring(0, 90, 15), lookPitchSpring = new Anim.Spring(0, 90, 15);
@@ -189,7 +185,7 @@ public class PauseScreen extends GameMenuScreen {
             return true;
         }
         if ((k == GLFW.GLFW_KEY_ENTER || k == GLFW.GLFW_KEY_KP_ENTER || k == GLFW.GLFW_KEY_SPACE) && focused != null) {
-            int layer = exitOpen ? 1 : fxOpen ? 2 : 0;
+            int layer = exitOpen ? 1 : 0;
             for (Hit h : hits) {
                 if (h.id.equals(focused) && h.layer == layer && h.action != null) {
                     click();
@@ -230,10 +226,6 @@ public class PauseScreen extends GameMenuScreen {
                 setExit(false);
                 return true;
             }
-            if (fxOpen) {
-                fxOpen = false;
-                return true;
-            }
         }
         return super.mouseClicked(click, doubled);
     }
@@ -258,7 +250,7 @@ public class PauseScreen extends GameMenuScreen {
     }
 
     private Hit hitAt(double x, double y) {
-        int layer = exitOpen ? 1 : fxOpen ? 2 : 0;
+        int layer = exitOpen ? 1 : 0;
         for (int i = hits.size() - 1; i >= 0; i--) {
             Hit h = hits.get(i);
             if (h.layer == layer && x >= h.x1 && x < h.x2 && y >= h.y1 && y < h.y2) return h;
@@ -406,7 +398,6 @@ public class PauseScreen extends GameMenuScreen {
             slotTip.run();
         }
         slotTip = null;
-        drawFxPanel(ui, base);
         drawExitDialog(ui, base);
         ui.end();
 
@@ -507,86 +498,6 @@ public class PauseScreen extends GameMenuScreen {
             ui.item(MELON_BLOCK, -s[2] / 2, -s[2] / 2, s[2]);
             ui.pop();
         }
-    }
-
-    // ----------------------------------------------------------------- панель «Эффекты»
-
-    private static final String[][] FX = {
-            {"fx_anim", "Анимации интерфейса", "плавные переходы и пружинки"},
-            {"fx_snow", "Снегопад", "снег в меню паузы"},
-            {"fx_particles", "Частицы", "светлячки, семечки, искорки"},
-            {"fx_melons", "Летающие арбузы", "арбузы плавают на фоне"},
-            {"fx_parallax", "Параллакс", "фон чуть следует за мышкой"},
-            {"fx_tabsnow", "Снег в TAB", "снежинки в списке игроков"},
-    };
-
-    /** Для скриншот-тестов: открыть панель «Эффекты». */
-    public void showFx(boolean open) {
-        fxOpen = open;
-    }
-
-    private boolean fxGet(String id) {
-        ClientConfig c = ClientConfig.get();
-        return switch (id) {
-            case "fx_anim" -> c.animations;
-            case "fx_snow" -> c.fxSnow;
-            case "fx_particles" -> c.fxParticles;
-            case "fx_melons" -> c.fxMelons;
-            case "fx_parallax" -> c.fxParallax;
-            default -> c.fxTabSnow;
-        };
-    }
-
-    private void fxToggle(String id) {
-        ClientConfig c = ClientConfig.get();
-        switch (id) {
-            case "fx_anim" -> c.animations = !c.animations;
-            case "fx_snow" -> c.fxSnow = !c.fxSnow;
-            case "fx_particles" -> c.fxParticles = !c.fxParticles;
-            case "fx_melons" -> c.fxMelons = !c.fxMelons;
-            case "fx_parallax" -> c.fxParallax = !c.fxParallax;
-            default -> c.fxTabSnow = !c.fxTabSnow;
-        }
-        ClientConfig.save();
-    }
-
-    /** Всплывает над кнопкой «Эффекты»: переключатели с подписями, всё сохраняется сразу. */
-    private void drawFxPanel(Ui ui, float base) {
-        float p = animated() ? fxSpring.update(fxOpen ? 1 : 0) : (fxOpen ? 1 : 0);
-        if (!animated()) fxSpring.snap(fxOpen ? 1 : 0);
-        if (p < 0.01f) return;
-        ui.ctx.createNewRootLayer();
-        float w = 420, rowH = 62, h = 70 + FX.length * rowH;
-        float x = fxAnchor[0] - 40, y = fxAnchor[1] - h - 16;
-        ui.setAlpha(Math.min(1, p) * base);
-        ui.push();
-        ui.scaleAt(0.94f + 0.06f * Math.min(1, p), x + 90, y + h);
-        ui.translate(0, 12 * (1 - Math.min(1, p)));
-        ui.shadow(x, y + 10, w, h, 28, 0x88000000);
-        ui.round(x, y, w, h, 24, 0xF2171120);
-        ui.glass(x, y, w, h, 24, tint(), acc(), Colors.RIND, 0.7f);
-        ui.image(I_SPARKLES, x + 24, y + 22, 28, 28, Colors.LAMP_SOFT);
-        ui.text("Эффекты", x + 62, y + 36, Font.DISPLAY, 21, Colors.SNOW, 0);
-        ui.hairline(x + 22, y + 62, w - 44, 1.5f, Colors.alpha(acc(), 0.35f));
-        for (int i = 0; i < FX.length; i++) {
-            String id = FX[i][0];
-            float ry = y + 70 + i * rowH;
-            float hv = hov(id);
-            if (hv > 0.01f) ui.round(x + 12, ry + 4, w - 24, rowH - 8, 14, Colors.alpha(acc(), 0.10f * hv));
-            ui.text(FX[i][1], x + 28, ry + 22, Font.TEXT, 18, Colors.SNOW, 0);
-            ui.text(FX[i][2], x + 28, ry + 44, Font.TEXT, 13.5f, Colors.MUTED, 0);
-            boolean on = fxGet(id);
-            Anim.Spring sp = fxToggles.computeIfAbsent(id, k -> new Anim.Spring(on ? 1 : 0, 300, 24));
-            float o = animated() ? sp.update(on ? 1 : 0) : (on ? 1 : 0);
-            if (!animated()) sp.snap(on ? 1 : 0);
-            float swx = x + w - 28 - 56, sww = 56, swh = 30, scy = ry + rowH / 2;
-            ui.round(swx, scy - swh / 2, sww, swh, 15, Colors.lerp(0xFF3A3346, Colors.RIND_DEEP, o));
-            ui.outline(swx, scy - swh / 2, sww, swh, 15, 1.2f, Colors.alpha(Colors.lerp(0xFFFFFFFF, Colors.RIND, o), 0.25f + 0.35f * o + 0.2f * hv));
-            ui.circle(swx + 15 + (sww - 30) * o, scy, 11 + hv, 0xFFFFF6EC);
-            hit(ui, id, x + 12, ry + 4, w - 24, rowH - 8, 2, () -> fxToggle(id));
-        }
-        ui.pop();
-        ui.setAlpha(1);
     }
 
     /**
@@ -832,14 +743,13 @@ public class PauseScreen extends GameMenuScreen {
         // эффекты: кнопка открывает панель переключателей (анимации, снег, частицы…)
         ui.hairlineV(x + 256, y + 14, 1.5f, h - 28, Colors.alpha(acc(), 0.4f));
         String fid = "fx";
-        float fh = Math.max(hov(fid), fxOpen ? 1 : 0);
+        float fh = hov(fid);
         ui.round(x + 266, cy - 20, 106, 40, 14, Colors.alpha(Colors.lerp(0xFF2A2036, acc(), 0.25f * fh), 0.9f));
         ui.outline(x + 266, cy - 20, 106, 40, 14, 1.2f, Colors.alpha(acc(), 0.2f + 0.6f * fh));
         float spin = animated() ? (float) Math.sin(t() * 2) * 0.15f : 0;
         ui.imageRotated(I_SPARKLES, x + 286, cy, 22, spin, Colors.lerp(Colors.LAMP_SOFT, 0xFFFFFFFF, fh));
         ui.text("Эффекты", x + 300, cy, Font.TEXT, 14, Colors.SNOW, 0);
-        hit(ui, fid, x + 266, cy - 20, 106, 40, 0, () -> fxOpen = !fxOpen);
-        fxAnchor = new float[]{x + 268, y};
+        hit(ui, fid, x + 266, cy - 20, 106, 40, 0, () -> open(new EffectsScreen(this)));
 
         // темы
         ui.hairlineV(x + 376, y + 14, 1.5f, h - 28, Colors.alpha(acc(), 0.4f));
