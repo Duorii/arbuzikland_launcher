@@ -4,6 +4,7 @@
   "package": "fun.arbuzikland.client.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
+    "BossBarHudAccessor",
     "ClientPlayNetworkHandlerMixin",
     "DrawContextMixin",
     "HandledScreenMixin",
