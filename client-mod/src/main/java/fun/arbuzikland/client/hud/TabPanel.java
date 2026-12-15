@@ -219,7 +219,7 @@ public final class TabPanel {
         // голова игрока с тонкой рамкой
         float hx = rx + 3, hs = 9;
         ui.round(hx - 0.6f, cy - hs / 2 - 0.6f, hs + 1.2f, hs + 1.2f, 1.5f, 0x66000000);
-        PlayerSkinDrawer.draw(ui.ctx, en.getSkinTextures(), Math.round(hx), Math.round(cy - hs / 2), Math.round(hs));
+        PlayerSkinDrawer.draw(ui.ctx, en.getSkinTextures(), Math.round(hx), Math.round(cy - hs / 2), Math.round(hs), Colors.alpha(0xFFFFFFFF, ui.alpha()));
 
         float nx = hx + hs + 4;
         boolean top = pi != null && topOrder > 0 && pi.order() == topOrder;

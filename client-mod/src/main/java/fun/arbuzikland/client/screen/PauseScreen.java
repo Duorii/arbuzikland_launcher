@@ -80,7 +80,7 @@ public class PauseScreen extends GameMenuScreen {
     private static final Identifier I_TROPHY = icon("trophy"), I_CHART = icon("chart"), I_DISPLAY = icon("display"),
             I_GEAR = icon("gear"), I_EXIT = icon("exit"), I_PEOPLE = icon("people"), I_CLOCK = icon("clock"),
             I_HOURGLASS = icon("hourglass"), I_BALLOT = icon("ballot"), I_GLOBE = icon("globe"), I_LAYOUT = icon("layout"),
-            I_HELMET = icon("helmet"), I_CHEST = icon("chestplate"), I_LEGS = icon("leggings"), I_BOOTS = icon("boots"),
+            I_HELMET = icon("slot_helmet"), I_CHEST = icon("slot_chestplate"), I_LEGS = icon("slot_leggings"), I_BOOTS = icon("slot_boots"),
             I_MELON = icon("melon"), I_BOLT = icon("bolt"), I_HEART = icon("heart"), I_USER = icon("user"),
             I_SCROLL = icon("scroll"), I_LIST = icon("list"), I_SPARKLES = icon("sparkles"),
             I_SWORDS = icon("swords"), I_SKULL = icon("skull"), I_PICK = icon("pickaxe"), I_STEPS = icon("steps");
@@ -927,7 +927,8 @@ public class PauseScreen extends GameMenuScreen {
                 ui.round(x + 18, y + s - 14, (s - 36) * frac, 5, 2.5f, 0xFF000000 | st.getItemBarColor());
             }
         } else {
-            ui.image(silhouette, x + s / 2 - 25, y + s / 2 - 25, 50, 50, Colors.alpha(Colors.lerp(0xFFB9A4E8, acc(), 0.3f * hv), 0.75f + 0.25f * hv));
+            // контурный силуэт пустого слота, как в инвентаре (18×18 текселей → по 3 дизайн-пикселя)
+            ui.image(silhouette, x + s / 2 - 27, y + s / 2 - 27, 54, 54, Colors.alpha(0xFFFFFFFF, 0.85f + 0.15f * hv));
         }
         ui.pop();
         if (hv > 0.02f) {
@@ -1002,7 +1003,8 @@ public class PauseScreen extends GameMenuScreen {
         ui.roundV(ax - 4, ay - 4, as + 8, as + 8, 22, Colors.lerp(rc, 0xFFFFFFFF, 0.25f), Colors.lerp(rc, 0xFF000000, 0.35f));
         ui.round(ax, ay, as, as, 18, 0xFF1A1424);
         if (client.player != null) {
-            PlayerSkinDrawer.draw(ui.ctx, client.player.getSkin(), Math.round(ax + 8), Math.round(ay + 8), Math.round(as - 16));
+            // голова гаснет вместе с меню: прозрачность Ui передаём цветом (раньше исчезала после закрытия)
+            PlayerSkinDrawer.draw(ui.ctx, client.player.getSkin(), Math.round(ax + 8), Math.round(ay + 8), Math.round(as - 16), Colors.alpha(0xFFFFFFFF, ui.alpha()));
         }
         ui.outline(ax - 7, ay - 7, as + 14, as + 14, 25, 1.2f, Colors.alpha(rc, 0.15f + 0.25f * ring));
         ui.circle(ax + as - 2, ay + as - 2, 12, 0xFF1A1424);
