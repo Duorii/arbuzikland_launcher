@@ -71,6 +71,10 @@ public class PauseMenuScreenshots implements FabricClientGameTest {
                 hudShots(ctx, sp);
                 return;
             }
+            if (System.getenv("ARBUZIK_PERF") != null) {
+                perf(ctx);
+                return;
+            }
 
             // 1. Пустое состояние: сервер ещё ничего не прислал
             ctx.setScreen(() -> new GameMenuScreen(true)); // миксин подменит на арбузное меню
@@ -91,8 +95,9 @@ public class PauseMenuScreenshots implements FabricClientGameTest {
                         new ServerState.Quest("Собери 32 арбуза", 21, 32, "minecraft:melon_slice"),
                         new ServerState.Quest("Поймай 5 рыб", 5, 5, "minecraft:cod"),
                         new ServerState.Quest("Слепи снеговика", 0, 1, "minecraft:carved_pumpkin"));
-                ServerState.rank = "Фермер";
-                ServerState.rankColor = 0xFF5FD08A;
+                ServerState.rank = "Чародей";
+                ServerState.rankColor = 0xFFFF5A6E;
+                ServerState.rankIcon = "rune";
                 ServerState.subscription = "Арбуз+";
                 ServerState.subscriptionColor = 0xFFFFB45A;
                 ServerState.reward = new ServerState.Reward("Ежедневный подарок", now + 22L * 3_600_000L + 37L * 60_000L, "minecraft:emerald");
@@ -138,9 +143,8 @@ public class PauseMenuScreenshots implements FabricClientGameTest {
             waitReal(ctx, 0.8);
             int[] snowRow = ctx.computeOnClient(mc -> {
                 double k = mc.getWindow().getScaleFactor();
-                int gh = mc.getWindow().getScaledHeight(), gw = mc.getWindow().getScaledWidth();
-                float h = 44 + 6 * 30 + 30, y = (gh - h) / 2f;
-                return new int[]{(int) (gw / 2.0 * k), (int) ((y + 37 + 30 + 14) * k)};
+                float[] c = ((fun.arbuzikland.client.screen.EffectsScreen) mc.currentScreen).rowCenter(1);
+                return new int[]{(int) (c[0] * k), (int) (c[1] * k)};
             });
             boolean snowBefore = ctx.computeOnClient(mc -> fun.arbuzikland.client.data.ClientConfig.get().fxSnow);
             ctx.getInput().setCursorPos(snowRow[0], snowRow[1]);
@@ -330,15 +334,23 @@ public class PauseMenuScreenshots implements FabricClientGameTest {
             mc.getToastManager().clear();
             mc.inGameHud.getChatHud().clear(false);
             HudState.apply("""
-                    {"coins":83385,"slices":2500,"tps":19.9,"maxPlayers":500,"season_no":12,"wipeAt":%d,"rank":"Фермер","rankColor":"#5FD08A",
+                    {"coins":83385,"slices":2500,"tps":19.9,"maxPlayers":500,"season_no":12,"wipeAt":%d,"rank":"Модер","rankColor":"#FFB703",
                      "today":{"kills":4,"deaths":1},"season":{"kills":57,"deaths":19},
                      "dangerous":[{"name":"Arbuzinka","kills":9},{"name":"Steve","kills":6},{"name":"Alex","kills":3}],
                      "friends":[{"name":"Arbuzinka","online":true},{"name":"Alex","online":true},{"name":"Kotik","online":false}],
                      "friendRequests":["Steve"],
-                     "players":{"Player0":{"rank":"Фермер","rankColor":"#5FD08A","order":1},
-                                "Arbuzinka":{"rank":"Легенда","rankColor":"#FFB45A","order":5,"friend":true},
-                                "MegaFisher":{"rank":"Рыбак","rankColor":"#9AD7FF","order":2},
-                                "Alex":{"rank":"Фермер","rankColor":"#5FD08A","order":1,"friend":true}}}
+                     "rankIcon":"moder",
+                     "players":{"Player0":{"rank":"Модер","rankColor":"#FFB703","order":80,"rankIcon":"moder"},
+                                "Arbuzinka":{"rank":"Чародей","rankColor":"#FF5A6E","order":40,"friend":true,"rankIcon":"rune"},
+                                "MegaFisher":{"rank":"Ютуб","rankColor":"#FF3B3B","order":60,"rankIcon":"youtube"},
+                                "Alex":{"rank":"Воин","rankColor":"#7FC8FF","order":10,"friend":true,"rankIcon":"sword"},
+                                "Dimon4ik":{"rank":"Тик-Ток","rankColor":"#25F4EE","order":55,"rankIcon":"tiktok"},
+                                "KaktusPlay":{"rank":"Твич","rankColor":"#A970FF","order":50,"rankIcon":"twitch"},
+                                "EnderBoy":{"rank":"Админ","rankColor":"#FF4D6D","order":90,"rankIcon":"admin"},
+                                "FrogMan":{"rank":"Хелпер","rankColor":"#8ECAE6","order":70,"rankIcon":"helper"},
+                                "MrWatermelon":{"rank":"Колдун","rankColor":"#C08CFF","order":30,"rankIcon":"scroll"},
+                                "Krolik1337":{"rank":"Рыцарь","rankColor":"#FFC46B","order":20,"rankIcon":"shield"},
+                                "SanyaTop":{"rank":"Крестьянин","rankColor":"#9BD77A","order":0,"rankIcon":"sprout"}}}
                     """.formatted(System.currentTimeMillis() + 13L * 86_400_000L + 5L * 3_600_000L));
         });
         ctx.waitTicks(10);
@@ -458,6 +470,45 @@ public class PauseMenuScreenshots implements FabricClientGameTest {
     }
 
     /** Ждать реальное время (анимации идут по часам, а не по тикам). */
+    /** Замер: сколько миллисекунд уходит на кадр без меню и с Esc-меню (каждый тик теста — один кадр). */
+    private static void perf(ClientGameTestContext ctx) {
+        ctx.runOnClient(mc -> mc.options.getMenuBackgroundBlurriness().setValue(5));
+        double world = frameMs(ctx, 200);
+        ctx.setScreen(() -> new GameMenuScreen(true));
+        ctx.waitForScreen(PauseScreen.class);
+        waitReal(ctx, 1.5);
+        double pause = frameMs(ctx, 200);
+        System.out.printf("PERF world=%.2f ms/frame, pause=%.2f ms/frame, menu cost=%.2f ms%n", world, pause, pause - world);
+        ctx.runOnClient(mc -> fun.arbuzikland.client.data.ClientConfig.get().fxBlur = true);
+        System.out.printf("PERF pause с размытием=%.2f%n", frameMs(ctx, 120));
+        ctx.runOnClient(mc -> fun.arbuzikland.client.data.ClientConfig.get().fxBlur = false);
+        System.out.printf("PERF pause без размытия=%.2f%n", frameMs(ctx, 120));
+        ctx.runOnClient(mc -> { var c = fun.arbuzikland.client.data.ClientConfig.get(); c.fxSnow = false; });
+        System.out.printf("PERF  + без снега=%.2f%n", frameMs(ctx, 120));
+        ctx.runOnClient(mc -> { var c = fun.arbuzikland.client.data.ClientConfig.get(); c.fxParticles = false; });
+        System.out.printf("PERF  + без частиц=%.2f%n", frameMs(ctx, 120));
+        ctx.runOnClient(mc -> { var c = fun.arbuzikland.client.data.ClientConfig.get(); c.fxMelons = false; });
+        System.out.printf("PERF  + без арбузов=%.2f%n", frameMs(ctx, 120));
+        ctx.runOnClient(mc -> { var c = fun.arbuzikland.client.data.ClientConfig.get(); c.animations = false; });
+        System.out.printf("PERF  + без анимаций=%.2f%n", frameMs(ctx, 120));
+        for (String part : new String[]{"back", "left", "bottom", "center", "right"}) {
+            System.setProperty("arbuzik.perfSkip", part);
+            System.out.printf("PERF  без анимаций и без %s=%.2f%n", part, frameMs(ctx, 120));
+        }
+        System.setProperty("arbuzik.perfSkip", "back,left,bottom,center,right");
+        System.out.printf("PERF  пустой экран=%.2f%n", frameMs(ctx, 120));
+        System.setProperty("arbuzik.perfSkip", "");
+        ctx.runOnClient(mc -> { var c = fun.arbuzikland.client.data.ClientConfig.get(); c.animations = c.fxSnow = c.fxParticles = c.fxMelons = true; });
+        ctx.setScreen(() -> null);
+    }
+
+    private static double frameMs(ClientGameTestContext ctx, int frames) {
+        ctx.waitTicks(20);
+        long t0 = System.nanoTime();
+        ctx.waitTicks(frames);
+        return (System.nanoTime() - t0) / 1e6 / frames;
+    }
+
     private static void waitReal(ClientGameTestContext ctx, double seconds) {
         long end = System.nanoTime() + (long) (seconds * 1e9);
         while (System.nanoTime() < end) ctx.waitTick();

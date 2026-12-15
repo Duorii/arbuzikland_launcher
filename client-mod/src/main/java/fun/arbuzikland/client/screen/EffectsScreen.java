@@ -37,11 +37,14 @@ public class EffectsScreen extends Screen {
             {"fx_melons", "Летающие арбузы", "арбузы плавают на фоне"},
             {"fx_parallax", "Параллакс", "фон чуть следует за мышкой"},
             {"fx_tabsnow", "Снег в TAB", "снежинки в списке игроков"},
+            {"fx_blur", "Размытие фона", "красиво, но нагружает видеокарту"},
+            {"fx_auto", "Автокачество", "меньше эффектов, если FPS проседает"},
     };
 
     private final Screen parent;
     private double openedAt = -1;
     private int mx, my;
+    private float fitK = 1, fitCX, fitCY, rowY0, rowStep;
 
     private record Hit(String id, float x1, float y1, float x2, float y2, Runnable action) {}
 
@@ -77,6 +80,8 @@ public class EffectsScreen extends Screen {
             case "fx_particles" -> c.fxParticles;
             case "fx_melons" -> c.fxMelons;
             case "fx_parallax" -> c.fxParallax;
+            case "fx_blur" -> c.fxBlur;
+            case "fx_auto" -> c.fxAuto;
             default -> c.fxTabSnow;
         };
     }
@@ -89,6 +94,8 @@ public class EffectsScreen extends Screen {
             case "fx_particles" -> c.fxParticles = v;
             case "fx_melons" -> c.fxMelons = v;
             case "fx_parallax" -> c.fxParallax = v;
+            case "fx_blur" -> c.fxBlur = v;
+            case "fx_auto" -> c.fxAuto = v;
             default -> c.fxTabSnow = v;
         }
         ClientConfig.save();
@@ -101,19 +108,27 @@ public class EffectsScreen extends Screen {
     @Override
     public void render(DrawContext ctx, int mouseX, int mouseY, float deltaTicks) {
         super.render(ctx, mouseX, mouseY, deltaTicks);
-        mx = mouseX;
-        my = mouseY;
         hits.clear();
         int acc = Theme.current().accent;
         float p = animated() ? Anim.ease(Anim.progress(openedAt, 0, 0.25)) : 1;
 
-        float rowH = 30, w = 250, h = 44 + FX.length * rowH + 30;
+        float rowH = 26, w = 250, h = 44 + FX.length * rowH + 30;
         float x = (width - w) / 2f, y = (height - h) / 2f;
+        // на маленьком окне / крупном масштабе интерфейса окно ужимается, чтобы влезть целиком
+        fitK = Math.min(1f, Math.min((height - 12) / h, (width - 12) / w));
+        fitCX = width / 2f;
+        fitCY = height / 2f;
+        mx = Math.round(fitCX + (mouseX - fitCX) / fitK);
+        my = Math.round(fitCY + (mouseY - fitCY) / fitK);
+        rowY0 = y + 37;
+        rowStep = rowH;
 
         Ui ui = Ui.gui(ctx);
         ui.begin();
         ui.rect(0, 0, width, height, Colors.alpha(0xFF0B0812, 0.55f * p));
         ui.setAlpha(p);
+        ui.push();
+        ui.scaleAt(fitK, fitCX, fitCY);
         ui.push();
         ui.scaleAt(0.95f + 0.05f * p, x + w / 2, y + h / 2);
         ui.shadow(x, y + 5, w, h, 14, 0x88000000);
@@ -134,8 +149,8 @@ public class EffectsScreen extends Screen {
             boolean hv = inside(x + 6, ry, w - 12, rowH - 2);
             float hs = spring("hov_" + id, hv ? 1 : 0);
             if (hs > 0.01f) ui.round(x + 6, ry, w - 12, rowH - 2, 7, Colors.alpha(acc, 0.12f * hs));
-            ui.text(FX[i][1], x + 14, ry + 10, Font.TEXT, 8, Colors.SNOW, 0);
-            ui.text(FX[i][2], x + 14, ry + 20, Font.TEXT, 6, Colors.MUTED, 0);
+            ui.text(FX[i][1], x + 14, ry + 8.5f, Font.TEXT, 8, Colors.SNOW, 0);
+            ui.text(FX[i][2], x + 14, ry + 18, Font.TEXT, 6, Colors.MUTED, 0);
             float o = spring("sw_" + id, on ? 1 : 0);
             float sww = 28, swh = 15, swx = x + w - 14 - sww, scy = ry + (rowH - 2) / 2;
             ui.round(swx, scy - swh / 2, sww, swh, swh / 2, Colors.lerp(0xFF3A3346, Colors.RIND_DEEP, o));
@@ -146,18 +161,19 @@ public class EffectsScreen extends Screen {
         // кнопки
         float by = y + h - 24;
         boolean allOn = true;
-        for (String[] f : FX) allOn &= get(f[0]);
+        for (String[] f : FX) if (!f[0].equals("fx_blur")) allOn &= get(f[0]);
         boolean target = !allOn;
         button(ui, "all", x + 10, by, 110, 16, allOn ? "Выключить всё" : "Включить всё", false, () -> {
-            for (String[] f : FX) set(f[0], target);
+            for (String[] f : FX) if (!f[0].equals("fx_blur")) set(f[0], target); // размытие — только вручную
         });
         button(ui, "done", x + w - 10 - 110, by, 110, 16, "Готово", true, this::close);
+        ui.pop();
         ui.pop();
         ui.setAlpha(1);
         ui.end();
 
         for (Hit hh : hits) {
-            if (mx >= hh.x1 && mx < hh.x2 && my >= hh.y1 && my < hh.y2) {
+            if (mouseX >= hh.x1 && mouseX < hh.x2 && mouseY >= hh.y1 && mouseY < hh.y2) {
                 ctx.setCursor(StandardCursors.POINTING_HAND);
                 break;
             }
@@ -189,8 +205,22 @@ public class EffectsScreen extends Screen {
         return mx >= x && mx < x + w && my >= y && my < y + h;
     }
 
+    /** Зоны нажатия — сразу в экранных координатах (с учётом ужатия окна). */
     private void hit(String id, float x, float y, float w, float h, Runnable action) {
-        hits.add(new Hit(id, x, y, x + w, y + h, action));
+        hits.add(new Hit(id, sx(x), sy(y), sx(x + w), sy(y + h), action));
+    }
+
+    private float sx(float x) {
+        return fitCX + (x - fitCX) * fitK;
+    }
+
+    private float sy(float y) {
+        return fitCY + (y - fitCY) * fitK;
+    }
+
+    /** Для тестов: центр строки i в экранных GUI-координатах. */
+    public float[] rowCenter(int i) {
+        return new float[]{fitCX, sy(rowY0 + i * rowStep + rowStep / 2)};
     }
 
     /** Для тестов: нажать строку/кнопку по id, как мышью. */

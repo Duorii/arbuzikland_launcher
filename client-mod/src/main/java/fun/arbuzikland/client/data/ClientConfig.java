@@ -19,6 +19,10 @@ public final class ClientConfig {
 
     /** Эффекты меню паузы (Esc → «Эффекты»): снег, частицы (светлячки и семечки), летающие арбузы, параллакс, снег в TAB. */
     public boolean fxSnow = true, fxParticles = true, fxMelons = true, fxParallax = true, fxTabSnow = true;
+    /** Ванильное размытие мира под Esc: красиво, но тяжело для слабых видеокарт — по умолчанию выключено. */
+    public boolean fxBlur = false;
+    /** Автокачество: при низком FPS меню само уменьшает снег и частицы. */
+    public boolean fxAuto = true;
 
     /** Тема меню паузы: arbuz, lamp или rind (см. ui.Theme). */
     public String menuTheme = "arbuz";
