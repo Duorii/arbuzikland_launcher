@@ -1003,7 +1003,8 @@ public class PauseScreen extends GameMenuScreen {
         ui.roundV(ax - 4, ay - 4, as + 8, as + 8, 22, Colors.lerp(rc, 0xFFFFFFFF, 0.25f), Colors.lerp(rc, 0xFF000000, 0.35f));
         ui.round(ax, ay, as, as, 18, 0xFF1A1424);
         if (client.player != null) {
-            PlayerSkinDrawer.draw(ui.ctx, client.player.getSkin(), Math.round(ax + 8), Math.round(ay + 8), Math.round(as - 16));
+            // голова гаснет вместе с меню: прозрачность Ui передаём цветом (раньше исчезала после закрытия)
+            PlayerSkinDrawer.draw(ui.ctx, client.player.getSkin(), Math.round(ax + 8), Math.round(ay + 8), Math.round(as - 16), Colors.alpha(0xFFFFFFFF, ui.alpha()));
         }
         ui.outline(ax - 7, ay - 7, as + 14, as + 14, 25, 1.2f, Colors.alpha(rc, 0.15f + 0.25f * ring));
         ui.circle(ax + as - 2, ay + as - 2, 12, 0xFF1A1424);
