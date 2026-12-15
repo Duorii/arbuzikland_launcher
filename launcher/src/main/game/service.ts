@@ -10,6 +10,7 @@ import { fetchManifest, type Manifest } from './manifest';
 import { assetDownloads, buildPlan, removeExtras } from './integrity';
 import { downloadAll } from './downloader';
 import { launchGame, serverAddress } from './launch';
+import { BUSY_FILES_MESSAGE, clearGameRunning, markGameRunning, otherGamesRunning } from './running';
 import { finishInstall, launchLocal, loadProfile, missingFiles, readCachedProfile } from './localGame';
 
 type Listener = (s: PlayState) => void;
@@ -73,6 +74,7 @@ class GameService {
     const m = await this.loadManifest();
     this.set({ phase: 'checking', progress: 0 });
     const plan = await buildPlan(root, m, full, (d, t) => this.set({ phase: 'checking', progress: d / t, filesDone: d, filesTotal: t }));
+    if ((plan.downloads.length || plan.extras.length) && otherGamesRunning() > 0) throw new Error(BUSY_FILES_MESSAGE);
     removeExtras(plan.extras);
 
     const dl = async (tasks: typeof plan.downloads) => {
@@ -117,10 +119,12 @@ class GameService {
         settings: getSettings(),
         onExit: (code) => {
           this.child = null;
+          clearGameRunning();
           this.set(code === 0 || code === null ? { phase: 'ready' } : { phase: 'error', message: `Игра завершилась с ошибкой (код ${code}). Подробности — в логах.` });
           this.onExited?.();
         },
       });
+      markGameRunning(this.child.pid);
       this.onLaunched?.();
       return this.set({ phase: 'running', message: serverAddress(getSettings()) });
     } catch (e: any) {
@@ -162,12 +166,20 @@ class GameService {
     this.set({ phase: 'checking', progress: 0 });
     const p = await loadProfile(root, () => this.set({ phase: 'checking', progress: 0 }));
     const tasks = missingFiles(root, p, full);
+    const others = otherGamesRunning() > 0;
+    if (tasks.length && others) throw new Error(BUSY_FILES_MESSAGE);
     if (tasks.length) {
       await downloadAll(tasks, (pr) =>
         this.set({ phase: 'downloading', progress: pr.bytesTotal ? pr.bytesDone / pr.bytesTotal : 1, ...pr }),
       );
     }
-    finishInstall(root, p);
+    try {
+      finishInstall(root, p);
+    } catch (e) {
+      if (!others) throw e;
+      log.warn('Установка модов при запущенной второй игре', e);
+      throw new Error(BUSY_FILES_MESSAGE);
+    }
     const server = serverAddress(getSettings());
     this.set({ phase: 'launching', message: server });
     this.child = launchLocal({
@@ -178,10 +190,12 @@ class GameService {
       settings: getSettings(),
       onExit: (code) => {
         this.child = null;
+        clearGameRunning();
         this.set(code === 0 || code === null ? { phase: 'ready' } : { phase: 'error', message: `Игра завершилась с ошибкой (код ${code}). Подробности — в логах.` });
         this.onExited?.();
       },
     });
+    markGameRunning(this.child.pid);
     this.onLaunched?.();
     return this.set({ phase: 'running', message: server });
   }

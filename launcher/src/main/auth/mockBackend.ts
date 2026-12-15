@@ -30,7 +30,7 @@ function login(name: string): LoginResponse {
   return {
     accessToken: 'demo.' + crypto.randomBytes(8).toString('hex'),
     expiresIn: 900,
-    refreshToken: 'demo-refresh',
+    refreshToken: `demo-refresh:${name}`, // ник внутри, чтобы после перезапуска окно вошло в тот же аккаунт
     account: { name, uuid: crypto.createHash('md5').update(name).digest('hex'), rank: user.rank, rankColor: user.rankColor, admin: isAdmin(name) },
   };
 }
@@ -89,9 +89,10 @@ export const mockBackend: Backend = {
     if (password.length < PASSWORD_MIN) throw new HttpError(400, `Пароль — от ${PASSWORD_MIN} символов`);
     return login(name);
   },
-  async refresh() {
+  async refresh(refreshToken) {
     await delay();
-    return login(user.name);
+    const name = refreshToken.startsWith('demo-refresh:') ? refreshToken.slice('demo-refresh:'.length) : '';
+    return login(NAME_RE.test(name) ? name : user.name);
   },
   async logout() {},
   async logoutAll() {

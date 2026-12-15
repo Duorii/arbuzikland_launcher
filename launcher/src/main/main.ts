@@ -5,23 +5,18 @@ import { initUpdater } from './updater';
 import { gameService } from './game/service';
 import { getSettings } from './settings';
 import { log } from './log';
+import { claimInstanceSlot, instanceSlot } from './instance';
 
 app.setAppUserModelId('fun.arbuzikland.client');
 // Глобальные запреты до создания окон.
 app.enableSandbox();
 Menu.setApplicationMenu(null);
 
-if (!app.requestSingleInstanceLock()) {
+// Каждая копия лаунчера — отдельное окно со своим аккаунтом (см. instance.ts).
+if (!claimInstanceSlot()) {
   app.quit();
 } else {
   let win: BrowserWindow | null = null;
-
-  app.on('second-instance', () => {
-    if (!win) return;
-    if (win.isMinimized()) win.restore();
-    win.show();
-    win.focus();
-  });
 
   app.on('web-contents-created', (_e, contents) => {
     contents.on('will-attach-webview', (ev) => ev.preventDefault());
@@ -29,7 +24,7 @@ if (!app.requestSingleInstanceLock()) {
   });
 
   void app.whenReady().then(() => {
-    log.info(`Arbuzik Land Client ${app.getVersion()} (${process.platform}-${process.arch}) старт`);
+    log.info(`Arbuzik Land Client ${app.getVersion()} (${process.platform}-${process.arch}) старт, окно №${instanceSlot()}`);
     hardenSession();
     win = createWindow();
     registerIpc(win);

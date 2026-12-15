@@ -79,7 +79,7 @@ export function App({ info, initialSettings }: { info: AppInfo; initialSettings:
       <ToastProvider>
         <Background animated={settings.animatedBackground} paused={play.phase === 'running'} deep={tab !== 'home'} />
         <div className="app">
-          <TitleBar />
+          <TitleBar instance={info.instance} />
           <div className="app__body">
             <Sidebar tab={tab} onTab={onTab} account={account} onLogin={() => setAuthOpen(true)} update={update} />
             <main className="content">
