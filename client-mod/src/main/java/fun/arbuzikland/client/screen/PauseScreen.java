@@ -359,7 +359,21 @@ public class PauseScreen extends GameMenuScreen {
 
     @Override
     public void renderBackground(DrawContext context, int mouseX, int mouseY, float deltaTicks) {
-        this.applyBlur(context);
+        // ванильное размытие — полноэкранный шейдер каждый кадр; по умолчанию его заменяют затемнение и виньетка
+        if (ClientConfig.get().fxBlur) this.applyBlur(context);
+    }
+
+    /** Автокачество 0.35..1: при низком FPS меньше снега и частиц (меняется плавно, без рывков). */
+    private float quality = 1f;
+
+    private void updateQuality() {
+        if (!ClientConfig.get().fxAuto) {
+            quality = 1f;
+            return;
+        }
+        int fps = client.getCurrentFps();
+        float target = fps >= 55 ? 1f : fps <= 30 ? 0.35f : 0.35f + 0.65f * (fps - 30) / 25f;
+        quality += (target - quality) * (target < quality ? 0.05f : 0.01f);
     }
 
     @Override
@@ -374,14 +388,16 @@ public class PauseScreen extends GameMenuScreen {
         float base = 1 - close;
 
         ui.begin();
-        drawBackdrop(ui, Anim.ease(open) * base);
+        String skip = System.getProperty("arbuzik.perfSkip", "");
+        updateQuality();
+        if (!skip.contains("back")) drawBackdrop(ui, Anim.ease(open) * base);
 
         ui.push();
         if (close > 0) ui.scaleAt(1 - 0.03f * close, 960, 540);
-        drawLeft(ui, base);
-        drawBottomBar(ui, base);
-        drawCenter(ui, base);
-        drawRight(ui, base);
+        if (!skip.contains("left")) drawLeft(ui, base);
+        if (!skip.contains("bottom")) drawBottomBar(ui, base);
+        if (!skip.contains("center")) drawCenter(ui, base);
+        if (!skip.contains("right")) drawRight(ui, base);
         ui.pop();
 
         // ближние хлопья — поверх всего, крупные и полупрозрачные
@@ -389,7 +405,7 @@ public class PauseScreen extends GameMenuScreen {
             ui.ctx.createNewRootLayer();
             ui.setAlpha(0.42f * Anim.ease(open) * base);
             float fpx = parSpringX.value, fpy = parSpringY.value;
-            drawSnow(ui, ui.fullX, ui.fullY, ui.fullW, ui.fullH, t(), fpx, fpy, 16, 1.25f, 1.6f);
+            drawSnow(ui, ui.fullX, ui.fullY, ui.fullW, ui.fullH, t(), fpx, fpy, Math.round(16 * quality), 1.25f, 1.6f);
             ui.setAlpha(1);
         }
 
@@ -452,7 +468,7 @@ public class PauseScreen extends GameMenuScreen {
     private void drawBackdrop(Ui ui, float a) {
         ui.setAlpha(a);
         float x = ui.fullX, y = ui.fullY, w = ui.fullW, h = ui.fullH;
-        ui.gradientV(x, y, w, h, 0x8017121F, 0xD917121F);
+        ui.gradientV(x, y, w, h, ClientConfig.get().fxBlur ? 0x8017121F : 0xB017121F, 0xE617121F);
         double t = t();
         boolean par = animated() && ClientConfig.get().fxParallax;
         float px = par ? parSpringX.update(MathHelper.clamp((ui.mx(mouseX) - 960) / 960f, -1, 1)) : parSpringX.update(0);
@@ -463,8 +479,8 @@ public class PauseScreen extends GameMenuScreen {
         ui.glow(1500 - px * 30, 0 - py * 20, 800, 460, Colors.alpha(acc(), 0.16f + 0.05f * (1 - breathe)));
         ui.glow(300 - px * 30, 120 - py * 20, 520, 360, Colors.alpha(Colors.DUSK, 0.40f));
         if (animated()) {
-            for (int i = 0; i < 5; i++) {
-                float ang = (float) (-1.2 + i * 0.45 + Math.sin(t * 0.15 + i) * 0.06);
+            for (int i = 0; i < 3; i++) {
+                float ang = (float) (-0.95 + i * 0.6 + Math.sin(t * 0.15 + i) * 0.06);
                 ui.push();
                 ui.translate(1010 - px * 12, 260 - py * 8);
                 ui.m().rotate(ang);
@@ -478,8 +494,10 @@ public class PauseScreen extends GameMenuScreen {
             ClientConfig cf = ClientConfig.get();
             if (cf.fxMelons) drawFloatingMelons(ui, t, px, py);
             if (cf.fxParticles) drawFireflies(ui, x, y, w, h, t, px, py);
-            if (cf.fxSnow) drawSnow(ui, x, y, w, h, t, px, py, 110, 0.4f, 1.0f);
+            if (cf.fxSnow) drawSnow(ui, x, y, w, h, t, px, py, Math.round(90 * quality), 0.4f, 1.0f);
         }
+        // виньетка: края темнее центра — меню не сливается с ярким миром позади
+        ui.image(Ui.VIGNETTE, x - w * 0.08f, y - h * 0.08f, w * 1.16f, h * 1.16f, 0xF2FFFFFF);
         ui.setAlpha(1);
     }
 
@@ -492,11 +510,8 @@ public class PauseScreen extends GameMenuScreen {
             float bx = s[0] - px * 40 * depth, by = s[1] + (float) Math.sin(t * 0.9 + i * 1.7) * 14 - py * 26 * depth;
             float rot = (float) Math.sin(t * 0.5 + i) * 0.35f;
             ui.glow(bx, by, s[2] * 1.1f, s[2] * 1.1f, Colors.alpha(Colors.MELON, 0.10f));
-            ui.push();
-            ui.translate(bx, by);
-            ui.m().rotate(rot);
-            ui.item(MELON_BLOCK, -s[2] / 2, -s[2] / 2, s[2]);
-            ui.pop();
+            // готовая картинка вместо 3D-предмета: предметы в GUI перерисовываются каждый кадр
+            ui.imageRotated(Ui.MELON_ISO, bx, by, s[2] * 1.05f, rot, 0xFFFFFFFF);
         }
     }
 
@@ -514,14 +529,16 @@ public class PauseScreen extends GameMenuScreen {
             float fx = x0 + r2 * w + (float) Math.sin(t * (0.5 + r1) + i * 1.7) * 18 * depth - px * 26 * depth;
             float size = 2.2f + 4.5f * depth * depth;
             float a = Math.min(1, 0.35f + 0.5f * depth);
-            ui.glow(fx, fy, size * 2.6f, size * 2.6f, Colors.alpha(0xFFEAF2FF, 0.12f * a));
-            ui.circle(fx, fy, size / 2, Colors.alpha(0xFFF7FAFF, a));
+            // одна картинка: ядро + мягкий ореол (ядро занимает 0.36 радиуса текстуры)
+            float half = size / 2 / 0.36f;
+            ui.image(Ui.FLAKE, fx - half, fy - half, half * 2, half * 2, Colors.alpha(0xFFFFFFFF, a));
         }
     }
 
     /** Светлячки бродят по экрану и мерцают; среди них — падающие семечки. */
     private void drawFireflies(Ui ui, float x0, float y0, float w, float h, double t, float px, float py) {
-        for (int i = 0; i < 46; i++) {
+        int n = Math.round(46 * quality);
+        for (int i = 0; i < n; i++) {
             float r1 = hash(i * 3 + 1), r2 = hash(i * 3 + 2), r3 = hash(i * 3 + 3);
             float depth = 0.4f + r3 * 0.8f;
             if (i % 5 == 0) {

@@ -4,6 +4,10 @@ import fun.arbuzikland.client.ArbuzikClient;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.ScreenRect;
+import net.minecraft.client.texture.AbstractTexture;
+import net.minecraft.client.texture.TextureSetup;
+import org.joml.Matrix3x2f;
 import net.minecraft.item.ItemStack;
 import net.minecraft.text.Style;
 import net.minecraft.text.StyleSpriteSource;
@@ -30,6 +34,7 @@ public final class Ui {
     public static final Identifier CIRCLE = tex("circle");
     public static final Identifier RING = tex("ring");
     public static final Identifier GLOW = tex("glow");
+    public static final Identifier VIGNETTE = tex("vignette"), FLAKE = tex("flake"), MELON_ISO = tex("melon_iso");
     public static final Identifier PLAY = tex("play");
     public static final Identifier DIAMOND = tex("diamond");
     public static final Identifier SEED = tex("seed");
@@ -275,8 +280,6 @@ public final class Ui {
     public void roundGradientH(float x, float y, float w, float h, float r, int left, int right) {
         r = Math.max(1f, Math.min(r, Math.min(w, h) / 2f));
         float mid = w - r * 2;
-        // полосы не шире ~3 физических пикселей — без «ступенек» градиента
-        int strips = Math.max(1, Math.min(200, Math.round(mid * ls / 3f)));
         // левый край
         quad(RR, 130, x, y, r, r, 0, 0, 64, 64, col(left));
         quad(RR, 130, x, y + r, r, h - r * 2, 0, 64, 64, 2, col(left));
@@ -285,14 +288,12 @@ public final class Ui {
         quad(RR, 130, x + w - r, y, r, r, 66, 0, 64, 64, col(right));
         quad(RR, 130, x + w - r, y + r, r, h - r * 2, 66, 64, 64, 2, col(right));
         quad(RR, 130, x + w - r, y + h - r, r, r, 66, 66, 64, 64, col(right));
-        // середина
-        for (int i = 0; i < strips; i++) {
-            float sx = x + r + mid * i / strips;
-            float ex = x + r + mid * (i + 1) / strips;
-            int c = col(Colors.lerp(left, right, (i + 0.5f) / strips));
-            quad(RR, 130, sx, y, ex - sx, r, 64, 0, 2, 64, c);
-            quad(RR, 130, sx, y + r, ex - sx, h - r * 2, 64, 64, 2, 2, c);
-            quad(RR, 130, sx, y + h - r, ex - sx, r, 64, 66, 2, 64, c);
+        // середина: градиент слева направо одним квадом на ряд
+        if (mid > 0) {
+            int cl = col(left), cr = col(right);
+            quadG(RR, 130, x + r, y, mid, r, 64, 0, 2, 64, cl, cl, cr, cr);
+            quadG(RR, 130, x + r, y + r, mid, h - r * 2, 64, 64, 2, 2, cl, cl, cr, cr);
+            quadG(RR, 130, x + r, y + h - r, mid, r, 64, 66, 2, 64, cl, cl, cr, cr);
         }
     }
 
@@ -344,6 +345,22 @@ public final class Ui {
      * Текстурированный четырёхугольник с дробными координатами: целые координаты drawTexture
      * масштабируем через матрицу, чтобы края не «прыгали» на анимациях.
      */
+    /** Квад текстуры с цветом в углах (tl, bl, br, tr) — градиент одним квадом. Цвета уже с учётом прозрачности. */
+    private void quadG(Identifier id, int texSize, float x, float y, float w, float h, float u, float v, float rw, float rh,
+                       int tl, int bl, int br, int tr) {
+        if (w <= 0 || h <= 0) return;
+        if (((tl | bl | br | tr) >>> 24) == 0) return;
+        AbstractTexture tex = mc.getTextureManager().getTexture(id);
+        Matrix3x2f pose = new Matrix3x2f(m());
+        ScreenRect scissor = ctx.scissorStack.peekLast();
+        int bx = (int) Math.floor(x), by = (int) Math.floor(y);
+        ScreenRect b = new ScreenRect(bx, by, (int) Math.ceil(x + w) - bx, (int) Math.ceil(y + h) - by).transformEachVertex(pose);
+        if (scissor != null) b = scissor.intersection(b);
+        if (b == null) return;
+        ctx.state.addSimpleElement(new GradQuad(RenderPipelines.GUI_TEXTURED, TextureSetup.of(tex.getGlTextureView(), tex.getSampler()), pose,
+                x, y, x + w, y + h, u / texSize, v / texSize, (u + rw) / texSize, (v + rh) / texSize, tl, bl, br, tr, scissor, b));
+    }
+
     private void quad(Identifier id, int texSize, float x, float y, float w, float h, float u, float v, float rw, float rh, int c) {
         if (w <= 0 || h <= 0) return;
         push();
@@ -397,14 +414,10 @@ public final class Ui {
         quad(id, 130, x + w - cw, y, cw, ch, 66, 0, 64, 64, ct);
         // середина полосами
         if (midH > 0) {
-            int strips = ct == cb ? 1 : Math.max(1, Math.min(48, Math.round(midH * ls / 4f)));
-            for (int i = 0; i < strips; i++) {
-                float sy = y + ch + midH * i / strips, ey = y + ch + midH * (i + 1) / strips;
-                int c = Colors.lerp(ct, cb, (i + 0.5f) / strips);
-                quad(id, 130, x, sy, cw, ey - sy, 0, 64, 64, 2, c);
-                quad(id, 130, x + cw, sy, midW, ey - sy, 64, 64, 2, 2, c);
-                quad(id, 130, x + w - cw, sy, cw, ey - sy, 66, 64, 64, 2, c);
-            }
+            float my = y + ch;
+            quadG(id, 130, x, my, cw, midH, 0, 64, 64, 2, ct, cb, cb, ct);
+            quadG(id, 130, x + cw, my, midW, midH, 64, 64, 2, 2, ct, cb, cb, ct);
+            quadG(id, 130, x + w - cw, my, cw, midH, 66, 64, 64, 2, ct, cb, cb, ct);
         }
         // нижний ряд
         quad(id, 130, x, y + h - ch, cw, ch, 0, 66, 64, 64, cb);
@@ -437,7 +450,7 @@ public final class Ui {
     /** Как {@link #glass}, но контур переливается от edge сверху к edgeBottom снизу. */
     public void glass(float x, float y, float w, float h, float r, int tint, int edge, int edgeBottom, float edgeAlpha) {
         shadow(x, y + 16, w, h, 40, 0x8C060210);
-        roundV(x, y, w, h, r, Colors.lerp(Colors.alpha(tint, 0.80f), 0xD0FFFFFF, 0.035f), Colors.alpha(Colors.lerp(tint, 0xFF0B0812, 0.45f), 0.88f));
+        roundV(x, y, w, h, r, Colors.lerp(Colors.alpha(tint, 0.88f), 0xD0FFFFFF, 0.035f), Colors.alpha(Colors.lerp(tint, 0xFF0B0812, 0.45f), 0.94f));
         outlineV(x + 1.5f, y + 1.5f, w - 3, h - 3, r - 1.5f, 1.2f, 0x24FFFFFF, 0x00FFFFFF);
         if (edgeBottom == edge) outlineV(x, y, w, h, r, 1.6f, Colors.alpha(edge, edgeAlpha), Colors.alpha(edge, edgeAlpha * 0.22f));
         else outlineV(x, y, w, h, r, 1.8f, Colors.alpha(edge, Math.min(1, edgeAlpha * 1.3f)), Colors.alpha(edgeBottom, Math.min(1, edgeAlpha * 1.2f)));

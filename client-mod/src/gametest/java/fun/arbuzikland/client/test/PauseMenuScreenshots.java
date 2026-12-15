@@ -70,6 +70,10 @@ public class PauseMenuScreenshots implements FabricClientGameTest {
                 hudShots(ctx, sp);
                 return;
             }
+            if (System.getenv("ARBUZIK_PERF") != null) {
+                perf(ctx);
+                return;
+            }
 
             // 1. Пустое состояние: сервер ещё ничего не прислал
             ctx.setScreen(() -> new GameMenuScreen(true)); // миксин подменит на арбузное меню
@@ -137,9 +141,8 @@ public class PauseMenuScreenshots implements FabricClientGameTest {
             waitReal(ctx, 0.8);
             int[] snowRow = ctx.computeOnClient(mc -> {
                 double k = mc.getWindow().getScaleFactor();
-                int gh = mc.getWindow().getScaledHeight(), gw = mc.getWindow().getScaledWidth();
-                float h = 44 + 6 * 30 + 30, y = (gh - h) / 2f;
-                return new int[]{(int) (gw / 2.0 * k), (int) ((y + 37 + 30 + 14) * k)};
+                float[] c = ((fun.arbuzikland.client.screen.EffectsScreen) mc.currentScreen).rowCenter(1);
+                return new int[]{(int) (c[0] * k), (int) (c[1] * k)};
             });
             boolean snowBefore = ctx.computeOnClient(mc -> fun.arbuzikland.client.data.ClientConfig.get().fxSnow);
             ctx.getInput().setCursorPos(snowRow[0], snowRow[1]);
@@ -457,6 +460,45 @@ public class PauseMenuScreenshots implements FabricClientGameTest {
     }
 
     /** Ждать реальное время (анимации идут по часам, а не по тикам). */
+    /** Замер: сколько миллисекунд уходит на кадр без меню и с Esc-меню (каждый тик теста — один кадр). */
+    private static void perf(ClientGameTestContext ctx) {
+        ctx.runOnClient(mc -> mc.options.getMenuBackgroundBlurriness().setValue(5));
+        double world = frameMs(ctx, 200);
+        ctx.setScreen(() -> new GameMenuScreen(true));
+        ctx.waitForScreen(PauseScreen.class);
+        waitReal(ctx, 1.5);
+        double pause = frameMs(ctx, 200);
+        System.out.printf("PERF world=%.2f ms/frame, pause=%.2f ms/frame, menu cost=%.2f ms%n", world, pause, pause - world);
+        ctx.runOnClient(mc -> fun.arbuzikland.client.data.ClientConfig.get().fxBlur = true);
+        System.out.printf("PERF pause с размытием=%.2f%n", frameMs(ctx, 120));
+        ctx.runOnClient(mc -> fun.arbuzikland.client.data.ClientConfig.get().fxBlur = false);
+        System.out.printf("PERF pause без размытия=%.2f%n", frameMs(ctx, 120));
+        ctx.runOnClient(mc -> { var c = fun.arbuzikland.client.data.ClientConfig.get(); c.fxSnow = false; });
+        System.out.printf("PERF  + без снега=%.2f%n", frameMs(ctx, 120));
+        ctx.runOnClient(mc -> { var c = fun.arbuzikland.client.data.ClientConfig.get(); c.fxParticles = false; });
+        System.out.printf("PERF  + без частиц=%.2f%n", frameMs(ctx, 120));
+        ctx.runOnClient(mc -> { var c = fun.arbuzikland.client.data.ClientConfig.get(); c.fxMelons = false; });
+        System.out.printf("PERF  + без арбузов=%.2f%n", frameMs(ctx, 120));
+        ctx.runOnClient(mc -> { var c = fun.arbuzikland.client.data.ClientConfig.get(); c.animations = false; });
+        System.out.printf("PERF  + без анимаций=%.2f%n", frameMs(ctx, 120));
+        for (String part : new String[]{"back", "left", "bottom", "center", "right"}) {
+            System.setProperty("arbuzik.perfSkip", part);
+            System.out.printf("PERF  без анимаций и без %s=%.2f%n", part, frameMs(ctx, 120));
+        }
+        System.setProperty("arbuzik.perfSkip", "back,left,bottom,center,right");
+        System.out.printf("PERF  пустой экран=%.2f%n", frameMs(ctx, 120));
+        System.setProperty("arbuzik.perfSkip", "");
+        ctx.runOnClient(mc -> { var c = fun.arbuzikland.client.data.ClientConfig.get(); c.animations = c.fxSnow = c.fxParticles = c.fxMelons = true; });
+        ctx.setScreen(() -> null);
+    }
+
+    private static double frameMs(ClientGameTestContext ctx, int frames) {
+        ctx.waitTicks(20);
+        long t0 = System.nanoTime();
+        ctx.waitTicks(frames);
+        return (System.nanoTime() - t0) / 1e6 / frames;
+    }
+
     private static void waitReal(ClientGameTestContext ctx, double seconds) {
         long end = System.nanoTime() + (long) (seconds * 1e9);
         while (System.nanoTime() < end) ctx.waitTick();
