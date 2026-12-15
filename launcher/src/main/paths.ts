@@ -1,5 +1,6 @@
 import { app } from 'electron';
 import path from 'node:path';
+import { instanceSlot } from './instance';
 
 /** Папка игры: %APPDATA%/.arbuzikland (Windows), ~/.config/.arbuzikland (Linux), ~/Library/Application Support/.arbuzikland (macOS). */
 export function gameDir(): string {
@@ -14,8 +15,10 @@ export function launcherLogFile(): string {
   return path.join(launcherDataDir(), 'logs', 'launcher.log');
 }
 
+/** Лог игры. У второго и следующих окон лаунчера свой файл, чтобы две игры не писали в один. */
 export function gameLogFile(): string {
-  return path.join(gameDir(), 'logs', 'launcher-game.log');
+  const n = instanceSlot();
+  return path.join(gameDir(), 'logs', n === 1 ? 'launcher-game.log' : `launcher-game-${n}.log`);
 }
 
 /** Ключ платформы, как в manifest.json. */

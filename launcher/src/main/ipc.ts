@@ -8,6 +8,7 @@ import * as account from './auth/account';
 import { backend } from './auth/account';
 import { gameService } from './game/service';
 import { gameDir, gameLogFile, launcherLogFile } from './paths';
+import { instanceSlot } from './instance';
 import { getSettings, setSettings, totalMemoryMb } from './settings';
 import { checkUpdates, getUpdateState, installUpdate } from './updater';
 import { openExternalSafe } from './window';
@@ -99,6 +100,7 @@ export function registerIpc(win: BrowserWindow): void {
     demoMode: CONFIG.demoMode,
     totalMemoryMb: totalMemoryMb(),
     gameDir: gameDir(),
+    instance: instanceSlot(),
   }));
   handle('app:windowState', () => winState());
   handle('app:openExternal', (url) => openExternalSafe(url));

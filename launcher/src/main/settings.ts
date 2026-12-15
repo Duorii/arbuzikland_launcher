@@ -4,9 +4,10 @@ import path from 'node:path';
 import { CONFIG } from '../shared/config';
 import type { Settings } from '../shared/ipc';
 import { SERVER_ADDRESS_RE } from '../shared/ipc';
-import { launcherDataDir } from './paths';
+import { sharedDataDir } from './instance';
 
-const file = () => path.join(launcherDataDir(), 'settings.json');
+/** Настройки общие для всех окон лаунчера (память, разрешение, язык), аккаунты — у каждого окна свои. */
+const file = () => path.join(sharedDataDir(), 'settings.json');
 
 export function totalMemoryMb(): number {
   return Math.floor(os.totalmem() / 1024 / 1024);
@@ -37,14 +38,26 @@ function defaults(): Settings {
 }
 
 let cache: Settings | null = null;
+let cacheMtime = -1;
 
+function fileMtime(): number {
+  try {
+    return fs.statSync(file()).mtimeMs;
+  } catch {
+    return 0;
+  }
+}
+
+/** Если настройки поменяли в другом окне лаунчера, подхватываем их. */
 export function getSettings(): Settings {
-  if (cache) return cache;
+  const mtime = fileMtime();
+  if (cache && mtime === cacheMtime) return cache;
   try {
     cache = sanitize({ ...defaults(), ...JSON.parse(fs.readFileSync(file(), 'utf8')) });
   } catch {
     cache = defaults();
   }
+  cacheMtime = mtime;
   return cache;
 }
 
@@ -72,6 +85,10 @@ export function setSettings(patch: unknown): Settings {
   const p = patch && typeof patch === 'object' ? (patch as Partial<Settings>) : {};
   cache = sanitize({ ...getSettings(), ...p });
   fs.mkdirSync(path.dirname(file()), { recursive: true });
-  fs.writeFileSync(file(), JSON.stringify(cache, null, 2));
+  // Атомарно: другое окно лаунчера может читать файл в этот момент.
+  const tmp = `${file()}.${process.pid}.tmp`;
+  fs.writeFileSync(tmp, JSON.stringify(cache, null, 2));
+  fs.renameSync(tmp, file());
+  cacheMtime = fileMtime();
   return cache;
 }

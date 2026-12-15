@@ -29,6 +29,8 @@ export interface AppInfo {
   demoMode: boolean;
   totalMemoryMb: number;
   gameDir: string;
+  /** Номер окна лаунчера: 1 — основное, 2+ — дополнительные (свой аккаунт в каждом). */
+  instance: number;
 }
 
 export interface Account {

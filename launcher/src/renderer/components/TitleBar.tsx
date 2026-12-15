@@ -4,8 +4,11 @@ import { bridge } from '../lib/bridge';
 import { useI18n } from '../lib/i18n';
 import { IconClose, IconExpand, IconMin, IconShrink, Watermelon } from './Icons';
 
-/** Своя рамка окна: свернуть · полноэкранный режим (F11) · закрыть. Двойной клик по полосе — развернуть. */
-export function TitleBar() {
+/**
+ * Своя рамка окна: свернуть · полноэкранный режим (F11) · закрыть. Двойной клик по полосе — развернуть.
+ * У второго и следующих окон лаунчера рядом с названием — плашка «Окно 2», чтобы не путать аккаунты.
+ */
+export function TitleBar({ instance = 1 }: { instance?: number }) {
   const { t } = useI18n();
   const [win, setWin] = useState<WindowState>({ maximized: false, fullscreen: false });
 
@@ -19,6 +22,11 @@ export function TitleBar() {
       <div className="titlebar__brand">
         <Watermelon />
         Arbuzik Land Client
+        {instance > 1 && (
+          <span className="titlebar__badge" title={t('win.instanceHint')}>
+            {t('win.instance', { n: instance })}
+          </span>
+        )}
       </div>
       <div className="titlebar__spacer" />
       <button className="winbtn" aria-label={t('win.minimize')} title={t('win.minimize')} onClick={() => bridge().app.minimize()}>

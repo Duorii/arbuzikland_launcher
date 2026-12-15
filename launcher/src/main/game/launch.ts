@@ -9,6 +9,7 @@ import { isAdminAccount } from '../auth/account';
 import type { Manifest } from './manifest';
 import { gameLogFile, platformKey, safeJoin } from '../paths';
 import { log } from '../log';
+import { otherGamesRunning } from './running';
 
 /** Переменные окружения, через которые в JVM можно подсунуть агент или чужие моды. */
 const STRIPPED_ENV = ['JAVA_TOOL_OPTIONS', '_JAVA_OPTIONS', 'JDK_JAVA_OPTIONS', 'JAVA_OPTIONS', 'CLASSPATH', 'JAVA_HOME'];
@@ -57,7 +58,8 @@ export async function launchGame(o: LaunchOptions): Promise<ChildProcess> {
   fs.mkdirSync(nativesDir, { recursive: true });
 
   // Кеш распакованных вложенных модов Fabric пересоздаётся при каждом запуске.
-  fs.rmSync(path.join(root, '.fabric', 'processedMods'), { recursive: true, force: true });
+  // Пока идёт игра из другого окна лаунчера, кеш занят ею — не трогаем.
+  if (otherGamesRunning() === 0) fs.rmSync(path.join(root, '.fabric', 'processedMods'), { recursive: true, force: true });
 
   const vars: Record<string, string> = {
     auth_player_name: session.name,

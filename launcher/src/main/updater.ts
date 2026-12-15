@@ -2,6 +2,7 @@ import { app, type BrowserWindow } from 'electron';
 import { autoUpdater } from 'electron-updater';
 import type { UpdateState } from '../shared/ipc';
 import { log } from './log';
+import { instanceSlot } from './instance';
 
 /**
  * Автообновление лаунчера: боевая сборка — generic provider (electron-builder.yml → publish.url),
@@ -26,6 +27,11 @@ export function initUpdater(w: BrowserWindow): void {
   win = w;
   if (!app.isPackaged) {
     log.info('Автообновление отключено (запуск из исходников)');
+    return;
+  }
+  // Обновляет только основное окно: два установщика разом подрались бы за одни файлы.
+  if (instanceSlot() > 1) {
+    log.info('Автообновление — в основном окне лаунчера');
     return;
   }
   autoUpdater.logger = { info: (m: unknown) => log.info('[updater]', m), warn: (m: unknown) => log.warn('[updater]', m), error: (m: unknown) => log.error('[updater]', m), debug: () => undefined };

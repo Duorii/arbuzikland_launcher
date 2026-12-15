@@ -35,7 +35,7 @@ export function createDevBridge(): ArbuzikApi {
 
   return {
     app: {
-      info: async () => ({ version: '1.0.0', platform: 'win32', arch: 'x64', demoMode: true, totalMemoryMb: 16384, gameDir: 'C:\\Users\\player\\AppData\\Roaming\\.arbuzikland' }),
+      info: async () => ({ version: '1.0.0', platform: 'win32', arch: 'x64', demoMode: true, totalMemoryMb: 16384, gameDir: 'C:\\Users\\player\\AppData\\Roaming\\.arbuzikland', instance: 1 }),
       minimize: () => undefined,
       toggleMaximize: () => undefined,
       toggleFullscreen: () => {
