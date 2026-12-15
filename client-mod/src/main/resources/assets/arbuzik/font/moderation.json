@@ -1,0 +1,67 @@
+{
+  "providers": [
+    {
+      "type": "space",
+      "advances": {
+        "\uf000": -1,
+        "\uf001": -8,
+        "\uf002": -169,
+        "\uf003": 13
+      }
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/moderation/rules_l.png",
+      "height": 126,
+      "ascent": 13,
+      "chars": [
+        "\ue000"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/moderation/rules_r.png",
+      "height": 126,
+      "ascent": 13,
+      "chars": [
+        "\ue001"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/moderation/term_l.png",
+      "height": 126,
+      "ascent": 13,
+      "chars": [
+        "\ue002"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/moderation/term_r.png",
+      "height": 126,
+      "ascent": 13,
+      "chars": [
+        "\ue003"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/moderation/check_l.png",
+      "height": 126,
+      "ascent": 13,
+      "chars": [
+        "\ue004"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/moderation/check_r.png",
+      "height": 126,
+      "ascent": 13,
+      "chars": [
+        "\ue005"
+      ]
+    }
+  ]
+}
