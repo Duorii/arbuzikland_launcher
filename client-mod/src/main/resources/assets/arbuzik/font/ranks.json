@@ -47,8 +47,8 @@
     },
     {
       "type": "bitmap",
-      "file": "arbuzik:item/ranks/emblem_sprout.png",
-      "height": 8,
+      "file": "arbuzik:font/ranks/icon_sprout.png",
+      "height": 9,
       "ascent": 7,
       "chars": [
         "\ue010"
@@ -56,8 +56,8 @@
     },
     {
       "type": "bitmap",
-      "file": "arbuzik:item/ranks/emblem_sword.png",
-      "height": 8,
+      "file": "arbuzik:font/ranks/icon_sword.png",
+      "height": 9,
       "ascent": 7,
       "chars": [
         "\ue011"
@@ -65,8 +65,8 @@
     },
     {
       "type": "bitmap",
-      "file": "arbuzik:item/ranks/emblem_shield.png",
-      "height": 8,
+      "file": "arbuzik:font/ranks/icon_shield.png",
+      "height": 9,
       "ascent": 7,
       "chars": [
         "\ue012"
@@ -74,8 +74,8 @@
     },
     {
       "type": "bitmap",
-      "file": "arbuzik:item/ranks/emblem_scroll.png",
-      "height": 8,
+      "file": "arbuzik:font/ranks/icon_scroll.png",
+      "height": 9,
       "ascent": 7,
       "chars": [
         "\ue013"
@@ -83,8 +83,8 @@
     },
     {
       "type": "bitmap",
-      "file": "arbuzik:item/ranks/emblem_rune.png",
-      "height": 8,
+      "file": "arbuzik:font/ranks/icon_rune.png",
+      "height": 9,
       "ascent": 7,
       "chars": [
         "\ue014"
@@ -92,8 +92,8 @@
     },
     {
       "type": "bitmap",
-      "file": "arbuzik:item/ranks/emblem_youtube.png",
-      "height": 8,
+      "file": "arbuzik:font/ranks/icon_youtube.png",
+      "height": 9,
       "ascent": 7,
       "chars": [
         "\ue015"
@@ -101,8 +101,8 @@
     },
     {
       "type": "bitmap",
-      "file": "arbuzik:item/ranks/emblem_tiktok.png",
-      "height": 8,
+      "file": "arbuzik:font/ranks/icon_tiktok.png",
+      "height": 9,
       "ascent": 7,
       "chars": [
         "\ue016"
@@ -110,8 +110,8 @@
     },
     {
       "type": "bitmap",
-      "file": "arbuzik:item/ranks/emblem_twitch.png",
-      "height": 8,
+      "file": "arbuzik:font/ranks/icon_twitch.png",
+      "height": 9,
       "ascent": 7,
       "chars": [
         "\ue017"
@@ -119,8 +119,8 @@
     },
     {
       "type": "bitmap",
-      "file": "arbuzik:item/ranks/emblem_admin.png",
-      "height": 8,
+      "file": "arbuzik:font/ranks/icon_admin.png",
+      "height": 9,
       "ascent": 7,
       "chars": [
         "\ue018"
@@ -128,8 +128,8 @@
     },
     {
       "type": "bitmap",
-      "file": "arbuzik:item/ranks/emblem_moder.png",
-      "height": 8,
+      "file": "arbuzik:font/ranks/icon_moder.png",
+      "height": 9,
       "ascent": 7,
       "chars": [
         "\ue019"
@@ -137,8 +137,8 @@
     },
     {
       "type": "bitmap",
-      "file": "arbuzik:item/ranks/emblem_helper.png",
-      "height": 8,
+      "file": "arbuzik:font/ranks/icon_helper.png",
+      "height": 9,
       "ascent": 7,
       "chars": [
         "\ue01a"
@@ -147,8 +147,8 @@
     {
       "type": "bitmap",
       "file": "arbuzik:font/ranks/badge_sprout.png",
-      "height": 10,
-      "ascent": 8,
+      "height": 9,
+      "ascent": 7,
       "chars": [
         "\ue020"
       ]
@@ -156,8 +156,8 @@
     {
       "type": "bitmap",
       "file": "arbuzik:font/ranks/badge_sword.png",
-      "height": 10,
-      "ascent": 8,
+      "height": 9,
+      "ascent": 7,
       "chars": [
         "\ue021"
       ]
@@ -165,8 +165,8 @@
     {
       "type": "bitmap",
       "file": "arbuzik:font/ranks/badge_shield.png",
-      "height": 10,
-      "ascent": 8,
+      "height": 9,
+      "ascent": 7,
       "chars": [
         "\ue022"
       ]
@@ -174,8 +174,8 @@
     {
       "type": "bitmap",
       "file": "arbuzik:font/ranks/badge_scroll.png",
-      "height": 10,
-      "ascent": 8,
+      "height": 9,
+      "ascent": 7,
       "chars": [
         "\ue023"
       ]
@@ -183,8 +183,8 @@
     {
       "type": "bitmap",
       "file": "arbuzik:font/ranks/badge_rune.png",
-      "height": 10,
-      "ascent": 8,
+      "height": 9,
+      "ascent": 7,
       "chars": [
         "\ue024"
       ]
@@ -192,8 +192,8 @@
     {
       "type": "bitmap",
       "file": "arbuzik:font/ranks/badge_youtube.png",
-      "height": 10,
-      "ascent": 8,
+      "height": 9,
+      "ascent": 7,
       "chars": [
         "\ue025"
       ]
@@ -201,8 +201,8 @@
     {
       "type": "bitmap",
       "file": "arbuzik:font/ranks/badge_tiktok.png",
-      "height": 10,
-      "ascent": 8,
+      "height": 9,
+      "ascent": 7,
       "chars": [
         "\ue026"
       ]
@@ -210,8 +210,8 @@
     {
       "type": "bitmap",
       "file": "arbuzik:font/ranks/badge_twitch.png",
-      "height": 10,
-      "ascent": 8,
+      "height": 9,
+      "ascent": 7,
       "chars": [
         "\ue027"
       ]
@@ -219,8 +219,8 @@
     {
       "type": "bitmap",
       "file": "arbuzik:font/ranks/badge_admin.png",
-      "height": 10,
-      "ascent": 8,
+      "height": 9,
+      "ascent": 7,
       "chars": [
         "\ue028"
       ]
@@ -228,8 +228,8 @@
     {
       "type": "bitmap",
       "file": "arbuzik:font/ranks/badge_moder.png",
-      "height": 10,
-      "ascent": 8,
+      "height": 9,
+      "ascent": 7,
       "chars": [
         "\ue029"
       ]
@@ -237,8 +237,8 @@
     {
       "type": "bitmap",
       "file": "arbuzik:font/ranks/badge_helper.png",
-      "height": 10,
-      "ascent": 8,
+      "height": 9,
+      "ascent": 7,
       "chars": [
         "\ue02a"
       ]
