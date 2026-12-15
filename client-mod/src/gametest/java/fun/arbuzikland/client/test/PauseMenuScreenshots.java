@@ -108,6 +108,14 @@ public class PauseMenuScreenshots implements FabricClientGameTest {
             ctx.waitForScreen(PauseScreen.class);
             waitReal(ctx, 1.8);
             ctx.takeScreenshot("pause-demo");
+            // пустые слоты брони — контурные силуэты, как в инвентаре
+            for (String sl : new String[]{"head", "chest", "legs", "feet"}) sp.getServer().runCommand("item replace entity @a armor." + sl + " with minecraft:air");
+            waitReal(ctx, 0.6);
+            ctx.takeScreenshot("pause-armor-empty");
+            sp.getServer().runCommand("item replace entity @a armor.head with minecraft:iron_helmet");
+            sp.getServer().runCommand("item replace entity @a armor.chest with minecraft:diamond_chestplate");
+            sp.getServer().runCommand("item replace entity @a armor.feet with minecraft:golden_boots");
+            waitReal(ctx, 0.4);
 
             // 3. Наведение на пункт меню, подсказка темы, пасхалка с логотипом, все темы
             ctx.getInput().setCursorPos(300, 590);
