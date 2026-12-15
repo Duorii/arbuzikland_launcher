@@ -74,7 +74,15 @@ public final class Sidebar {
         float y = HEAD;
         // Профиль
         y = section(ui, I_USER, "Профиль", y, acc, 5, sh);
-        y = row(ui, "Ранг", ServerState.rank == null ? "—" : ServerState.rank, ServerState.rankColor, y, sh);
+        String rankText = ServerState.rank == null ? "—" : ServerState.rank;
+        if (Ui.rankBadgeAspect(ServerState.rankIcon) > 0) {
+            // ранг картинкой-плашкой справа
+            label(ui, "Ранг", y, sh);
+            ui.rankBadge(ServerState.rankIcon, cw - PAD + 1, y + crow / 2, 9, 1);
+            y += crow;
+        } else {
+            y = row(ui, "Ранг", rankText, ServerState.rankColor, y, sh);
+        }
         y = row(ui, "Убийств", Integer.toString(HudState.seasonKills), Colors.RIND, y, sh);
         y = row(ui, "Смертей", Integer.toString(HudState.seasonDeaths), Colors.MELON, y, sh);
         // баланс в монетах, под ним — ломтики

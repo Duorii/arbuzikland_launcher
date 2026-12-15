@@ -57,6 +57,53 @@ public final class Ui {
         return tex("pix/i_" + name);
     }
 
+    /** Значки рангов и ролей (их рисует плагин рангов, лежат в textures/item/ranks/). */
+    private static final java.util.Set<String> RANK_ICONS = java.util.Set.of("sprout", "sword", "shield", "scroll", "rune",
+            "youtube", "tiktok", "twitch", "admin", "moder", "helper");
+
+    /** Имя значка ранга, если такая картинка есть в моде, иначе null. */
+    public static String rankIconName(String name) {
+        return name != null && RANK_ICONS.contains(name) ? name : null;
+    }
+
+    /** Картинка значка ранга/роли или null, если имя неизвестно. */
+    public static Identifier rankIcon(String name) {
+        return rankIconName(name) == null ? null
+                : Identifier.of("arbuzik", "textures/item/ranks/emblem_" + name + ".png");
+    }
+
+    private static final java.util.Map<String, Float> BADGE_ASPECT = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** Плашка ранга/роли «значок + название» (рисует плагин рангов) или null. */
+    public static Identifier rankBadge(String name) {
+        return rankIconName(name) == null ? null
+                : Identifier.of("arbuzik", "textures/font/ranks/badge_" + name + ".png");
+    }
+
+    /** Ширина плашки к высоте (картинки разной ширины); 0 — картинки нет. */
+    public static float rankBadgeAspect(String name) {
+        Identifier id = rankBadge(name);
+        if (id == null) return 0;
+        return BADGE_ASPECT.computeIfAbsent(name, n -> {
+            var res = net.minecraft.client.MinecraftClient.getInstance().getResourceManager().getResource(id);
+            if (res.isEmpty()) return 0f;
+            try (var in = res.get().getInputStream(); var img = net.minecraft.client.texture.NativeImage.read(in)) {
+                return img.getWidth() / (float) img.getHeight();
+            } catch (Exception e) {
+                return 0f;
+            }
+        });
+    }
+
+    /** Нарисовать плашку ранга высотой h; возвращает её ширину (0 — нет картинки). */
+    public float rankBadge(String name, float x, float cy, float h, float align) {
+        float a = rankBadgeAspect(name);
+        if (a <= 0) return 0;
+        float w = h * a;
+        image(rankBadge(name), x - w * align, cy - h / 2, w, h, 0xFFFFFFFF);
+        return w;
+    }
+
     /** Рисованная иконка из textures/gui/icon/ (белая, красится цветом). */
     public static Identifier icon(String name) {
         return tex("icon/" + name);

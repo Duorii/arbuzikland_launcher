@@ -240,7 +240,11 @@ public final class TabPanel {
             String r = pi.rank().toUpperCase();
             float rs = 4.6f;
             float rw = ui.measure(r, Font.DISPLAY, rs);
-            if (bx - rw - 4 > after + 10) {
+            float bh = 8.5f, bw = bh * Ui.rankBadgeAspect(pi.rankIcon());
+            if (bw > 0 && bx - bw - 4 > after + 6) {
+                // рисованная плашка «значок + название»
+                ui.rankBadge(pi.rankIcon(), bx - 3, cy, bh, 1);
+            } else if (bx - rw - 4 > after + 10) {
                 ui.text(r, bx - 4, cy, Font.DISPLAY, rs, Colors.alpha(Colors.lerp(pi.rankColor(), 0xFFFFFFFF, 0.25f), 0.85f), 1);
             }
         }
