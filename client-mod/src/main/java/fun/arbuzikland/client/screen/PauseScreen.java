@@ -1001,11 +1001,17 @@ public class PauseScreen extends GameMenuScreen {
         // ранг и подписка — капсулы
         String rank = ServerState.rank.toUpperCase();
         float cy0 = py + 92, chH = 28;
-        float rw = ui.measure(rank, Font.DISPLAY, 13) + 46;
-        ui.roundV(nx, cy0, rw, chH, 14, Colors.lerp(0xFF1C1628, rc, 0.45f), Colors.lerp(0xFF1C1628, rc, 0.2f));
-        ui.outline(nx, cy0, rw, chH, 14, 1.2f, Colors.alpha(rc, 0.9f));
-        ui.image(Ui.pix("star"), nx + 7, cy0 + 4, 20, 20, 0xFFFFFFFF);
-        ui.text(rank, nx + 30, cy0 + chH / 2, Font.DISPLAY, 13, Colors.lerp(rc, 0xFFFFFFFF, 0.5f), 0);
+        float rw;
+        if (Ui.rankBadgeAspect(ServerState.rankIcon) > 0) {
+            // ранг рисованной плашкой «значок + название»
+            rw = ui.rankBadge(ServerState.rankIcon, nx, cy0 + chH / 2, 30, 0);
+        } else {
+            rw = ui.measure(rank, Font.DISPLAY, 13) + 46;
+            ui.roundV(nx, cy0, rw, chH, 14, Colors.lerp(0xFF1C1628, rc, 0.45f), Colors.lerp(0xFF1C1628, rc, 0.2f));
+            ui.outline(nx, cy0, rw, chH, 14, 1.2f, Colors.alpha(rc, 0.9f));
+            ui.image(Ui.pix("star"), nx + 7, cy0 + 4, 20, 20, 0xFFFFFFFF);
+            ui.text(rank, nx + 30, cy0 + chH / 2, Font.DISPLAY, 13, Colors.lerp(rc, 0xFFFFFFFF, 0.5f), 0);
+        }
         String sub = ServerState.subscription;
         if (sub != null) {
             int sc = ServerState.subscriptionColor;

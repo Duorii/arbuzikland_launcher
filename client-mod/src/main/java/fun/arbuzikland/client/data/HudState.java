@@ -21,7 +21,7 @@ public final class HudState {
 
     public record Danger(String name, int kills) {}
     public record Friend(String name, boolean online, String rank, int rankColor) {}
-    public record PlayerInfo(String rank, int rankColor, int order, boolean friend) {}
+    public record PlayerInfo(String rank, int rankColor, int order, boolean friend, String rankIcon) {}
 
     public static volatile boolean received = false;
     public static volatile Long coins = null, slices = null;
@@ -80,13 +80,13 @@ public final class HudState {
                 for (Map.Entry<String, JsonElement> e : o.getAsJsonObject("players").entrySet()) {
                     JsonObject p = e.getValue().getAsJsonObject();
                     m.put(e.getKey().toLowerCase(), new PlayerInfo(s(p, "rank", null), color(s(p, "rankColor", null), 0xFF7BD389),
-                            i(p, "order"), p.has("friend") && p.get("friend").getAsBoolean()));
+                            i(p, "order"), p.has("friend") && p.get("friend").getAsBoolean(), s(p, "rankIcon", null)));
                 }
                 players = Map.copyOf(m);
             }
             // общие поля с меню паузы (ранг, подписка, вайп, сезон)
             JsonObject menu = new JsonObject();
-            for (String k : new String[]{"rank", "rankColor", "subscription", "subscriptionColor", "wipeAt"}) {
+            for (String k : new String[]{"rank", "rankColor", "rankIcon", "subscription", "subscriptionColor", "wipeAt"}) {
                 if (o.has(k)) menu.add(k, o.get(k));
             }
             if (o.has("season_no")) menu.add("season", o.get("season_no"));

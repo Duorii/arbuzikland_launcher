@@ -1,5 +1,6 @@
 package fun.arbuzikland.client.data;
 
+import fun.arbuzikland.client.ui.Ui;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -46,6 +47,8 @@ public final class ServerState {
     /** Косметика: ранг (по игровым заслугам) и подписка. На игру не влияют. */
     public static volatile String rank = "Игрок";
     public static volatile int rankColor = 0xFF7BD389;
+    /** Значок ранга или роли (sword, moder…): картинка arbuzik:textures/item/ranks/emblem_<имя>.png. */
+    public static volatile String rankIcon = null;
     public static volatile String subscription = null; // null — подписки нет, плашку не рисуем
     public static volatile int subscriptionColor = 0xFFFFB347;
 
@@ -93,6 +96,7 @@ public final class ServerState {
             if (o.has("season")) season = o.get("season").getAsInt();
             if (o.has("rank")) rank = str(o, "rank", "Игрок");
             if (o.has("rankColor")) rankColor = color(str(o, "rankColor", null), rankColor);
+            if (o.has("rankIcon")) rankIcon = Ui.rankIconName(str(o, "rankIcon", null));
             if (o.has("subscription")) {
                 String sub = str(o, "subscription", null);
                 subscription = sub == null || sub.isBlank() ? null : sub;
@@ -145,6 +149,7 @@ public final class ServerState {
         season = 0;
         rank = "Игрок";
         rankColor = 0xFF7BD389;
+        rankIcon = null;
         subscription = null;
     }
 }

@@ -90,8 +90,9 @@ public class PauseMenuScreenshots implements FabricClientGameTest {
                         new ServerState.Quest("Собери 32 арбуза", 21, 32, "minecraft:melon_slice"),
                         new ServerState.Quest("Поймай 5 рыб", 5, 5, "minecraft:cod"),
                         new ServerState.Quest("Слепи снеговика", 0, 1, "minecraft:carved_pumpkin"));
-                ServerState.rank = "Фермер";
-                ServerState.rankColor = 0xFF5FD08A;
+                ServerState.rank = "Чародей";
+                ServerState.rankColor = 0xFFFF5A6E;
+                ServerState.rankIcon = "rune";
                 ServerState.subscription = "Арбуз+";
                 ServerState.subscriptionColor = 0xFFFFB45A;
                 ServerState.reward = new ServerState.Reward("Ежедневный подарок", now + 22L * 3_600_000L + 37L * 60_000L, "minecraft:emerald");
@@ -329,15 +330,23 @@ public class PauseMenuScreenshots implements FabricClientGameTest {
             mc.getToastManager().clear();
             mc.inGameHud.getChatHud().clear(false);
             HudState.apply("""
-                    {"coins":83385,"slices":2500,"tps":19.9,"maxPlayers":500,"season_no":12,"wipeAt":%d,"rank":"Фермер","rankColor":"#5FD08A",
+                    {"coins":83385,"slices":2500,"tps":19.9,"maxPlayers":500,"season_no":12,"wipeAt":%d,"rank":"Модер","rankColor":"#FFB703",
                      "today":{"kills":4,"deaths":1},"season":{"kills":57,"deaths":19},
                      "dangerous":[{"name":"Arbuzinka","kills":9},{"name":"Steve","kills":6},{"name":"Alex","kills":3}],
                      "friends":[{"name":"Arbuzinka","online":true},{"name":"Alex","online":true},{"name":"Kotik","online":false}],
                      "friendRequests":["Steve"],
-                     "players":{"Player0":{"rank":"Фермер","rankColor":"#5FD08A","order":1},
-                                "Arbuzinka":{"rank":"Легенда","rankColor":"#FFB45A","order":5,"friend":true},
-                                "MegaFisher":{"rank":"Рыбак","rankColor":"#9AD7FF","order":2},
-                                "Alex":{"rank":"Фермер","rankColor":"#5FD08A","order":1,"friend":true}}}
+                     "rankIcon":"moder",
+                     "players":{"Player0":{"rank":"Модер","rankColor":"#FFB703","order":80,"rankIcon":"moder"},
+                                "Arbuzinka":{"rank":"Чародей","rankColor":"#FF5A6E","order":40,"friend":true,"rankIcon":"rune"},
+                                "MegaFisher":{"rank":"Ютуб","rankColor":"#FF3B3B","order":60,"rankIcon":"youtube"},
+                                "Alex":{"rank":"Воин","rankColor":"#7FC8FF","order":10,"friend":true,"rankIcon":"sword"},
+                                "Dimon4ik":{"rank":"Тик-Ток","rankColor":"#25F4EE","order":55,"rankIcon":"tiktok"},
+                                "KaktusPlay":{"rank":"Твич","rankColor":"#A970FF","order":50,"rankIcon":"twitch"},
+                                "EnderBoy":{"rank":"Админ","rankColor":"#FF4D6D","order":90,"rankIcon":"admin"},
+                                "FrogMan":{"rank":"Хелпер","rankColor":"#8ECAE6","order":70,"rankIcon":"helper"},
+                                "MrWatermelon":{"rank":"Колдун","rankColor":"#C08CFF","order":30,"rankIcon":"scroll"},
+                                "Krolik1337":{"rank":"Рыцарь","rankColor":"#FFC46B","order":20,"rankIcon":"shield"},
+                                "SanyaTop":{"rank":"Крестьянин","rankColor":"#9BD77A","order":0,"rankIcon":"sprout"}}}
                     """.formatted(System.currentTimeMillis() + 13L * 86_400_000L + 5L * 3_600_000L));
         });
         ctx.waitTicks(10);
