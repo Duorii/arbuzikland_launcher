@@ -47,7 +47,7 @@
     },
     {
       "type": "bitmap",
-      "file": "arbuzik:item/ranks/emblem_sprout.png",
+      "file": "arbuzik:font/ranks/icon_sprout.png",
       "height": 9,
       "ascent": 7,
       "chars": [
@@ -56,7 +56,7 @@
     },
     {
       "type": "bitmap",
-      "file": "arbuzik:item/ranks/emblem_sword.png",
+      "file": "arbuzik:font/ranks/icon_sword.png",
       "height": 9,
       "ascent": 7,
       "chars": [
@@ -65,7 +65,7 @@
     },
     {
       "type": "bitmap",
-      "file": "arbuzik:item/ranks/emblem_shield.png",
+      "file": "arbuzik:font/ranks/icon_shield.png",
       "height": 9,
       "ascent": 7,
       "chars": [
@@ -74,7 +74,7 @@
     },
     {
       "type": "bitmap",
-      "file": "arbuzik:item/ranks/emblem_scroll.png",
+      "file": "arbuzik:font/ranks/icon_scroll.png",
       "height": 9,
       "ascent": 7,
       "chars": [
@@ -83,7 +83,7 @@
     },
     {
       "type": "bitmap",
-      "file": "arbuzik:item/ranks/emblem_rune.png",
+      "file": "arbuzik:font/ranks/icon_rune.png",
       "height": 9,
       "ascent": 7,
       "chars": [
@@ -92,7 +92,7 @@
     },
     {
       "type": "bitmap",
-      "file": "arbuzik:item/ranks/emblem_youtube.png",
+      "file": "arbuzik:font/ranks/icon_youtube.png",
       "height": 9,
       "ascent": 7,
       "chars": [
@@ -101,7 +101,7 @@
     },
     {
       "type": "bitmap",
-      "file": "arbuzik:item/ranks/emblem_tiktok.png",
+      "file": "arbuzik:font/ranks/icon_tiktok.png",
       "height": 9,
       "ascent": 7,
       "chars": [
@@ -110,7 +110,7 @@
     },
     {
       "type": "bitmap",
-      "file": "arbuzik:item/ranks/emblem_twitch.png",
+      "file": "arbuzik:font/ranks/icon_twitch.png",
       "height": 9,
       "ascent": 7,
       "chars": [
@@ -119,7 +119,7 @@
     },
     {
       "type": "bitmap",
-      "file": "arbuzik:item/ranks/emblem_admin.png",
+      "file": "arbuzik:font/ranks/icon_admin.png",
       "height": 9,
       "ascent": 7,
       "chars": [
@@ -128,7 +128,7 @@
     },
     {
       "type": "bitmap",
-      "file": "arbuzik:item/ranks/emblem_moder.png",
+      "file": "arbuzik:font/ranks/icon_moder.png",
       "height": 9,
       "ascent": 7,
       "chars": [
@@ -137,7 +137,7 @@
     },
     {
       "type": "bitmap",
-      "file": "arbuzik:item/ranks/emblem_helper.png",
+      "file": "arbuzik:font/ranks/icon_helper.png",
       "height": 9,
       "ascent": 7,
       "chars": [
