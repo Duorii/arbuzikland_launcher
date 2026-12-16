@@ -56,6 +56,24 @@
   },
   {
    "type": "bitmap",
+   "file": "arbuzik-client:font/chat/icon_join.png",
+   "height": 8,
+   "ascent": 7,
+   "chars": [
+    "\ue006"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/chat/icon_quit.png",
+   "height": 8,
+   "ascent": 7,
+   "chars": [
+    "\ue007"
+   ]
+  },
+  {
+   "type": "bitmap",
    "file": "arbuzik-client:font/chat/banner_arbuz_0.png",
    "height": 9,
    "ascent": 8,
@@ -187,6 +205,213 @@
    "ascent": 8,
    "chars": [
     "\ue1a0\ue1a1\ue1a2\ue1a3\ue1a4"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/chat/panel_welcome_0.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue200\ue201\ue202\ue203\ue204"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/chat/panel_welcome_1.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue208\ue209\ue20a\ue20b\ue20c"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/chat/panel_welcome_2.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue210\ue211\ue212\ue213\ue214"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/chat/panel_welcome_3.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue218\ue219\ue21a\ue21b\ue21c"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/chat/panel_welcome_4.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue220\ue221\ue222\ue223\ue224"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/chat/panel_welcome_5.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue228\ue229\ue22a\ue22b\ue22c"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/chat/panel_welcome_6.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue230\ue231\ue232\ue233\ue234"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/chat/panel_welcome_7.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue238\ue239\ue23a\ue23b\ue23c"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/chat/panel_pvp_on_0.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue240\ue241\ue242\ue243\ue244"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/chat/panel_pvp_on_1.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue248\ue249\ue24a\ue24b\ue24c"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/chat/panel_pvp_on_2.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue250\ue251\ue252\ue253\ue254"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/chat/panel_pvp_on_3.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue258\ue259\ue25a\ue25b\ue25c"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/chat/panel_pvp_on_4.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue260\ue261\ue262\ue263\ue264"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/chat/panel_pvp_off_0.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue280\ue281\ue282\ue283\ue284"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/chat/panel_pvp_off_1.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue288\ue289\ue28a\ue28b\ue28c"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/chat/panel_pvp_off_2.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue290\ue291\ue292\ue293\ue294"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/chat/panel_pvp_off_3.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue298\ue299\ue29a\ue29b\ue29c"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/chat/panel_pvp_off_4.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue2a0\ue2a1\ue2a2\ue2a3\ue2a4"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/chat/panel_newbie_0.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue2c0\ue2c1\ue2c2\ue2c3\ue2c4"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/chat/panel_newbie_1.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue2c8\ue2c9\ue2ca\ue2cb\ue2cc"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/chat/panel_newbie_2.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue2d0\ue2d1\ue2d2\ue2d3\ue2d4"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/chat/panel_newbie_3.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue2d8\ue2d9\ue2da\ue2db\ue2dc"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/chat/panel_newbie_4.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue2e0\ue2e1\ue2e2\ue2e3\ue2e4"
    ]
   },
   {

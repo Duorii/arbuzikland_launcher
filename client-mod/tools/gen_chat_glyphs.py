@@ -4,12 +4,15 @@
   → textures/font/chat/*.png и font/chat.json
 
 Что внутри шрифта (коды должны совпадать с плагином, см. Glyphs.java там):
-  U+E000..E005  иконки перед сообщениями 16×16 (глобус, метка, алмаз, подарок, кирка, арбуз),
+  U+E000..E007  иконки перед сообщениями 16×16 (глобус, метка, алмаз, подарок, кирка, арбуз, плюс, минус),
                 рисуются высотой 8 — как строчная буква, в том же «объёмном» пиксельном стиле, что иконки Esc
   U+E100+64·s+8·p+k  баннер стиля s (0 арбуз, 1 событие, 2 важное), полоса p, кусок k (0..4, по 60 пикселей;
                 между кусками плагин ставит U+F805 = −1). Полосы высотой ровно в строку чата (9):
                 p=0 и 1 — шапка с надписью «Arbuzik Land», 2 — строка под текст, 3 — низ,
                 4 — пустая полоса для дополнительных строк текста (ставится между 1 и 2)
+  U+E200+64·n+8·j+k  плашки-панели (gen_chat_panels.py): n — панель (0 приветствие, 1 PvP вкл, 2 PvP выкл,
+                3 защита новичка), j — полоса (0..h−1 шапка с рисунком, h — строка под текст, h+1 — пустая полоса
+                для доп. строк, h+2 — низ), k — кусок по 60 пикселей; ширина 300, как у баннера
   U+F801..F806  пробелы-сдвиги для сборки баннера (назад на ширину баннера, отступ под текст и т.п.)
 
 Каждая полоса баннера — отдельный глиф своей строки, поэтому фон чата под ним ровный, а текст плагин
@@ -344,8 +347,22 @@ def icon_melon(d):
         d.point(p, fill=FLAT((40, 20, 30, 255)))
 
 
+def icon_join(d):
+    """Зелёный плюсик в скруглённом квадрате — «игрок зашёл»."""
+    d.rounded_rectangle([0, 0, 15, 15], 4, fill=GREEN)
+    d.rectangle([6, 3, 9, 12], fill=FLAT(W_))
+    d.rectangle([3, 6, 12, 9], fill=FLAT(W_))
+
+
+def icon_quit(d):
+    """Розовый минус — «игрок вышел»."""
+    d.rounded_rectangle([0, 0, 15, 15], 4, fill=MELON)
+    d.rectangle([3, 6, 12, 9], fill=FLAT(W_))
+
+
 ICONS = [("globe", icon_globe), ("pin", icon_pin), ("diamond", icon_diamond),
-         ("gift", icon_gift), ("pickaxe", icon_pickaxe), ("melon", icon_melon)]
+         ("gift", icon_gift), ("pickaxe", icon_pickaxe), ("melon", icon_melon),
+         ("join", icon_join), ("quit", icon_quit)]
 
 
 def main():
@@ -373,6 +390,8 @@ def main():
             providers.append({"type": "bitmap", "file": f"arbuzik-client:font/chat/{fname}",
                               "height": ROW, "ascent": 8,
                               "chars": ["".join(chr(base + k) for k in range(CHUNKS))]})
+    import gen_chat_panels
+    providers += gen_chat_panels.build(TEX, S, ROW, CHUNK, CHUNKS)
     providers.append({"type": "space", "advances": {
         "": -(BW + 1),        # назад на ширину полосы баннера (ширина глифа + 1)
         "": TEXT_X,           # отступ текста внутри баннера

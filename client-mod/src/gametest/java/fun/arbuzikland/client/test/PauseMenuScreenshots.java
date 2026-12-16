@@ -44,6 +44,7 @@ public class PauseMenuScreenshots implements FabricClientGameTest {
         if (System.getenv("ARBUZIK_FISHING") != null) return; // снимаем только рыбалку
         if (System.getenv("ARBUZIK_FISH_VIDEO") != null) return; // видео рыбалки
         if (System.getenv("ARBUZIK_PVP_SERVER") != null) return; // снимаем только PvP и приват
+        if (System.getenv("ARBUZIK_WELCOME_SERVER") != null) return; // снимаем только плашки входа и PvP
         // поменьше чанков — мир грузится быстрее на слабых CI-машинах
         ctx.runOnClient(mc -> {
             mc.options.getViewDistance().setValue(4);
