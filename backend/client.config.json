@@ -3,7 +3,9 @@
   "minecraft": "1.21.11",
   "fabricLoader": "latest",
   "mods": [
-    { "slug": "fabric-api" },
+    { "slug": "fabric-api", "version": "aBAd8A8F" },
+    { "slug": "hand-shaker", "version": "jMuV9ydH" },
+    { "slug": "handlib", "version": "b87kshIP" },
     { "slug": "sodium" },
     { "slug": "lithium" },
     { "slug": "ferrite-core" },

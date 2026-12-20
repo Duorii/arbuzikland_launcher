@@ -28,7 +28,27 @@ const MOJANG_VERSIONS = 'https://piston-meta.mojang.com/mc/game/version_manifest
 /** Публичный индекс Java-рантаймов Mojang (тот же, что у официального лаунчера). */
 const JAVA_RUNTIMES = 'https://launchermeta.mojang.com/v1/products/java-runtime/2ec0cc96c44e5a76b9c8b7c39df7210883d12871/all.json';
 /** Моды тестового клиента — как в backend/client.config.json. Мод без версии под 1.21.11 пропускается. */
-const LOCAL_MODS = ['fabric-api', 'sodium', 'lithium', 'ferrite-core', 'immediatelyfast', 'entityculling', 'iris', 'modmenu'];
+const LOCAL_MODS = ['sodium', 'lithium', 'ferrite-core', 'immediatelyfast', 'entityculling', 'iris', 'modmenu'];
+const REQUIRED_MODS = [
+  {
+    "path": "mods/fabric-api-0.141.7+1.21.11.jar",
+    "url": "https://cdn.modrinth.com/data/P7dR8mSH/versions/aBAd8A8F/fabric-api-0.141.7%2B1.21.11.jar",
+    "size": 2426111,
+    "sha1": "e5805026aba354802b6117cc69ec483650909a73"
+  },
+  {
+    "path": "mods/hand-shaker-fabric-7.0.1-1.21-s.jar",
+    "url": "https://cdn.modrinth.com/data/pdGDkQiy/versions/jMuV9ydH/hand-shaker-fabric-7.0.1-1.21-s.jar",
+    "size": 3545244,
+    "sha1": "a5c0478b79c6e0d617c1ce8968ba55b90a576934"
+  },
+  {
+    "path": "mods/handlib-1.21.11-0.0.2.jar",
+    "url": "https://cdn.modrinth.com/data/5fYSeoOc/versions/b87kshIP/handlib-1.21.11-0.0.2.jar",
+    "size": 10606,
+    "sha1": "b56b9f866ec2737370d19115895fbc0748ed5740"
+  }
+];
 const PROFILE_FILE = 'local-profile.json';
 
 type Rule = { action: 'allow' | 'disallow'; os?: { name?: string; arch?: string }; features?: Record<string, boolean> };
@@ -170,6 +190,10 @@ async function resolveProfile(onStep: (msg: string) => void): Promise<LocalProfi
 
   onStep('моды');
   const mods: string[] = [];
+  for (const mod of REQUIRED_MODS) {
+    files.push({ ...mod });
+    mods.push(path.basename(mod.path));
+  }
   for (const slug of LOCAL_MODS) {
     try {
       const q = `loaders=${encodeURIComponent('["fabric"]')}&game_versions=${encodeURIComponent(`["${mc}"]`)}`;
@@ -184,7 +208,6 @@ async function resolveProfile(onStep: (msg: string) => void): Promise<LocalProfi
       files.push({ path: `mods/${f.filename}`, url: f.url, size: f.size, sha1: f.hashes.sha1 });
       mods.push(f.filename);
     } catch (e) {
-      if (slug === 'fabric-api') throw e;
       log.warn(`Локальный клиент: мод ${slug} не получен`, e);
     }
   }
@@ -248,7 +271,7 @@ export async function loadProfile(root: string, onStep: (msg: string) => void): 
     return p;
   } catch (e) {
     const cached = readCachedProfile(root);
-    if (cached) {
+    if (cached && REQUIRED_MODS.every(m => cached.files.some(f => f.path === m.path && f.sha1 === m.sha1 && f.size === m.size))) {
       log.warn('Нет связи с Mojang/Fabric/Modrinth — запускаю последнюю установленную версию', e);
       return cached;
     }
