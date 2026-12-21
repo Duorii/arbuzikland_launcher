@@ -2,7 +2,8 @@ name: ArbuzikGuard
 version: ${version}
 main: fun.arbuzikland.guard.ArbuzikGuardPlugin
 api-version: '1.21'
-description: Проверка клиента Arbuzik Land (arbuzik-guard) при входе на сервер
+description: Вход без пароля для игроков из лаунчера Arbuzik Land Client и проверка клиента
+depend: [AuthMe]
 author: _ontopia_
 website: https://arbuzikland.fun
 commands:

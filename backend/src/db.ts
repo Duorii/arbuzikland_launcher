@@ -23,6 +23,7 @@ CREATE TABLE IF NOT EXISTS users (
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 );
 
+-- Ники и пароли — в базе AuthMe (accounts/store.ts). Здесь только данные сайта и лаунчера; pass больше не используется.
 -- Сессия = одно устройство. Refresh-токен хранится только как SHA-256 и ротируется.
 CREATE TABLE IF NOT EXISTS sessions (
   id TEXT PRIMARY KEY,
@@ -39,7 +40,7 @@ CREATE TABLE IF NOT EXISTS sessions (
 );
 CREATE INDEX IF NOT EXISTS sessions_user ON sessions(user_id);
 
--- Игровая сессия: Yggdrasil accessToken (хеш) + guardKey для отчёта arbuzik-guard.
+-- Игровая сессия: guardKey, которым лаунчер подтверждает серверу, чей это вход.
 CREATE TABLE IF NOT EXISTS game_sessions (
   token_hash TEXT PRIMARY KEY,
   user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -123,6 +124,11 @@ const hasColumn = (table: string, col: string) =>
   (db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[]).some((c) => c.name === col);
 if (!hasColumn('news', 'art')) db.exec('ALTER TABLE news ADD COLUMN art TEXT');
 if (!hasColumn('wipe', 'season_start_at')) db.exec('ALTER TABLE wipe ADD COLUMN season_start_at TEXT');
+// Лицензия, привязанная к аккаунту, и дата регистрации в AuthMe: сменилась дата — ник занял уже другой человек.
+if (!hasColumn('users', 'licence_uuid')) db.exec('ALTER TABLE users ADD COLUMN licence_uuid TEXT');
+if (!hasColumn('users', 'registered_at')) db.exec('ALTER TABLE users ADD COLUMN registered_at INTEGER');
+// Отпечаток пароля на момент входа: сменили пароль (в том числе в игре) — старые сессии больше не работают.
+if (!hasColumn('sessions', 'cred')) db.exec(`ALTER TABLE sessions ADD COLUMN cred TEXT NOT NULL DEFAULT ''`);
 // Вариант «−1 неделя» (m1): в SQLite CHECK не меняется — пересоздаём таблицу голосов, сохраняя голоса.
 const votesSql = (db.prepare(`SELECT sql FROM sqlite_master WHERE name = 'wipe_votes'`).get() as { sql: string } | undefined)?.sql ?? '';
 if (!votesSql.includes("'m1'")) {
@@ -152,14 +158,14 @@ export interface UserRow {
   id: number;
   name: string;
   uuid: string;
-  pass: string;
-  email: string | null;
   rank: string;
   rank_color: string | null;
   balance: number;
   slim: number;
   token_version: number;
   created_at: string;
+  licence_uuid: string | null;
+  registered_at: number | null;
 }
 
 export function userById(id: number): UserRow | undefined {

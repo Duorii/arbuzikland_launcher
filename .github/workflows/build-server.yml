@@ -1,5 +1,5 @@
 # Сборка всего, что нужно игровому серверу и клиенту, кроме самого лаунчера:
-#   - бэкенд: проверка типов и сквозной тест (вход, Yggdrasil, проверка отчёта мода);
+#   - бэкенд: проверка типов и сквозной тест (вход, аккаунты, проверка отчёта мода);
 #   - мод arbuzik-guard (Fabric) → кладётся в backend/client-overrides/mods/ перед client:prepare;
 #   - плагин ArbuzikGuard (Paper) → plugins/ на Minecraft-сервере;
 #   - мод arbuzik-client (интерфейс: арбузное меню паузы) → тоже в backend/client-overrides/mods/,

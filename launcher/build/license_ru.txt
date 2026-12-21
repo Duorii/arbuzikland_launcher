@@ -2,5 +2,5 @@ Arbuzik Land Client — официальный лаунчер сервера Arb
 
 Устанавливая программу, вы соглашаетесь с правилами сервера, опубликованными на сайте.
 Minecraft — товарный знак Mojang Studios. Проект не связан с Mojang Studios и Microsoft.
-В комплекте поставляется Eclipse Temurin (GPLv2 + Classpath Exception), authlib-injector (AGPLv3)
+В комплекте поставляется Eclipse Temurin (GPLv2 + Classpath Exception)
 и моды для Fabric — под лицензиями их авторов.

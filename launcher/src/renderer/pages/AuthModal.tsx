@@ -5,7 +5,7 @@ import { CONFIG } from '../../shared/config';
 import { bridge } from '../lib/bridge';
 import { useI18n } from '../lib/i18n';
 import { Modal } from '../components/Modal';
-import { Watermelon } from '../components/Icons';
+import { MicrosoftLogo, Watermelon } from '../components/Icons';
 
 export function AuthModal({ onClose, onDone }: { onClose: () => void; onDone: (a: Account) => void }) {
   const { t } = useI18n();
@@ -16,6 +16,7 @@ export function AuthModal({ onClose, onDone }: { onClose: () => void; onDone: (a
   const [email, setEmail] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [viaMicrosoft, setViaMicrosoft] = useState(false);
 
   const nameOk = NAME_RE.test(name);
   const pwOk = password.length >= PASSWORD_MIN;
@@ -31,6 +32,17 @@ export function AuthModal({ onClose, onDone }: { onClose: () => void; onDone: (a
     setBusy(false);
     setPassword('');
     setPassword2('');
+    if (r.ok && r.account) onDone(r.account);
+    else setError(r.error ?? t('common.error'));
+  };
+
+  const microsoft = async () => {
+    setError(null);
+    setBusy(true);
+    setViaMicrosoft(true);
+    const r = await bridge().auth.loginMicrosoft();
+    setBusy(false);
+    setViaMicrosoft(false);
     if (r.ok && r.account) onDone(r.account);
     else setError(r.error ?? t('common.error'));
   };
@@ -78,8 +90,18 @@ export function AuthModal({ onClose, onDone }: { onClose: () => void; onDone: (a
         )}
         {error && <div className="form-error">{error}</div>}
         <button className="btn btn--primary btn--block" style={{ height: 50 }} disabled={busy}>
-          {busy ? t('common.loading') : mode === 'login' ? t('auth.submit.login') : t('auth.submit.register')}
+          {busy && !viaMicrosoft ? t('common.loading') : mode === 'login' ? t('auth.submit.login') : t('auth.submit.register')}
         </button>
+        {CONFIG.microsoftClientId && (
+          <>
+            <div className="auth__or">{t('auth.or')}</div>
+            <button type="button" className="btn btn--block" disabled={busy} onClick={microsoft}>
+              <MicrosoftLogo />
+              {viaMicrosoft ? t('auth.microsoft.wait') : t('auth.microsoft')}
+            </button>
+            <span className="hint">{t('auth.microsoft.hint')}</span>
+          </>
+        )}
         {mode === 'login' && (
           <button type="button" className="btn btn--ghost btn--sm" onClick={() => bridge().app.openExternal(CONFIG.supportUrl)}>
             {t('auth.forgot')}

@@ -4,7 +4,7 @@
 сайт [arbuzikland.fun](https://arbuzikland.fun), автор **_ontopia_**, проект с 2023 года.
 
 Electron + TypeScript + React (Vite), Fabric + Sodium/Iris, Java 21 (Temurin) в комплекте,
-свой Yggdrasil-сервер авторизации, подписанный манифест файлов, мод-проверка `arbuzik-guard`.
+общие с сайтом и сервером аккаунты (AuthMe), подписанный манифест файлов, мод-проверка `arbuzik-guard`.
 
 > **Открыть вход для всех игроков** — пошаговая инструкция: [docs/OPEN-FOR-PLAYERS.md](docs/OPEN-FOR-PLAYERS.md).
 
@@ -22,7 +22,7 @@ Electron + TypeScript + React (Vite), Fabric + Sodium/Iris, Java 21 (Temurin) в
 8. [Деплой бэкенда](#деплой-бэкенда)
 9. [Сборка клиента игры и выпуск его обновления](#сборка-клиента-игры-и-выпуск-его-обновления)
 10. [Выпуск обновления лаунчера](#выпуск-обновления-лаунчера)
-11. [Minecraft-сервер: Paper + authlib-injector + ArbuzikGuard](#minecraft-сервер-paper--authlib-injector--arbuzikguard)
+11. [Minecraft-сервер: Paper + AuthMe + ArbuzikGuard](#minecraft-сервер-paper--authme--arbuzikguard)
 12. [API: что нужно от бэкенда сайта](#api-что-нужно-от-бэкенда-сайта)
 13. [Дизайн и фон](#дизайн-и-фон)
 14. [Что проверено, а что нет](#что-проверено-а-что-нет)
@@ -39,16 +39,16 @@ launcher/        Лаунчер (Electron + React + Vite, electron-builder)
   src/renderer/          интерфейс: 6 вкладок, видео-фон, скин (skinview3d)
 backend/         Пример бэкенда (Node 22 + Fastify + SQLite)
   src/routes/            аккаунты, профиль, новости, онлайн, вайп, промокоды, админка
-  src/yggdrasil/         Yggdrasil API для authlib-injector + выдача игровой сессии лаунчеру
+  src/accounts/          общие аккаунты: таблица плагина AuthMe, регистрация, вход, лицензии
   src/internal/          проверка отчётов arbuzik-guard (для плагина)
   scripts/               keygen, сборка клиента (prepare-client), подпись manifest.json (sign-manifest)
   client.config.json     состав клиента: версия игры, Fabric, моды с Modrinth, Java
   client-overrides/      ваши файлы в клиент (мод arbuzik-guard, зафиксированные конфиги)
-  test/e2e.test.ts       сквозной тест всей цепочки
+  test/                  аккаунты и сквозной тест всей цепочки
 guard-mod/       Fabric-мод arbuzik-guard (клиент)
 client-mod/      Fabric-мод arbuzik-client: интерфейс сервера (арбузное меню паузы) — docs/client-mod.md
 server-plugin/   Paper-плагин ArbuzikGuard (сервер)
-deploy/          nginx, systemd, скрипт запуска Paper с authlib-injector
+deploy/          nginx, systemd, запуск Paper и настройки AuthMe
 docs/PLAN.md     структура и план
 ```
 
@@ -60,17 +60,15 @@ docs/PLAN.md     структура и план
      │                                            пароль не сохраняется никогда
      ├─▶ manifest.json (Ed25519) ─▶ проверка подписи публичным ключом из config.ts
      │      └─ SHA-256 каждого файла: недостающие/изменённые перекачать, лишние .jar удалить
-     ├─▶ /api/launcher/game-session ─▶ Yggdrasil accessToken + guardKey (одна сессия на аккаунт)
-     └─▶ java -javaagent:authlib-injector.jar=https://api.arbuzikland.fun/api/yggdrasil …
+     └─▶ /api/launcher/game-session ─▶ guardKey (одна сессия на аккаунт) ─▶ запуск игры
              │
-  Minecraft-клиент ──join──▶ /api/yggdrasil/sessionserver/…/join
-  Paper (online-mode=true + authlib-injector) ──hasJoined──▶ /api/yggdrasil/…/hasJoined
-             │   без сессии из лаунчера вход невозможен: другого способа получить токен нет,
-             │   authserver/authenticate (вход по паролю из чужих лаунчеров) отключён
+  Paper (online-mode=false + AuthMe): из любого лаунчера игрок вводит пароль или заходит по лицензии
+             │   аккаунты сайта, лаунчера и сервера — одна таблица AuthMe
              ▼
   ArbuzikGuard (плагин) ──nonce──▶ arbuzik-guard (мод) ──отчёт + HMAC(guardKey)──▶ плагин
              └──▶ /api/internal/guard/verify: подпись, nonce, время, моды == эталон из manifest.json
-                  иначе kick; пока проверка не пройдена — игрок «заморожен»
+                  подпись верна → вход в AuthMe без /login; нет → обычный вход по паролю
+                  (require-launcher: true — без проверенного лаунчера и модов не пускать)
 ```
 
 **Цепочки доверия**
@@ -80,14 +78,14 @@ docs/PLAN.md     структура и план
 | Установщик/обновление лаунчера | подпись кода (Authenticode), electron-updater сверяет `publisherName` |
 | Файлы игры | `manifest.json` подписан Ed25519, приватный ключ только в `.env` на сборочной машине |
 | Ассеты Mojang | SHA-1 из asset index, который сам защищён манифестом |
-| Вход на сервер | наш Yggdrasil + `online-mode=true`; токен выдаётся только лаунчеру по access-токену |
+| Вход на сервер | AuthMe: пароль, лицензия Mojang или подпись лаунчера ключом игровой сессии |
 | Список модов | отчёт arbuzik-guard, HMAC-ключ сессии, эталон из подписанного манифеста |
 | Electron | `contextIsolation`, `sandbox`, `nodeIntegration: false`, строгий CSP, IPC-белый список, запрет навигации/попапов/разрешений, только HTTPS и белый список хостов, fuses (`runAsNode` off, ASAR integrity) |
 
 **Что игрок может менять сам** (не проверяется и не перезаписывается):
 `resourcepacks/`, `shaderpacks/`, `options.txt`, `config/sodium-options.json`, `config/iris.properties`,
 `screenshots/`, `logs/`. Всё остальное, что есть в манифесте (`mods/`, остальные `config/`, `versions/`,
-`libraries/`, `runtime/`, authlib-injector), приводится к эталону перед **каждым** запуском. В `mods/`
+`libraries/`, `runtime/`), приводится к эталону перед **каждым** запуском. В `mods/`
 удаляется любой лишний файл, в `libraries/ versions/ runtime/ config/` — любой лишний `.jar/.class/.dll/.so/.dylib`.
 Переменные `JAVA_TOOL_OPTIONS`, `_JAVA_OPTIONS`, `JDK_JAVA_OPTIONS`, `CLASSPATH` вычищаются из окружения игры.
 
@@ -103,7 +101,7 @@ docs/PLAN.md     структура и план
 
 Что реально защищает:
 
-1. **Свой Yggdrasil + `online-mode=true`** — войти под чужим ником или без аккаунта нельзя. Это настоящая
+1. **AuthMe** — под чужим ником без пароля, лицензии или входа в лаунчере не сыграть. Это настоящая
    серверная проверка, её не обойти правкой клиента.
 2. **Серверный античит** — обязательно поставьте [Grim](https://github.com/GrimAnticheat/Grim) (или аналог):
    он ловит fly/speed/killaura/reach по поведению, независимо от того, что прислал клиент.
@@ -131,10 +129,10 @@ cp .env.example .env
 npm run keygen -- --write   # сгенерирует все ключи прямо в .env
 npm run seed                # демо-новости, промокод WINTER2026
 npm run dev                 # http://127.0.0.1:8080/api
-npm test                    # сквозной тест: вход, ротация токенов, Yggdrasil, проверка отчёта мода
+npm test                    # сквозной тест: аккаунты, ротация токенов, проверка отчёта мода
 ```
 
-Чтобы лаунчер в dev ходил в локальный бэкенд, временно поменяйте `apiBase`/`yggdrasilUrl` в `config.ts`
+Чтобы лаунчер в dev ходил в локальный бэкенд, временно поменяйте `apiBase` в `config.ts`
 (требуется HTTPS — удобнее всего поднять бэкенд за nginx/caddy с сертификатом или использовать тестовый поддомен).
 
 ## Единый конфиг: ссылки, соцсети, сервер
@@ -145,10 +143,10 @@ npm test                    # сквозной тест: вход, ротаци�
 | Поле | Что это |
 | --- | --- |
 | `site`, `donateUrl`, `supportUrl` | ссылки сайта; донат открывается в браузере, в лаунчере платежей нет. Регистрация — прямо в лаунчере |
-| `BACKEND_HOST` | поддомен бэкенда (`api.arbuzikland.fun`): из него собираются `apiBase`, `yggdrasilUrl`, `gameUpdatesBase`, `launcherUpdatesBase` |
+| `BACKEND_HOST` | поддомен бэкенда (`api.arbuzikland.fun`): из него собираются `apiBase`, `gameUpdatesBase`, `launcherUpdatesBase` |
 | `apiBase` | API сайта (`https://api.arbuzikland.fun/api`), только HTTPS |
 | `server.host`, `server.port` | адрес Minecraft-сервера (quick play при запуске). Тот же адрес — в `guard-mod/.../ArbuzikGuard.java` (`SERVER_ADDRESS`) |
-| `yggdrasilUrl` | Yggdrasil для authlib-injector |
+| `microsoftClientId` | ID приложения Azure для входа по лицензии; берётся из `ARBUZIK_MS_CLIENT_ID`, пусто — кнопки нет |
 | `gameUpdatesBase` | где лежит `manifest.json` клиента |
 | `manifestPublicKey` | публичный Ed25519-ключ (вывод `npm run keygen`); при сборке берётся из `ARBUZIK_MANIFEST_PUBLIC_KEY`, без него `dist:*` остановится |
 | `downloadHosts` | хосты, с которых можно качать файлы игры |
@@ -170,7 +168,8 @@ cd backend && npm run keygen -- --write
 | `JWT_SECRET` | подпись access-токенов | — |
 | `MANIFEST_PRIVATE_KEY` | подпись `manifest.json` | **только** на машине, где собирается клиент |
 | `MANIFEST_PUBLIC_KEY` | проверка манифеста на бэкенде | значение → `manifestPublicKey` в `config.ts` |
-| `YGG_PRIVATE_KEY` | RSA-подпись текстур Yggdrasil | — |
+| `AUTHME_DB` | доступ к базе аккаунтов | те же данные — `plugins/AuthMe/config.yml` |
+| `MS_CLIENT_SECRET` | вход через Microsoft на сайте | — |
 | `SERVER_API_SECRET` | плагин ↔ бэкенд | `plugins/ArbuzikGuard/config.yml` → `api-secret` |
 | `ADMIN_TOKEN` | админ-эндпоинты (новости, вайп, промокоды) | — |
 
@@ -240,7 +239,7 @@ curl -X POST https://api.arbuzikland.fun/api/admin/wipe -H "X-Admin-Token: $ADMI
 3. **Сборка и подпись** (на машине с `MANIFEST_PRIVATE_KEY`):
    ```bash
    cd backend
-   npm run client:prepare   # качает Mojang/Fabric/Modrinth/Temurin/authlib-injector, сверяет хеши источников
+   npm run client:prepare   # качает Mojang/Fabric/Modrinth/Temurin, сверяет хеши источников
    npm run client:sign      # проверяет файлы, ставит version = опубликованная + 1, подписывает
    ```
    Итоговые версии модов — в `client-work/mods.lock.json`.
@@ -252,7 +251,7 @@ curl -X POST https://api.arbuzikland.fun/api/admin/wipe -H "X-Admin-Token: $ADMI
 Подробности:
 - Файлы Mojang, Fabric и моды **не перезаливаются**: в манифесте ссылка на официальный CDN
   (piston-data.mojang.com, libraries.minecraft.net, maven.fabricmc.net, cdn.modrinth.com) и наш SHA-256.
-  Со своего сервера раздаются только Java (Temurin, GPLv2+CE — разрешено), authlib-injector и ваши файлы.
+  Со своего сервера раздаются только Java (Temurin, GPLv2+CE — разрешено) и ваши файлы.
 - **Откат**: лаунчер не принимает манифест с версией меньше уже виденной. Чтобы откатиться, соберите старый
   состав и подпишите заново — версия всё равно увеличится.
 - Поменяли конфиг в `client-dist/` руками? `npm run client:sign -- --rehash`.
@@ -270,20 +269,20 @@ curl -X POST https://api.arbuzikland.fun/api/admin/wipe -H "X-Admin-Token: $ADMI
    «Доступно обновление — Перезапустить». Если игра запущена, обновление установится при выходе.
 5. Опишите изменения: `POST /api/admin/changelog {"version":"1.0.1","changes":["…"]}` — они появятся во вкладке «Новости».
 
-## Minecraft-сервер: Paper + authlib-injector + ArbuzikGuard
+## Minecraft-сервер: Paper + AuthMe + ArbuzikGuard
 
-1. Paper 1.21.11, рядом `authlib-injector.jar` ([authlib-injector.yushi.moe](https://authlib-injector.yushi.moe/)).
-2. Запуск — `deploy/minecraft/start.sh` (ключевое: `-javaagent:authlib-injector.jar=https://api.arbuzikland.fun/api/yggdrasil`).
-3. `server.properties`: `online-mode=true`, `enforce-secure-profile=false` (подпись чата Mojang у нас не используется).
-   Если сервер за Velocity/BungeeCord — authlib-injector и `online-mode` ставятся на прокси, ArbuzikGuard — на бэкенд-серверы,
-   а forwarding должен быть modern (Velocity) с секретом.
-4. Плагины: **ArbuzikGuard** (этот репозиторий), **Grim** (античит), по желанию CoreProtect.
-5. `plugins/ArbuzikGuard/config.yml`: `api-url` (бэкенд, лучше напрямую `http://127.0.0.1:8080/api`), `api-secret` = `SERVER_API_SECRET`.
+1. Paper 1.21.11, `server.properties`: `online-mode=false`, `enforce-secure-profile=false`. Запуск — `deploy/minecraft/start.sh`.
+2. Плагины: **AuthMe 6.1+** (сборка Paper), **PacketEvents 2.15+**, **ArbuzikGuard** (этот репозиторий), **Grim** (античит),
+   по желанию CoreProtect.
+3. `deploy/minecraft/AuthMe/config.yml` → `plugins/AuthMe/config.yml`: та же база, что в `AUTHME_DB` бэкенда, `caching: false`.
+4. `plugins/ArbuzikGuard/config.yml`: `api-url` (бэкенд, лучше напрямую `http://127.0.0.1:8080/api`), `api-secret` = `SERVER_API_SECRET`.
+
+Подробно, вместе с базой и Microsoft: [docs/OPEN-FOR-PLAYERS.md](docs/OPEN-FOR-PLAYERS.md).
 
 Сборка плагина и мода (нужен JDK 21 и доступ к maven.fabricmc.net / repo.papermc.io):
 
 ```bash
-cd server-plugin && ./gradlew build     # → build/libs/ArbuzikGuard-1.0.0.jar
+cd server-plugin && ./gradlew build     # → build/libs/ArbuzikGuard-1.1.0.jar
 cd guard-mod && ./gradlew build         # → build/libs/arbuzik-guard-1.0.0.jar → в backend/client-overrides/mods/
 cd client-mod && ./gradlew build        # → build/libs/arbuzik-client-0.1.0.jar → туда же
 ```
@@ -318,8 +317,10 @@ cd client-mod && ./gradlew build        # → build/libs/arbuzik-client-0.1.0.ja
 | GET | `/profile/me` | Bearer | `profile: {name, uuid, rank, rankColor, balance, skinUrl, slimModel, createdAt, stats[], links[]}` |
 | POST | `/promo/redeem` `{code}` | Bearer | `message` |
 | GET | `/launcher/changelog` | — | `entries: [{version, date, changes[]}]` |
-| POST | `/launcher/game-session` | Bearer | `accessToken` (Yggdrasil), `uuid`, `name`, `guardKey` |
-| * | `/yggdrasil/…` | — | Yggdrasil API для authlib-injector |
+| POST | `/launcher/game-session` | Bearer | `accessToken`, `uuid`, `name`, `guardKey` |
+| GET | `/auth/nick/:name` | — | `valid`, `available` — свободен ли ник |
+| POST / DELETE | `/auth/licence…` | — / Bearer | вход по лицензии, привязка и отвязка |
+| * | `/site/…` | cookie | личный кабинет сайта (`backend/src/routes/site.ts`) |
 | POST | `/internal/guard/verify` | X-Server-Secret | проверка отчёта мода (для плагина) |
 | * | `/admin/…` | X-Admin-Token | новости, вайп, промокоды, changelog, лог проверок |
 
@@ -373,9 +374,10 @@ mp4/webm, только `https://` с `arbuzikland.fun` и его поддоме�
 - совместимость подписи: манифест, подписанный `sign-manifest.ts`, принимается кодом лаунчера; подмена хеша
   и URL на чужой хост — отклоняются;
 - бэкенд: `npm test` — регистрация/вход, ротация refresh с обнаружением повторного использования, игровая
-  сессия, Yggdrasil `join`/`hasJoined` с проверкой RSA-подписи текстур, одноразовый `serverId`, отказ
-  `authserver/authenticate`, проверка отчёта мода (подпись, nonce, лишний/недостающий jar, чужой mod id),
-  выход со всех устройств.
+  сессия, проверка отчёта мода (подпись, nonce, лишний/недостающий jar, чужой mod id),
+  выход со всех устройств;
+- общие аккаунты: Paper 1.21.11 + AuthMe + ArbuzikGuard + MariaDB + бэкенд и бот вместо игрока — регистрация на
+  сайте и вход в игре, регистрация в игре и вход на сайте, занятый ник, автовход из лаунчера, поддельная подпись.
 
 Не проверено (нет Windows/сети/игрового сервера в среде сборки) — проверьте у себя:
 - **NSIS-установщик exe** и подпись кода — собирайте на Windows (`npm run dist:win`);
@@ -384,7 +386,8 @@ mp4/webm, только `https://` с `arbuzikland.fun` и его поддоме�
 - **компиляция мода и плагина** (нет доступа к maven.fabricmc.net и repo.papermc.io): код написан под
   Yarn-маппинги и Paper API 1.21.x, но версии в `gradle.properties` нужно сверить, а мелкие несовпадения имён
   (если Yarn что-то переименовал в 1.21.11) — поправить по ошибкам компилятора;
-- реальная загрузка клиента и запуск Java, полный цикл «лаунчер → игра → сервер» на Paper с authlib-injector.
+- реальная загрузка клиента и запуск Java, полный цикл «лаунчер → игра → сервер»;
+- вход по настоящей лицензии (Microsoft, Mojang): нужны приложение Azure и купленная игра.
 
 > Отладка: fuses отключают `--inspect`, поэтому Playwright `_electron.launch` к собранному приложению не
 > подключится — используйте `--remote-debugging-port` или `npm run dev`. В Linux-контейнере под root Chromium

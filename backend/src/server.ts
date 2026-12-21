@@ -5,7 +5,9 @@ import { ApiError, sendError } from './lib/auth.js';
 import { authRoutes } from './routes/auth.js';
 import { dataRoutes } from './routes/data.js';
 import { adminRoutes } from './routes/admin.js';
-import { gameSessionRoute, yggdrasilRoutes } from './yggdrasil/routes.js';
+import { gameSessionRoute } from './routes/game.js';
+import { siteRoutes } from './routes/site.js';
+import { checkAccounts } from './accounts/store.js';
 import { guardRoutes } from './internal/guard.js';
 
 export async function buildApp() {
@@ -17,8 +19,8 @@ export async function buildApp() {
 
   // Проверяем секреты сразу при старте, а не при первом запросе.
   void env.jwtSecret;
-  void env.yggPrivateKey;
   void env.serverApiSecret;
+  await checkAccounts();
 
   await app.register(rateLimit, { global: true, max: 300, timeWindow: '1 minute' });
 
@@ -35,7 +37,7 @@ export async function buildApp() {
     reply.header('X-Content-Type-Options', 'nosniff');
   });
 
-  // Всё API сайта/лаунчера — под /api (как apiBase в config.js сайта).
+  // Всё API сайта/лаунчера — под /api; кабинет сайта — /api/site (accountApi в config.js сайта).
   await app.register(
     async (api) => {
       await api.register(authRoutes);
@@ -43,7 +45,7 @@ export async function buildApp() {
       await api.register(gameSessionRoute);
       await api.register(guardRoutes);
       await api.register(adminRoutes);
-      await api.register(yggdrasilRoutes, { prefix: '/yggdrasil' });
+      await api.register(siteRoutes, { prefix: '/site' });
     },
     { prefix: '/api' },
   );

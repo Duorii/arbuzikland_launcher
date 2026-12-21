@@ -4,19 +4,14 @@ import { SignJWT, jwtVerify } from 'jose';
 import { db, tx, userById, type UserRow } from '../db.js';
 import { env } from '../env.js';
 import { randomToken, sha256 } from './crypto.js';
+import { ApiError } from './errors.js';
+import { credOf, siteUser, type Login } from '../accounts/service.js';
+import { findAccount, type GameAccount } from '../accounts/store.js';
+
+export { ApiError };
 
 export const ACCESS_TTL_SEC = 15 * 60;
 export const REFRESH_TTL_MS = 30 * 86400_000;
-
-export class ApiError extends Error {
-  constructor(
-    public status: number,
-    message: string,
-    public code = 'error',
-  ) {
-    super(message);
-  }
-}
 
 export interface SessionRow {
   id: string;
@@ -30,6 +25,7 @@ export interface SessionRow {
   last_seen: number;
   expires_at: number;
   revoked: number;
+  cred: string;
 }
 
 /** Админ ли игрок: решает только список ADMIN_NAMES на сервере. */
@@ -52,16 +48,34 @@ async function accessToken(u: UserRow, sid: string): Promise<string> {
     .sign(env.jwtSecret);
 }
 
-/** Новая сессия устройства: access (15 мин) + refresh (30 дней, в БД только хеш). */
-export async function createSession(u: UserRow, device: string, client: string, ip: string) {
+/** Запись о входе с устройства: в БД только хеш токена и отпечаток пароля. */
+function insertSession({ account, user }: Login, device: string, client: string, ip: string, ttlMs: number) {
   const sid = crypto.randomUUID();
-  const refresh = randomToken();
+  const token = randomToken();
   const now = Date.now();
   db.prepare(
-    `INSERT INTO sessions (id, user_id, token_hash, device, client, ip, created_at, last_seen, expires_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-  ).run(sid, u.id, sha256(refresh), device.slice(0, 80), client.slice(0, 20), ip, now, now, now + REFRESH_TTL_MS);
-  return { accessToken: await accessToken(u, sid), expiresIn: ACCESS_TTL_SEC, refreshToken: refresh, account: accountOf(u) };
+    `INSERT INTO sessions (id, user_id, token_hash, device, client, ip, created_at, last_seen, expires_at, cred)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  ).run(sid, user.id, sha256(token), device.slice(0, 80), client.slice(0, 20), ip, now, now, now + ttlMs, credOf(account));
+  return { sid, token };
+}
+
+/** Жив ли аккаунт сессии: не удалён, не перерегистрирован, пароль с момента входа не менялся (в игре — тоже). */
+async function liveAccount(s: SessionRow): Promise<Login | null> {
+  const u = userById(s.user_id);
+  const account = u && (await findAccount(u.name));
+  if (!account || credOf(account) !== s.cred) {
+    db.prepare('UPDATE sessions SET revoked = 1 WHERE id = ?').run(s.id);
+    db.prepare('DELETE FROM game_sessions WHERE session_id = ?').run(s.id);
+    return null;
+  }
+  return { account, user: siteUser(account) };
+}
+
+/** Сессия лаунчера: access (15 мин) + refresh (30 дней). */
+export async function createSession(l: Login, device: string, client: string, ip: string) {
+  const { sid, token } = insertSession(l, device, client, ip, REFRESH_TTL_MS);
+  return { accessToken: await accessToken(l.user, sid), expiresIn: ACCESS_TTL_SEC, refreshToken: token, account: accountOf(l.user) };
 }
 
 /**
@@ -70,29 +84,56 @@ export async function createSession(u: UserRow, device: string, client: string, 
  */
 export async function rotateSession(refresh: string, ip: string) {
   const h = sha256(refresh);
+  const expired = () => new ApiError(401, 'Сессия истекла, войдите снова', 'session_expired');
+  const s = db.prepare('SELECT * FROM sessions WHERE token_hash = ?').get(h) as SessionRow | undefined;
+  if (!s) {
+    db.prepare('UPDATE sessions SET revoked = 1 WHERE prev_hash = ?').run(h);
+    throw expired();
+  }
+  if (s.revoked || s.expires_at < Date.now()) throw expired();
+  const live = await liveAccount(s);
+  if (!live) throw expired();
+  const next = randomToken();
   const now = Date.now();
-  const res = tx(() => {
-    const s = db.prepare('SELECT * FROM sessions WHERE token_hash = ?').get(h) as SessionRow | undefined;
-    if (!s) {
-      const reused = db.prepare('SELECT * FROM sessions WHERE prev_hash = ?').get(h) as SessionRow | undefined;
-      if (reused) db.prepare('UPDATE sessions SET revoked = 1 WHERE id = ?').run(reused.id);
-      return null;
-    }
-    if (s.revoked || s.expires_at < now) return null;
-    const next = randomToken();
-    db.prepare('UPDATE sessions SET prev_hash = token_hash, token_hash = ?, last_seen = ?, ip = ?, expires_at = ? WHERE id = ?').run(
-      sha256(next),
-      now,
-      ip,
-      now + REFRESH_TTL_MS,
-      s.id,
-    );
-    return { s, next };
-  });
-  if (!res) throw new ApiError(401, 'Сессия истекла, войдите снова', 'session_expired');
-  const u = userById(res.s.user_id);
-  if (!u) throw new ApiError(401, 'Аккаунт не найден', 'session_expired');
-  return { accessToken: await accessToken(u, res.s.id), expiresIn: ACCESS_TTL_SEC, refreshToken: res.next, account: accountOf(u) };
+  // Условие по token_hash: из двух одновременных обновлений пройдёт только одно.
+  const r = db
+    .prepare('UPDATE sessions SET prev_hash = token_hash, token_hash = ?, last_seen = ?, ip = ?, expires_at = ? WHERE id = ? AND token_hash = ? AND revoked = 0')
+    .run(sha256(next), now, ip, now + REFRESH_TTL_MS, s.id, h);
+  if (!r.changes) throw expired();
+  return { accessToken: await accessToken(live.user, s.id), expiresIn: ACCESS_TTL_SEC, refreshToken: next, account: accountOf(live.user) };
+}
+
+/** Сессия сайта: один токен в cookie HttpOnly, проверяется в базе при каждом запросе. */
+export function createSiteSession(l: Login, device: string, ip: string, remember: boolean): { token: string; maxAgeSec: number | null } {
+  const { token } = insertSession(l, device, 'site', ip, remember ? REFRESH_TTL_MS : 86400_000);
+  return { token, maxAgeSec: remember ? REFRESH_TTL_MS / 1000 : null };
+}
+
+export async function siteSession(token: string | undefined): Promise<(Login & { sid: string }) | null> {
+  if (!token) return null;
+  const s = db.prepare(`SELECT * FROM sessions WHERE token_hash = ? AND client = 'site'`).get(sha256(token)) as SessionRow | undefined;
+  if (!s || s.revoked || s.expires_at < Date.now()) return null;
+  const live = await liveAccount(s);
+  if (!live) return null;
+  db.prepare('UPDATE sessions SET last_seen = ? WHERE id = ?').run(Date.now(), s.id);
+  return { ...live, sid: s.id };
+}
+
+/** Пароль сменили из этой сессии: она остаётся, остальные завершаются. */
+export function keepOnlySession(userId: number, sid: string, account: GameAccount): void {
+  db.prepare('UPDATE sessions SET cred = ? WHERE id = ?').run(credOf(account), sid);
+  revokeOthers(userId, sid);
+}
+
+export function revokeOthers(userId: number, sid: string): void {
+  db.prepare('UPDATE sessions SET revoked = 1 WHERE user_id = ? AND id != ?').run(userId, sid);
+  db.prepare('DELETE FROM game_sessions WHERE user_id = ? AND session_id != ?').run(userId, sid);
+}
+
+export function activeSessions(userId: number): SessionRow[] {
+  return db
+    .prepare('SELECT * FROM sessions WHERE user_id = ? AND revoked = 0 AND expires_at > ? ORDER BY last_seen DESC LIMIT 50')
+    .all(userId, Date.now()) as unknown as SessionRow[];
 }
 
 export interface AuthCtx {

@@ -1,6 +1,6 @@
 [Unit]
-Description=Arbuzik Land backend (API, Yggdrasil)
-After=network.target
+Description=Arbuzik Land backend (API, аккаунты)
+After=network.target mariadb.service
 
 [Service]
 Type=simple

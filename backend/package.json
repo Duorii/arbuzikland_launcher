@@ -3,8 +3,10 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Пример бэкенда Arbuzik Land: аккаунты, Yggdrasil (authlib-injector), API лаунчера, подпись manifest.json",
-  "engines": { "node": ">=22.13" },
+  "description": "Бэкенд Arbuzik Land: общие с AuthMe аккаунты, API сайта и лаунчера, подпись manifest.json",
+  "engines": {
+    "node": ">=22.13"
+  },
   "scripts": {
     "dev": "tsx watch --env-file=.env src/server.ts",
     "start": "node --env-file=.env dist/src/server.js",
@@ -18,8 +20,10 @@
   },
   "dependencies": {
     "@fastify/rate-limit": "^11.3.0",
+    "bcryptjs": "^3.0.3",
     "fastify": "^5.12.8",
-    "jose": "^6.3.0"
+    "jose": "^6.3.0",
+    "mysql2": "^3.27.0"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",

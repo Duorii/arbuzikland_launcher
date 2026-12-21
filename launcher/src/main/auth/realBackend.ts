@@ -12,6 +12,15 @@ export const realBackend: Backend = {
       method: 'POST',
       body: { name, password, email, device, client: 'launcher' },
     }),
+  licenceChallenge: async () => (await apiFetch<Ok<{ serverId: string }>>('/auth/licence/challenge', { method: 'POST', body: {} })).serverId,
+  licenceLogin: (serverId, name, device) =>
+    apiFetch<Ok<LoginResponse>>('/auth/licence/login', { method: 'POST', body: { serverId, name, device } }),
+  linkLicence: async (token, serverId, name) => {
+    await apiFetch('/auth/licence/link', { method: 'POST', token, body: { serverId, name } });
+  },
+  unlinkLicence: async (token) => {
+    await apiFetch('/auth/licence', { method: 'DELETE', token });
+  },
   refresh: (refreshToken) => apiFetch<Ok<LoginResponse>>('/auth/refresh', { method: 'POST', body: { refreshToken } }),
   logout: async (refreshToken) => {
     await apiFetch('/auth/logout', { method: 'POST', body: { refreshToken } });
@@ -36,8 +45,8 @@ export const realBackend: Backend = {
   redeemPromo: async (token, code) =>
     (await apiFetch<Ok<{ message: string }>>('/promo/redeem', { method: 'POST', token, body: { code } })).message,
   changelog: async () => (await apiFetch<Ok<{ entries: ChangelogEntry[] }>>('/launcher/changelog')).entries,
-  gameSession: (token) =>
-    apiFetch<Ok<GameSession>>('/launcher/game-session', { method: 'POST', token, body: { client: 'launcher' } }),
+  gameSession: (token, licensed) =>
+    apiFetch<Ok<GameSession>>('/launcher/game-session', { method: 'POST', token, body: { licensed } }),
 
   adminNews: async (token, n) => {
     await apiFetch('/admin/news', { method: 'POST', token, body: n });

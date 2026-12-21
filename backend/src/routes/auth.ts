@@ -1,11 +1,9 @@
 import type { FastifyInstance } from 'fastify';
-import { db, userByName } from '../db.js';
-import { env } from '../env.js';
-import { dummyVerify, hashPassword, newUuid, offlineUuid, sha256, verifyPassword } from '../lib/crypto.js';
-import { ApiError, authenticate, createSession, revokeAll, rotateSession, type SessionRow } from '../lib/auth.js';
-
-export const NAME_RE = /^[A-Za-z0-9_]{3,16}$/;
-const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
+import { db } from '../db.js';
+import { changePassword, licenceLogin, linkLicence, login, nickStatus, register, unlinkLicence } from '../accounts/service.js';
+import { ApiError, activeSessions, authenticate, createSession, keepOnlySession, revokeAll, rotateSession } from '../lib/auth.js';
+import { sha256 } from '../lib/crypto.js';
+import { newChallenge, verifyChallenge } from '../lib/microsoft.js';
 
 const str = (v: unknown, max: number) => (typeof v === 'string' && v.length <= max ? v : '');
 
@@ -15,48 +13,53 @@ function maskIp(ip: string): string {
   return p.length === 4 ? `${p[0]}.***.***.${p[3]}` : ip;
 }
 
-function checkPassword(pw: string): void {
-  if (pw.length < 8) throw new ApiError(400, 'Пароль — от 8 символов', 'weak_password');
-  if (pw.length > 128) throw new ApiError(400, 'Слишком длинный пароль', 'weak_password');
-}
-
 /**
- * Аккаунты — общие для сайта, игры и лаунчера.
+ * Вход лаунчера. Аккаунты общие с сайтом и сервером: они лежат в таблице AuthMe (accounts/).
  * Ответы: { ok: true, ... } либо { ok: false, error, code }.
  */
 export async function authRoutes(app: FastifyInstance) {
   const strict = { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } };
 
+  const session = (l: Awaited<ReturnType<typeof login>>, b: Record<string, unknown>, ip: string) =>
+    createSession(l, str(b.device, 80) || 'Неизвестное устройство', 'launcher', ip);
+
+  app.get('/auth/nick/:name', { config: { rateLimit: { max: 60, timeWindow: '1 minute' } } }, async (req) => ({
+    ok: true,
+    ...(await nickStatus(str((req.params as { name: string }).name, 64))),
+  }));
+
   app.post('/auth/register', strict, async (req) => {
     const b = (req.body ?? {}) as Record<string, unknown>;
-    const name = str(b.name, 16);
-    const password = str(b.password, 128);
-    const email = str(b.email, 254).trim() || null;
-    if (!NAME_RE.test(name)) throw new ApiError(400, 'Ник: 3–16 символов — латиница, цифры и _', 'bad_name');
-    checkPassword(password);
-    if (email && !EMAIL_RE.test(email)) throw new ApiError(400, 'Некорректный e-mail', 'bad_email');
-    if (userByName(name)) throw new ApiError(409, 'Этот ник уже занят', 'name_taken');
-    const pass = await hashPassword(password);
-    try {
-      db.prepare('INSERT INTO users (name, uuid, pass, email) VALUES (?, ?, ?, ?)').run(name, env.uuidMode === 'offline' ? offlineUuid(name) : newUuid(), pass, email);
-    } catch {
-      throw new ApiError(409, 'Этот ник уже занят', 'name_taken');
-    }
-    const u = userByName(name)!;
-    return { ok: true, ...(await createSession(u, str(b.device, 80) || 'Неизвестное устройство', str(b.client, 20) || 'site', req.ip)) };
+    const l = await register(str(b.name, 16), str(b.password, 128), str(b.email, 254).trim() || null, req.ip);
+    return { ok: true, ...(await session(l, b, req.ip)) };
   });
 
   app.post('/auth/login', strict, async (req) => {
     const b = (req.body ?? {}) as Record<string, unknown>;
-    const name = str(b.name, 16);
-    const password = str(b.password, 128);
-    const u = NAME_RE.test(name) ? userByName(name) : undefined;
-    if (!u) {
-      await dummyVerify(password);
-      throw new ApiError(401, 'Неверный ник или пароль', 'bad_credentials');
-    }
-    if (!(await verifyPassword(password, u.pass))) throw new ApiError(401, 'Неверный ник или пароль', 'bad_credentials');
-    return { ok: true, ...(await createSession(u, str(b.device, 80) || 'Неизвестное устройство', str(b.client, 20) || 'site', req.ip)) };
+    const l = await login(str(b.name, 16), str(b.password, 128), req.ip);
+    return { ok: true, ...(await session(l, b, req.ip)) };
+  });
+
+  // ---- лицензия: лаунчер подтверждает её у Mojang одноразовым кодом (lib/microsoft.ts) ----
+  app.post('/auth/licence/challenge', strict, async () => ({ ok: true, serverId: newChallenge() }));
+
+  app.post('/auth/licence/login', strict, async (req) => {
+    const b = (req.body ?? {}) as Record<string, unknown>;
+    const l = await licenceLogin(await verifyChallenge(str(b.serverId, 64), str(b.name, 16)), req.ip);
+    return { ok: true, ...(await session(l, b, req.ip)) };
+  });
+
+  app.post('/auth/licence/link', strict, async (req) => {
+    const { user } = await authenticate(req);
+    const b = (req.body ?? {}) as Record<string, unknown>;
+    await linkLicence(user, await verifyChallenge(str(b.serverId, 64), str(b.name, 16)));
+    return { ok: true };
+  });
+
+  app.delete('/auth/licence', strict, async (req) => {
+    const { user } = await authenticate(req);
+    await unlinkLicence(user);
+    return { ok: true };
   });
 
   app.post('/auth/refresh', { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } }, async (req) => {
@@ -81,12 +84,9 @@ export async function authRoutes(app: FastifyInstance) {
 
   app.get('/auth/sessions', async (req) => {
     const { user, sid } = await authenticate(req);
-    const rows = db
-      .prepare('SELECT * FROM sessions WHERE user_id = ? AND revoked = 0 AND expires_at > ? ORDER BY last_seen DESC LIMIT 50')
-      .all(user.id, Date.now()) as unknown as SessionRow[];
     return {
       ok: true,
-      sessions: rows.map((s) => ({
+      sessions: activeSessions(user.id).map((s) => ({
         id: s.id,
         device: s.device,
         ip: maskIp(s.ip),
@@ -108,14 +108,7 @@ export async function authRoutes(app: FastifyInstance) {
   app.post('/auth/password', strict, async (req) => {
     const { user, sid } = await authenticate(req);
     const b = (req.body ?? {}) as Record<string, unknown>;
-    const oldPw = str(b.oldPassword, 128);
-    const newPw = str(b.newPassword, 128);
-    checkPassword(newPw);
-    if (!(await verifyPassword(oldPw, user.pass))) throw new ApiError(403, 'Текущий пароль неверен', 'bad_credentials');
-    db.prepare('UPDATE users SET pass = ? WHERE id = ?').run(await hashPassword(newPw), user.id);
-    // Смена пароля завершает все остальные сессии.
-    db.prepare('UPDATE sessions SET revoked = 1 WHERE user_id = ? AND id != ?').run(user.id, sid);
-    db.prepare('DELETE FROM game_sessions WHERE user_id = ? AND session_id != ?').run(user.id, sid);
+    keepOnlySession(user.id, sid, await changePassword(user, str(b.oldPassword, 128), str(b.newPassword, 128)));
     return { ok: true };
   });
 }

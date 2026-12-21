@@ -81,7 +81,7 @@ function ServerCard({ settings, onChange }: { settings: Settings; onChange: (p: 
       </div>
       <p className="hint" style={{ marginTop: 10 }}>
         Сейчас: <b>{current || MAIN}</b>. Свой адрес работает только у админов — обычные игроки всегда идут на основной сервер.
-        Для localhost на тестовом Paper выставьте <code>online-mode=false</code> или запустите его с тем же authlib-injector, что и основной.
+        Для localhost на тестовом Paper выставьте <code>online-mode=false</code>.
       </p>
     </section>
   );

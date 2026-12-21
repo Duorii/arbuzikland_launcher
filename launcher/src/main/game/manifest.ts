@@ -39,7 +39,6 @@ export interface Manifest {
     versionName: string;
     jvmArgs: string[];
     gameArgs: string[];
-    authlibInjector: string;
     platforms: Record<string, PlatformLaunch>;
   };
 }
@@ -61,7 +60,7 @@ function validate(m: any): Manifest {
   assertHttps(m.assets.baseUrl, CONFIG.downloadHosts);
   const l = m.launch;
   if (!l || typeof l.mainClass !== 'string' || !Array.isArray(l.jvmArgs) || !Array.isArray(l.gameArgs)) fail('launch');
-  if (typeof l.authlibInjector !== 'string' || typeof l.platforms !== 'object') fail('launch.platforms');
+  if (typeof l.platforms !== 'object') fail('launch.platforms');
   return m as Manifest;
 }
 

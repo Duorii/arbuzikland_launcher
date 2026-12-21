@@ -4,7 +4,7 @@
  * Секретов здесь быть не должно: файл попадает в сборку и виден любому.
  */
 /**
- * Хост бэкенда: API, Yggdrasil, файлы клиента, обновления лаунчера, скины.
+ * Хост бэкенда: API, файлы клиента, обновления лаунчера, скины.
  * Отдельный поддомен, потому что сам сайт arbuzikland.fun живёт на Vercel.
  * DNS: A-запись api.arbuzikland.fun → IP сервера, где запущены backend и nginx (deploy/nginx).
  */
@@ -39,8 +39,11 @@ export const CONFIG = {
   /** Адрес Minecraft-сервера, вшит в лаунчер (quick play + список серверов в моде). */
   server: { host: 'play.arbuzikland.fun', port: 25565 },
 
-  /** Yggdrasil API для authlib-injector (наш сервер авторизации). */
-  yggdrasilUrl: `${BACKEND}/api/yggdrasil`,
+  /**
+   * Вход по лицензии: ID приложения Azure (не секрет). Пусто — кнопки «Войти через Microsoft» нет.
+   * В GitHub Actions — переменная репозитория MS_CLIENT_ID. Как получить: docs/OPEN-FOR-PLAYERS.md.
+   */
+  microsoftClientId: process.env.ARBUZIK_MS_CLIENT_ID || '',
 
   /** Сервер обновлений клиента игры. Внутри: manifest.json и файлы. */
   gameUpdatesBase: `${BACKEND}/client/`,

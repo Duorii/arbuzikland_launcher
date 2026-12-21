@@ -1,18 +1,21 @@
-# ArbuzikGuard — проверка клиента Arbuzik Land.
-# Сервер ОБЯЗАТЕЛЬНО должен работать с authlib-injector и online-mode=true (см. README).
+# ArbuzikGuard — вход на сервер из Arbuzik Land Client без /login.
+#
+# Игрок уже вошёл в аккаунт в лаунчере. Мод arbuzik-guard подтверждает это подписью, бэкенд её
+# проверяет, и плагин сам входит в AuthMe. Все остальные (другие лаунчеры) вводят пароль в окне AuthMe.
+# Сервер работает с online-mode=false.
 
 # Бэкенд (тот же, что у сайта). Эндпоинт /api/internal/... закройте от внешнего мира в nginx.
 api-url: "http://127.0.0.1:8080/api"
 # = SERVER_API_SECRET из backend/.env
 api-secret: "CHANGE_ME"
 
-# Сколько секунд ждать отчёт от клиента после входа
+# true — пускать ТОЛЬКО из нашего лаунчера и только с модами из manifest.json.
+# false — пускать с любого лаунчера: пароль проверяет AuthMe, моды — HandShaker.
+require-launcher: false
+# Сколько секунд ждать ответ лаунчера (только для require-launcher: true)
 timeout-seconds: 15
-# Пока клиент не прошёл проверку — игрок не может двигаться, писать, ломать/ставить блоки
-freeze-until-verified: true
 
 messages:
   no-mod: "<red>Вход на Arbuzik Land возможен только через <gold>Arbuzik Land Client</gold>.\n<gray>Скачайте лаунчер: <white>arbuzikland.fun"
   rejected: "<red>Клиент не прошёл проверку (<white><reason></white>).\n<gray>Нажмите «Проверить и восстановить файлы» в настройках лаунчера."
   backend-down: "<yellow>Сервер авторизации временно недоступен. Попробуйте через минуту."
-  verifying: "<gray>Проверяем клиент…"

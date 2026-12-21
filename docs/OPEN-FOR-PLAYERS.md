@@ -1,26 +1,34 @@
-# Как открыть вход через лаунчер для всех игроков
+# Как открыть вход для всех игроков
 
-Код лаунчера и бэкенда уже умеет всё нужное: игрок скачивает лаунчер, регистрируется прямо в нём
-(ник + пароль), жмёт «Играть», и сервер пускает его по нашему Yggdrasil. Чтобы это заработало не
-только в демо-режиме, а у любого игрока, нужно один раз поднять бэкенд и собрать «полный» лаунчер.
+Аккаунт у игрока один: ник и пароль. Зарегистрироваться и войти можно на сайте, в лаунчере или прямо на
+сервере (`/register`, `/login`), занятый ник второй раз не зарегистрировать нигде. Все аккаунты лежат в одной
+таблице плагина **AuthMe**, её же читает и пишет бэкенд. Чтобы это заработало, нужно один раз поднять бэкенд,
+поставить AuthMe и собрать «полный» лаунчер.
 
 ```
-Игрок ── Arbuzik Land Client ──▶ https://api.arbuzikland.fun   (VPS: backend + nginx)
-                                     /api       вход, регистрация, профиль, новости
-                                     /api/yggdrasil   авторизация для игры и сервера
-                                     /client    файлы игры + manifest.json
-                                     /launcher  обновления лаунчера
-       └── Minecraft ──────────▶ play.arbuzikland.fun   (Paper + authlib-injector)
-Сайт arbuzikland.fun остаётся на Vercel и ничего из этого не обслуживает.
+Сайт arbuzikland.fun (Vercel) ─┐
+Arbuzik Land Client ───────────┼─▶ https://api.arbuzikland.fun   (VPS: backend + nginx)
+                               │        │
+                               │        ▼
+                               │   MariaDB, таблица authme  ◀── здесь все аккаунты
+                               │        ▲
+Любой лаунчер с модами ────────┴─▶ play.arbuzikland.fun   (Paper + AuthMe, online-mode=false)
 ```
+
+Как игрок попадает на сервер:
+
+| Откуда | Что нужно |
+| --- | --- |
+| Arbuzik Land Client | вошёл в лаунчере, на сервере `/login` не нужен (плагин ArbuzikGuard) |
+| Любой лаунчер, привязана лицензия | `/login` не нужен (AuthMe сверяет лицензию с Mojang) |
+| Любой лаунчер, без лицензии | окно с паролем при входе |
 
 ## Что понадобится
 
-- **VPS на Linux** (Ubuntu 22.04/24.04) с публичным IP: 1 ГБ ОЗУ хватит для бэкенда. Можно тот же сервер,
-  где стоит Minecraft.
+- **VPS на Linux** (Ubuntu 22.04/24.04) с публичным IP: 1–2 ГБ ОЗУ хватит для бэкенда и базы. Проще всего тот же
+  сервер, где стоит Minecraft: тогда базу не нужно открывать наружу.
 - Доступ к **DNS домена** arbuzikland.fun.
-- Minecraft-сервер, где можно поменять **параметры запуска Java** (нужен `-javaagent`). На хостингах
-  «в один клик» без доступа к строке запуска authlib-injector не поставить — уточните у хостинга.
+- Если нужен вход через Microsoft — бесплатное приложение Azure (шаг 7). Без него работает всё остальное.
 
 ## 1. DNS
 
@@ -63,15 +71,33 @@ sudo ln -s ../sites-available/arbuzikland.conf /etc/nginx/sites-enabled/
 sudo nginx -t && sudo systemctl reload nginx
 ```
 
-В `.env` проверьте `MC_HOST`/`MC_PORT` (адрес Minecraft-сервера для онлайна) и `UUID_MODE`:
+Общая база аккаунтов:
 
-- `offline` (по умолчанию) — UUID игрока такой же, какой давал сервер без лицензии. Если сервер раньше
-  пускал всех в offline-mode, игрок, зарегистрировавший **тот же ник с тем же регистром букв**, сохранит
-  инвентарь, дома, приваты и права LuckPerms. Минус: прогресс получит тот, кто первым займёт ник, поэтому
-  сразу зарегистрируйте ники администрации и попросите игроков не тянуть с регистрацией.
-- `random` — случайный UUID, если старого мира нет или прогресс переносить не нужно.
+```bash
+sudo apt install -y mariadb-server
+sudo mariadb -e "CREATE DATABASE authme CHARACTER SET utf8mb4;
+  CREATE USER 'authme'@'127.0.0.1' IDENTIFIED BY 'ДЛИННЫЙ_ПАРОЛЬ';
+  GRANT ALL ON authme.* TO 'authme'@'127.0.0.1';"
+```
 
-Проверка: `curl https://api.arbuzikland.fun/api/yggdrasil` отдаёт JSON с `"serverName":"Arbuzik Land"`.
+Если Minecraft-сервер на другой машине, создайте такого же пользователя для её IP и откройте порт 3306 **только**
+для этого IP.
+
+В `.env` заполните:
+
+- `AUTHME_DB=mysql://authme:ДЛИННЫЙ_ПАРОЛЬ@127.0.0.1:3306/authme`;
+- `ADMIN_NAMES` — ники администрации;
+- `MC_HOST`/`MC_PORT` — адрес Minecraft-сервера для онлайна.
+
+После правки `.env`: `sudo systemctl restart arbuzik-backend`.
+
+> **Сразу зарегистрируйте все ники из `ADMIN_NAMES` и ники модераторов.** Регистрация открыта всем: кто первым
+> занял ник, тому достанутся админ-вкладка лаунчера, а на сервере — права, инвентарь, дома и приваты этого ника.
+
+UUID игрока такой же, какой даёт сервер без лицензии, поэтому прогресс со старого мира сохраняется у того же
+ника с тем же регистром букв.
+
+Проверка: `curl https://api.arbuzikland.fun/api/site/nick/Steve` отдаёт `{"ok":true,"valid":true,"available":true}`.
 
 Сохраните из `.env` значения **`MANIFEST_PUBLIC_KEY`** (для лаунчера) и **`SERVER_API_SECRET`** (для плагина).
 `MANIFEST_PRIVATE_KEY` никому не показывайте.
@@ -90,7 +116,7 @@ GitHub → Actions → **«Сборка сервера»** → Run workflow. К�
 
 ```bash
 cd /srv/arbuzik/backend
-sudo -u arbuzik npm run client:prepare     # качает Minecraft, Fabric, моды, Java, authlib-injector
+sudo -u arbuzik npm run client:prepare     # качает Minecraft, Fabric, моды, Java
 sudo -u arbuzik npm run client:sign        # подписывает manifest.json
 ```
 
@@ -101,17 +127,20 @@ sudo -u arbuzik npm run client:sign        # подписывает manifest.jso
 
 ## 5. Minecraft-сервер
 
-1. Paper **1.21.11**, рядом `authlib-injector.jar` ([authlib-injector.yushi.moe](https://authlib-injector.yushi.moe/)).
-2. Запуск как в `deploy/minecraft/start.sh` — главное:
-   `-javaagent:authlib-injector.jar=https://api.arbuzikland.fun/api/yggdrasil`
-3. `server.properties`: `online-mode=true`, `enforce-secure-profile=false`.
-4. `plugins/ArbuzikGuard/config.yml`: `api-secret` = `SERVER_API_SECRET`; `api-url` —
-   `http://127.0.0.1:8080/api`, если бэкенд на той же машине, иначе `https://api.arbuzikland.fun/api`
-   и в nginx в блоке `/api/internal/` добавьте `allow <IP Minecraft-сервера>;`.
-5. Поставьте **Grim** (античит) — серверная защита, которую не обойти правкой клиента.
+1. Paper или Purpur **1.21.11**, в `server.properties`: `online-mode=false`, `enforce-secure-profile=false`.
+2. В `plugins/` положите:
+   - [AuthMe 6.1+](https://modrinth.com/plugin/authmereloaded), сборка **Paper**;
+   - [PacketEvents 2.15+](https://modrinth.com/plugin/packetevents), нужен AuthMe для входа по лицензии;
+   - **ArbuzikGuard** из шага 3.
+3. `deploy/minecraft/AuthMe/config.yml` скопируйте в `plugins/AuthMe/config.yml` **до первого запуска** и впишите
+   пароль базы. `caching: false` не меняйте: иначе сервер не увидит регистрацию и смену пароля на сайте.
+4. `plugins/ArbuzikGuard/config.yml`: `api-secret` = `SERVER_API_SECRET`; `api-url` — `http://127.0.0.1:8080/api`,
+   если бэкенд на той же машине, иначе `https://api.arbuzikland.fun/api`, а в nginx в блоке `/api/internal/`
+   добавьте `allow <IP Minecraft-сервера>;`.
+5. Если права выдаёт LuckPerms, проверьте, что у группы `default` не отобраны `authme.player.*`.
+6. Поставьте **Grim** (античит): серверную защиту не обойти правкой клиента.
 
-После этого зайти на сервер можно **только** из Arbuzik Land Client: у TLauncher и других нет нашего
-игрового токена.
+FastLogin, ProtocolLib и authlib-injector не нужны. За Velocity/BungeeCord эта схема не проверялась.
 
 ## 6. Лаунчер для игроков
 
@@ -125,12 +154,46 @@ sudo -u arbuzik npm run client:sign        # подписывает manifest.jso
    Без сертификата подписи кода exe работает, но Windows SmartScreen предупредит игрока, а автообновление
    не установится — тогда новые версии игроки качают вручную.
 
+## 7. Вход через Microsoft (по желанию)
+
+1. [portal.azure.com](https://portal.azure.com) → **App registrations** → **New registration**. Тип аккаунтов —
+   **Personal Microsoft accounts only**.
+2. **Authentication** → Add a platform:
+   - **Web**: `https://api.arbuzikland.fun/api/site/microsoft/callback` (для сайта);
+   - **Mobile and desktop applications**: `http://localhost` (для лаунчера). Там же включите
+     **Allow public client flows**.
+3. **Certificates & secrets** → New client secret. Секрет нужен только бэкенду.
+4. В `.env` бэкенда: `MS_CLIENT_ID` (Application ID) и `MS_CLIENT_SECRET`, перезапустите бэкенд. На сайте появится
+   кнопка «Войти через Microsoft».
+5. GitHub → Variables → `MS_CLIENT_ID` с тем же Application ID и новая сборка лаунчера: кнопка появится и там.
+6. Новым приложениям Mojang открывает доступ к Minecraft по заявке: [aka.ms/mce-reviewappid](https://aka.ms/mce-reviewappid).
+   До одобрения вход дойдёт до Microsoft, но закончится ошибкой «Minecraft не принял вход».
+
+Без Azure владелец лицензии может включить вход без пароля сам: зайти на сервер, ввести `/login`, затем `/premium`.
+Отключить — `/freemium` или кнопка «Отвязать» в кабинете.
+
+Правила для лицензий:
+- привязать можно только лицензию с точно таким же ником;
+- ник, уже зарегистрированный с паролем, лицензия не отбирает: владелец входит по паролю и привязывает её;
+- если лицензия привязана, а играешь из стороннего лаунчера **без** неё, сервер не пустит, пока её не отвязать.
+  Наш лаунчер решает это сам.
+
+## 8. Сайт
+
+В `site/js/config.js` репозитория сайта поставьте `demoMode: false` и
+`statusUrl: "https://api.arbuzikland.fun/api/site/status"`. До этого кабинет показывает примерные данные и аккаунтов не создаёт.
+
 ## Проверка всей цепочки
 
-1. Установите полный лаунчер → «Регистрация» → ник и пароль → вход.
-2. «Играть»: лаунчер скачает клиент, проверит подпись и запустит игру сразу на `play.arbuzikland.fun`.
-3. В логе сервера — `<ник>: клиент проверен` от ArbuzikGuard.
-4. Тот же ник из TLauncher или другого лаунчера — сервер не пускает.
+1. На сайте: кабинет → «Регистрация» → новый ник. Тот же ник в лаунчере и на сервере числится занятым.
+2. В лаунчере войдите с тем же паролем и нажмите «Играть»: сервер пускает без `/login`.
+3. Зайдите тем же ником из другого лаунчера (с модами сервера): появится окно с паролем.
+4. Смените пароль в кабинете: на сервере подходит уже новый.
 
 Если что-то не так: логи бэкенда `journalctl -u arbuzik-backend -f`, лог лаунчера — в настройках
 лаунчера, раздел «Логи», журнал проверок мода — `GET /api/admin/guard-log` с `X-Admin-Token`.
+
+**Забытый пароль.** Восстановления по почте нет. Убедитесь, что пишет владелец, и выполните в консоли сервера
+`authme password <ник> <новый пароль>`: старые входы на сайте и в лаунчере при этом закроются.
+
+**Двухфакторный вход AuthMe (`/totp`)** сайт и лаунчер не спрашивают, поэтому не включайте его как обязательный.
