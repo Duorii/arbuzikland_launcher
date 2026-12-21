@@ -15,6 +15,8 @@ export interface Settings {
   motion: boolean;
   lang: Lang;
   closeOnLaunch: boolean;
+  /** Крестик прячет окно в трей, а не закрывает лаунчер. */
+  closeToTray: boolean;
 }
 
 export interface AppInfo {

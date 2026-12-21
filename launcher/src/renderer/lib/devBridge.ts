@@ -6,7 +6,7 @@ export function createDevBridge(): ArbuzikApi {
   const days = (n: number) => new Date(Date.now() + n * 86400000).toISOString();
   let licence = false;
   let logged = new URLSearchParams(location.search).get('auth') !== '0';
-  let settings: Settings = { memoryMb: 4096, width: 1280, height: 720, fullscreen: false, animatedBackground: true, motion: true, lang: 'ru', closeOnLaunch: false };
+  let settings: Settings = { memoryMb: 4096, width: 1280, height: 720, fullscreen: false, animatedBackground: true, motion: true, lang: 'ru', closeOnLaunch: false, closeToTray: true };
   let play: PlayState = { phase: 'idle' };
   const listeners = new Set<(s: PlayState) => void>();
   const setPlay = (s: PlayState) => {

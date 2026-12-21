@@ -154,5 +154,8 @@ export function registerIpc(win: BrowserWindow): void {
   handle('settings:set', (patch) => setSettings(patch));
   handle('updater:state', () => getUpdateState());
 
-  gameService.subscribe((s) => win.webContents.send('game:state', s));
+  gameService.subscribe((s) => {
+    // Окно могли закрыть, пока игра ещё идёт.
+    if (!win.isDestroyed()) win.webContents.send('game:state', s);
+  });
 }

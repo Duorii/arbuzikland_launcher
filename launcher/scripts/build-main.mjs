@@ -10,6 +10,7 @@ const common = {
   sourcemap: watch ? 'inline' : false,
   minify: !watch,
   external: ['electron', 'electron-updater'],
+  loader: { '.png': 'dataurl' },
   define: {
     'process.env.NODE_ENV': JSON.stringify(watch ? 'development' : 'production'),
     // Публичный ключ манифеста вшивается при сборке (см. config.ts → manifestPublicKey).

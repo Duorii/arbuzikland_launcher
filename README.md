@@ -35,6 +35,7 @@ Electron + TypeScript + React (Vite), Fabric + Sodium/Iris, Java 21 (Temurin) в
 launcher/        Лаунчер (Electron + React + Vite, electron-builder)
   src/shared/config.ts   ← ЕДИНЫЙ конфиг: ссылки, соцсети, API, адрес сервера, ключ манифеста
   src/main/              main-процесс: окно, IPC, токены (safeStorage), проверка/загрузка файлов, запуск Java, автообновление
+  src/main/tray.ts       значок возле часов: крестик прячет окно сюда, выход — правой кнопкой (настройка closeToTray)
   src/preload/           мост window.arbuzik — только методы из белого списка
   src/renderer/          интерфейс: 6 вкладок, видео-фон, скин (skinview3d)
 backend/         Пример бэкенда (Node 22 + Fastify + SQLite)

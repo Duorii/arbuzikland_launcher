@@ -1,0 +1,9 @@
+<!-- Значок для трея: только долька, без фона и ручки, чтобы читалась в 16 px. PNG лежат в src/main/assets. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <g transform="translate(13 13) rotate(-45)">
+    <path d="M-18 0 A18 18 0 0 0 18 0 Z" fill="#4fbf78"/>
+    <path d="M-14.8 0 A14.8 14.8 0 0 0 14.8 0 Z" fill="#f4f6e8"/>
+    <path d="M-12.8 0 A12.8 12.8 0 0 0 12.8 0 Z" fill="#ff5f73"/>
+    <g fill="#2a1a2c"><ellipse cx="-6" cy="3.8" rx="1.5" ry="2.1"/><ellipse cx="6" cy="3.8" rx="1.5" ry="2.1"/><ellipse cx="0" cy="7.6" rx="1.5" ry="2.1"/></g>
+  </g>
+</svg>

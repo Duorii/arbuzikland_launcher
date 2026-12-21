@@ -16,7 +16,7 @@ let win: BrowserWindow | null = null;
 
 function set(s: UpdateState): void {
   state = s;
-  win?.webContents.send('updater:state', s);
+  if (win && !win.isDestroyed()) win.webContents.send('updater:state', s);
 }
 
 export function getUpdateState(): UpdateState {
