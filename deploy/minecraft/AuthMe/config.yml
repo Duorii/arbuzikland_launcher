@@ -37,6 +37,8 @@ settings:
         minPasswordLength: 8
         passwordMaxLength: 64
     registration:
+        # Раз в сколько секунд напоминать о пароле. Окно входа и так открыто, чаще — спам в чате
+        messageInterval: 15
         dialog:
             showForgotPasswordButton: false
             preJoin:
