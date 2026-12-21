@@ -21,7 +21,7 @@ Object.assign(process.env, {
   MANIFEST_PUBLIC_KEY: ed.publicKey.export({ type: 'spki', format: 'der' }).toString('base64'),
   SERVER_API_SECRET: 'test-server-secret-0123456789',
   LOG_LEVEL: 'silent',
-  ADMIN_NAMES: 'Boss_Melon, other',
+  ADMIN_TOKEN: 'test-admin-token-0123456789',
 });
 
 const modA = crypto.randomBytes(64);
@@ -117,21 +117,18 @@ test('полный сценарий входа и защиты', async () => {
 
 });
 
-test('админ-режим по нику и правила голосования за вайп', async () => {
-  const boss = await json('POST', '/api/auth/register', { name: 'boss_melon', password: 'correct-horse', device: 'test', client: 'launcher' });
+test('служебный токен и правила голосования за вайп', async () => {
   const user = await json('POST', '/api/auth/register', { name: 'Simple_1', password: 'correct-horse', device: 'test', client: 'launcher' });
-  assert.equal(boss.body.account.admin, true, 'ник из ADMIN_NAMES (без учёта регистра) — админ');
-  assert.equal(user.body.account.admin, false);
-  const bossAuth = { authorization: `Bearer ${boss.body.accessToken}` };
+  const adminAuth = { 'x-admin-token': 'test-admin-token-0123456789' };
   const userAuth = { authorization: `Bearer ${user.body.accessToken}` };
 
-  // обычный игрок не может ничего в админке, даже если лаунчер подделан
+  // токен игрока к служебным операциям не подходит
   assert.equal((await json('POST', '/api/admin/wipe', { votingOpen: true }, userAuth)).status, 403);
   assert.equal((await json('POST', '/api/admin/news', { kind: 'event', title: 't', body: 'b' }, userAuth)).status, 403);
 
   // сезон начался 5 дней назад — голосовать рано
   const day = 86400000;
-  const r1 = await json('POST', '/api/admin/wipe', { seasonStartAt: new Date(Date.now() - 5 * day).toISOString(), nextWipeAt: new Date(Date.now() + 25 * day).toISOString(), votingOpen: true, resetVotes: true }, bossAuth);
+  const r1 = await json('POST', '/api/admin/wipe', { seasonStartAt: new Date(Date.now() - 5 * day).toISOString(), nextWipeAt: new Date(Date.now() + 25 * day).toISOString(), votingOpen: true, resetVotes: true }, adminAuth);
   assert.equal(r1.status, 200, JSON.stringify(r1.body));
   const early = await json('GET', '/api/wipe', undefined, userAuth);
   assert.equal(early.body.wipe.votingOpen, false);
@@ -141,17 +138,17 @@ test('админ-режим по нику и правила голосовани
   assert.match(denied.body.error, /откроется через 10 дн/);
 
   // прошло 16 дней — голосование открыто, работает и «−1 неделя»
-  await json('POST', '/api/admin/wipe', { seasonStartAt: new Date(Date.now() - 16 * day).toISOString() }, bossAuth);
+  await json('POST', '/api/admin/wipe', { seasonStartAt: new Date(Date.now() - 16 * day).toISOString() }, adminAuth);
   const v = await json('POST', '/api/wipe/vote', { option: 'm1' }, userAuth);
   assert.equal(v.status, 200, JSON.stringify(v.body));
   assert.equal(v.body.wipe.votes.m1, 1);
   assert.equal(v.body.wipe.myVote, 'm1');
   assert.equal((await json('POST', '/api/wipe/vote', { option: 'w9' }, userAuth)).status, 400);
 
-  // новость с анимированной обложкой от админа из лаунчера
-  const n = await json('POST', '/api/admin/news', { kind: 'event', art: 'winter', title: 'Зима', body: 'Снег!' }, bossAuth);
+  // новость с анимированной обложкой
+  const n = await json('POST', '/api/admin/news', { kind: 'event', art: 'winter', title: 'Зима', body: 'Снег!' }, adminAuth);
   assert.equal(n.status, 200, JSON.stringify(n.body));
-  assert.equal((await json('POST', '/api/admin/news', { kind: 'event', art: 'lava', title: 'x', body: 'y' }, bossAuth)).status, 400);
+  assert.equal((await json('POST', '/api/admin/news', { kind: 'event', art: 'lava', title: 'x', body: 'y' }, adminAuth)).status, 400);
   const list = await json('GET', '/api/news');
   assert.equal(list.body.items[0].art, 'winter');
 

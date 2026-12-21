@@ -1,8 +1,5 @@
 import type {
   Account,
-  AdminNewsInput,
-  AdminPromoInput,
-  AdminWipeInput,
   ChangelogEntry,
   NewsItem,
   Profile,
@@ -53,8 +50,4 @@ export interface Backend {
   /** licensed — игра запустится с настоящей сессией Minecraft. */
   gameSession(token: string, licensed: boolean): Promise<GameSession>;
 
-  /** Админ-режим: сервер сам проверяет, что ник игрока в ADMIN_NAMES. */
-  adminNews(token: string, n: AdminNewsInput): Promise<void>;
-  adminWipe(token: string, w: AdminWipeInput): Promise<void>;
-  adminPromo(token: string, p: AdminPromoInput): Promise<void>;
 }

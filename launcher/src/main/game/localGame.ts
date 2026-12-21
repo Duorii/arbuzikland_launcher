@@ -17,7 +17,7 @@ import type { GameSession } from '../auth/backend';
  *
  * Пока нет бэкенда и подписанного манифеста, лаунчер сам ставит Minecraft + Fabric + моды + Java
  * прямо из официальных источников и запускает игру под ником аккаунта (вход подтверждает мод arbuzik-guard), сразу подключаясь
- * к localhost:25565 (или к адресу из вкладки «Админ»).
+ * к localhost:25565.
  *
  *  - Minecraft, библиотеки, ассеты, Java 21 — Mojang (piston-meta / piston-data / libraries / resources);
  *  - Fabric Loader — meta.fabricmc.net + maven.fabricmc.net;

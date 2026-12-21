@@ -28,13 +28,8 @@ export interface SessionRow {
   cred: string;
 }
 
-/** Админ ли игрок: решает только список ADMIN_NAMES на сервере. */
-export function isAdmin(u: Pick<UserRow, 'name'>): boolean {
-  return env.adminNames.includes(u.name.toLowerCase());
-}
-
 export function accountOf(u: UserRow) {
-  return { name: u.name, uuid: u.uuid, rank: u.rank, rankColor: u.rank_color ?? undefined, admin: isAdmin(u) };
+  return { name: u.name, uuid: u.uuid, rank: u.rank, rankColor: u.rank_color ?? undefined };
 }
 
 async function accessToken(u: UserRow, sid: string): Promise<string> {

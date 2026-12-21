@@ -15,11 +15,6 @@ export interface Settings {
   motion: boolean;
   lang: Lang;
   closeOnLaunch: boolean;
-  /**
-   * Адрес сервера для кнопки «Играть» (host:port). Пусто — основной сервер из config.ts.
-   * Учитывается только у админов (флаг admin выдаёт бэкенд), у остальных игнорируется.
-   */
-  serverAddress: string;
 }
 
 export interface AppInfo {
@@ -38,8 +33,6 @@ export interface Account {
   uuid: string;
   rank: string;
   rankColor?: string;
-  /** Выдаёт только бэкенд (ADMIN_NAMES). Админ-запросы сервер всё равно проверяет сам. */
-  admin?: boolean;
 }
 
 export interface AuthResult {
@@ -151,25 +144,6 @@ export interface WindowState {
   fullscreen: boolean;
 }
 
-export interface AdminNewsInput {
-  kind: NewsKind;
-  title: string;
-  body: string;
-  art?: NewsArt;
-  cover?: string;
-}
-export interface AdminWipeInput {
-  seasonStartAt?: string;
-  nextWipeAt?: string;
-  votingOpen?: boolean;
-  resetVotes?: boolean;
-}
-export interface AdminPromoInput {
-  code: string;
-  reward: number;
-  maxUses: number;
-}
-
 export interface ApiResult<T> {
   ok: boolean;
   data?: T;
@@ -234,12 +208,6 @@ export interface ArbuzikApi {
     check(): void;
     onState(cb: (s: UpdateState) => void): () => void;
   };
-  /** Админ-режим: вызовы уходят на бэкенд с токеном игрока, права проверяет сервер. */
-  admin: {
-    news(n: AdminNewsInput): Promise<ApiResult<null>>;
-    wipe(w: AdminWipeInput): Promise<ApiResult<WipeInfo>>;
-    promo(p: AdminPromoInput): Promise<ApiResult<null>>;
-  };
 }
 
 /** Белый список каналов invoke/send. Preload отказывается от всего, чего тут нет. */
@@ -276,9 +244,6 @@ export const INVOKE_CHANNELS = [
   'settings:get',
   'settings:set',
   'updater:state',
-  'admin:news',
-  'admin:wipe',
-  'admin:promo',
 ] as const;
 
 export const SEND_CHANNELS = ['win:minimize', 'win:toggleMaximize', 'win:toggleFullscreen', 'win:close', 'updater:install', 'updater:check'] as const;
@@ -290,5 +255,3 @@ export type EventChannel = (typeof EVENT_CHANNELS)[number];
 
 export const NAME_RE = /^[A-Za-z0-9_]{3,16}$/;
 export const PASSWORD_MIN = 8;
-/** host:port или просто host — для адреса сервера в админ-режиме. */
-export const SERVER_ADDRESS_RE = /^(?:localhost|(?:\d{1,3}\.){3}\d{1,3}|[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+)(?::\d{2,5})?$/i;

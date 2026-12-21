@@ -38,7 +38,7 @@ launcher/        Лаунчер (Electron + React + Vite, electron-builder)
   src/preload/           мост window.arbuzik — только методы из белого списка
   src/renderer/          интерфейс: 6 вкладок, видео-фон, скин (skinview3d)
 backend/         Пример бэкенда (Node 22 + Fastify + SQLite)
-  src/routes/            аккаунты, профиль, новости, онлайн, вайп, промокоды, админка
+  src/routes/            аккаунты, профиль, новости, онлайн, вайп, промокоды, служебные операции
   src/accounts/          общие аккаунты: таблица плагина AuthMe, регистрация, вход, лицензии
   src/internal/          проверка отчётов arbuzik-guard (для плагина)
   scripts/               keygen, сборка клиента (prepare-client), подпись manifest.json (sign-manifest)
@@ -350,17 +350,10 @@ cd client-mod && ./gradlew build        # → build/libs/arbuzik-client-0.1.0.ja
   Сжать и склеить стык: `ffmpeg -ss 1 -i src.mp4 -t 1 -i src.mp4 -filter_complex "[0:v]setpts=PTS-STARTPTS[a];[1:v]setpts=PTS-STARTPTS[b];[a][b]xfade=transition=fade:duration=1:offset=<длина-2>,format=yuv420p[v]" -map "[v]" -an -c:v libx264 -crf 27 -maxrate 4500k -bufsize 9M -movflags +faststart background.mp4`,
   постер: `ffmpeg -i background.mp4 -frames:v 1 -q:v 4 background-poster.jpg`.
 
-## Админ-режим, вайп и живые обложки
-
-**Админ-режим.** В `backend/.env` впишите ники: `ADMIN_NAMES=_ontopia_,Duorii`. Бэкенд отдаёт таким игрокам
-`admin: true`, и в лаунчере появляется вкладка «Админ»: куда подключаться по кнопке «Играть» (основной сервер,
-`localhost:25565` или свой адрес), сезон и вайп, новости с живой обложкой, промокоды. Каждое действие уходит на
-`/api/admin/*` с токеном игрока, и сервер заново проверяет ник — подправленный лаунчер ничего не сделает.
-Свой адрес сервера у не-админов игнорируется. В демо-сборке админы — `_ontopia_`, `Duorii`, `vsbyte`, `Arbuzik`.
+## Вайп и живые обложки
 
 **Голосование за вайп** открывается через `WIPE_VOTE_AFTER_DAYS` (по умолчанию 15) дней от начала сезона.
-Варианты: `m1` (на неделю раньше), `plan`, `w1`–`w3`. Начало сезона — `seasonStartAt` в `POST /api/admin/wipe`
-(или кнопка «Новый сезон с сегодня» в админке).
+Варианты: `m1` (на неделю раньше), `plan`, `w1`–`w3`. Начало сезона — `seasonStartAt` в `POST /api/admin/wipe`.
 
 **Обложки новостей.** Поле `art` (`winter`, `update`, `wipe`, `vote`, `fishing`, `farm`, `event`, `build`, `news`) —
 анимированная сценка, которую рисует лаунчер. Или `cover` — своя картинка (в т.ч. анимированная webp/gif) или видео

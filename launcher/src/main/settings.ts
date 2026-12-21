@@ -3,7 +3,6 @@ import os from 'node:os';
 import path from 'node:path';
 import { CONFIG } from '../shared/config';
 import type { Settings } from '../shared/ipc';
-import { SERVER_ADDRESS_RE } from '../shared/ipc';
 import { sharedDataDir } from './instance';
 
 /** Настройки общие для всех окон лаунчера (память, разрешение, язык), аккаунты — у каждого окна свои. */
@@ -33,7 +32,6 @@ function defaults(): Settings {
     motion: true,
     lang: 'ru',
     closeOnLaunch: false,
-    serverAddress: '',
   };
 }
 
@@ -77,7 +75,6 @@ function sanitize(s: Partial<Settings>): Settings {
     motion: typeof s.motion === 'boolean' ? s.motion : d.motion,
     lang: s.lang === 'en' ? 'en' : 'ru',
     closeOnLaunch: typeof s.closeOnLaunch === 'boolean' ? s.closeOnLaunch : d.closeOnLaunch,
-    serverAddress: typeof s.serverAddress === 'string' && SERVER_ADDRESS_RE.test(s.serverAddress.trim()) ? s.serverAddress.trim().toLowerCase() : '',
   };
 }
 
