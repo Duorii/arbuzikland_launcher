@@ -26,6 +26,186 @@
       "chars": [
         "\ue001"
       ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/menu/help0_l.png",
+      "height": 126,
+      "ascent": 13,
+      "chars": [
+        "\ue002"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/menu/help0_r.png",
+      "height": 126,
+      "ascent": 13,
+      "chars": [
+        "\ue003"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/menu/help1_l.png",
+      "height": 126,
+      "ascent": 13,
+      "chars": [
+        "\ue004"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/menu/help1_r.png",
+      "height": 126,
+      "ascent": 13,
+      "chars": [
+        "\ue005"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/menu/help2_l.png",
+      "height": 126,
+      "ascent": 13,
+      "chars": [
+        "\ue006"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/menu/help2_r.png",
+      "height": 126,
+      "ascent": 13,
+      "chars": [
+        "\ue007"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/menu/help3_l.png",
+      "height": 126,
+      "ascent": 13,
+      "chars": [
+        "\ue008"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/menu/help3_r.png",
+      "height": 126,
+      "ascent": 13,
+      "chars": [
+        "\ue009"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/menu/help4_l.png",
+      "height": 126,
+      "ascent": 13,
+      "chars": [
+        "\ue00a"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/menu/help4_r.png",
+      "height": 126,
+      "ascent": 13,
+      "chars": [
+        "\ue00b"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/menu/help5_l.png",
+      "height": 126,
+      "ascent": 13,
+      "chars": [
+        "\ue00c"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/menu/help5_r.png",
+      "height": 126,
+      "ascent": 13,
+      "chars": [
+        "\ue00d"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/menu/help6_l.png",
+      "height": 126,
+      "ascent": 13,
+      "chars": [
+        "\ue00e"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/menu/help6_r.png",
+      "height": 126,
+      "ascent": 13,
+      "chars": [
+        "\ue00f"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/menu/help7_l.png",
+      "height": 126,
+      "ascent": 13,
+      "chars": [
+        "\ue010"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/menu/help7_r.png",
+      "height": 126,
+      "ascent": 13,
+      "chars": [
+        "\ue011"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/menu/help8_l.png",
+      "height": 126,
+      "ascent": 13,
+      "chars": [
+        "\ue012"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/menu/help8_r.png",
+      "height": 126,
+      "ascent": 13,
+      "chars": [
+        "\ue013"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/menu/recipe_l.png",
+      "height": 126,
+      "ascent": 13,
+      "chars": [
+        "\ue014"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/menu/recipe_r.png",
+      "height": 126,
+      "ascent": 13,
+      "chars": [
+        "\ue015"
+      ]
     }
   ]
 }
