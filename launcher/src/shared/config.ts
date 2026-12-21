@@ -92,7 +92,7 @@ export const CONFIG = {
 
   /** Соцсети — как CONFIG.socials на сайте. Пустая ссылка → карточка «скоро». */
   socials: [
-    { id: 'telegram', title: 'Telegram-канал', handle: '@arbuzikland', url: '', kind: 'link' },
+    { id: 'telegram', title: 'Telegram-канал', handle: '@ARBUZIKLAND_NEWS', url: 'https://t.me/ARBUZIKLAND_NEWS', kind: 'link' },
     { id: 'vk', title: 'ВКонтакте', handle: 'arbuzikland', url: '', kind: 'link' },
     { id: 'youtube', title: 'YouTube', handle: 'Arbuzik Land', url: '', kind: 'link' },
     { id: 'tiktok', title: 'TikTok', handle: '@arbuzikland', url: '', kind: 'link' },

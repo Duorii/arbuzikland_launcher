@@ -166,7 +166,7 @@ export async function siteRoutes(app: FastifyInstance) {
   });
 
   // Сайту уходит только код: тексты у него свои, и чужая ссылка не подсунет игроку произвольное сообщение.
-  const back = (reply: FastifyReply, result: string) => reply.redirect(`${env.siteOrigins[0]}/cabinet.html#ms=${encodeURIComponent(result)}`);
+  const back = (reply: FastifyReply, result: string) => reply.redirect(`${env.siteOrigins[0]}/cabinet#ms=${encodeURIComponent(result)}`);
 
   app.get('/microsoft/start', strict, async (req, reply) => {
     if (!microsoftEnabled()) return back(reply, 'microsoft_off');
