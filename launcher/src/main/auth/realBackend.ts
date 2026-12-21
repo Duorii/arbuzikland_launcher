@@ -5,6 +5,7 @@ import type { ChangelogEntry, NewsItem, Profile, ServerStatus, SessionInfo, Wipe
 type Ok<T> = { ok: true } & T;
 
 export const realBackend: Backend = {
+  nickFree: async (name) => (await apiFetch<Ok<{ available: boolean }>>(`/auth/nick/${encodeURIComponent(name)}`)).available,
   login: (name, password, device) =>
     apiFetch<Ok<LoginResponse>>('/auth/login', { method: 'POST', body: { name, password, device, client: 'launcher' } }),
   register: (name, password, email, device) =>

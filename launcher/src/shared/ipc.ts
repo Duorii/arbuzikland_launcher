@@ -191,6 +191,8 @@ export interface ArbuzikApi {
   };
   auth: {
     current(): Promise<Account | null>;
+    /** Свободен ли ник для регистрации; null — узнать не получилось. */
+    nickFree(name: string): Promise<boolean | null>;
     login(name: string, password: string): Promise<AuthResult>;
     register(name: string, password: string, email?: string): Promise<AuthResult>;
     /** Вход по лицензии: откроется страница Microsoft в браузере. */
@@ -247,6 +249,7 @@ export const INVOKE_CHANNELS = [
   'app:openExternal',
   'app:copyText',
   'auth:current',
+  'auth:nickFree',
   'auth:login',
   'auth:register',
   'auth:loginMicrosoft',

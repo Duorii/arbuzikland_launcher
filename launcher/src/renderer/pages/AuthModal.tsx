@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import type { Account } from '../../shared/ipc';
 import { NAME_RE, PASSWORD_MIN } from '../../shared/ipc';
 import { CONFIG } from '../../shared/config';
@@ -18,8 +18,25 @@ export function AuthModal({ onClose, onDone }: { onClose: () => void; onDone: (a
   const [busy, setBusy] = useState(false);
   const [viaMicrosoft, setViaMicrosoft] = useState(false);
 
+  const [free, setFree] = useState<boolean | null>(null);
+
   const nameOk = NAME_RE.test(name);
   const pwOk = password.length >= PASSWORD_MIN;
+
+  // Занят ли ник — узнаём, пока игрок печатает. Последнее слово всё равно за сервером.
+  useEffect(() => {
+    setFree(null);
+    if (mode !== 'register' || !nameOk) return;
+    let alive = true;
+    const timer = setTimeout(async () => {
+      const r = await bridge().auth.nickFree(name);
+      if (alive) setFree(r);
+    }, 350);
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+    };
+  }, [mode, name, nameOk]);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -69,7 +86,11 @@ export function AuthModal({ onClose, onDone }: { onClose: () => void; onDone: (a
         <div className="field">
           <label htmlFor="name">{t('auth.name')}</label>
           <input id="name" className="input" autoFocus autoComplete="username" maxLength={16} value={name} aria-invalid={name.length > 0 && !nameOk} onChange={(e) => setName(e.target.value.trim())} />
-          {mode === 'register' && <span className="hint">{t('auth.hint.name')}</span>}
+          {mode === 'register' && (
+            <span className={`hint${free === null ? '' : free ? ' hint--ok' : ' hint--no'}`} role="status">
+              {t(free === null ? 'auth.hint.name' : free ? 'auth.nick.free' : 'auth.nick.taken')}
+            </span>
+          )}
         </div>
         <div className="field">
           <label htmlFor="pw">{t('auth.password')}</label>

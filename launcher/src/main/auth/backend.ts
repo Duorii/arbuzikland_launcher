@@ -28,6 +28,7 @@ export interface GameSession {
 
 /** Всё, что лаунчер умеет спрашивать у бэкенда. Реализации: настоящий API и мок. */
 export interface Backend {
+  nickFree(name: string): Promise<boolean>;
   login(name: string, password: string, device: string): Promise<LoginResponse>;
   register(name: string, password: string, email: string | undefined, device: string): Promise<LoginResponse>;
   /** Лицензия: одноразовый код, который лаунчер подтверждает у Mojang (auth/microsoft.ts). */

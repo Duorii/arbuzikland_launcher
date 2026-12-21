@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import type { ChildProcess } from 'node:child_process';
 import type { PlayState } from '../../shared/ipc';
 import { CONFIG } from '../../shared/config';
-import { accessToken, backend, currentAccount, licenceForPlay } from '../auth/account';
+import { accessToken, backend, licenceForPlay } from '../auth/account';
 import { getSettings } from '../settings';
 import { gameDir } from '../paths';
 import { log } from '../log';
@@ -164,8 +164,9 @@ class GameService {
   }
 
   private async localPlay(full: boolean): Promise<PlayState> {
-    const acc = await currentAccount();
-    if (!acc) return this.set({ phase: 'error', message: 'Войдите в аккаунт' });
+    const token = await accessToken();
+    if (!token) return this.set({ phase: 'error', message: 'Войдите в аккаунт' });
+    await backend.gameSession(token, false); // сервер выключен или вход устарел — скажем до загрузки файлов
     const root = gameDir();
     fs.mkdirSync(root, { recursive: true });
     this.set({ phase: 'checking', progress: 0 });
@@ -187,10 +188,11 @@ class GameService {
     }
     const server = serverAddress(getSettings());
     this.set({ phase: 'launching', message: server });
+    const session = await backend.gameSession(token, false);
     this.child = launchLocal({
       root,
       profile: p,
-      name: acc.name,
+      session,
       server,
       settings: getSettings(),
       onExit: (code) => {

@@ -8,7 +8,8 @@
 #   её во вкладку Releases. Установленный лаунчер при запуске видит новый релиз, качает его и ставит
 #   при перезапуске. Ничего настраивать не нужно: репозиторий публичный, токен — встроенный GITHUB_TOKEN.
 #
-#   demo = ТЕСТОВАЯ сборка: аккаунт/новости — встроенные демо-данные, а «Играть» по-настоящему ставит
+#   demo = ТЕСТОВАЯ сборка: новости — демо-данные, аккаунты — AuthMe сервера на этом же ПК (плагин ArbuzikGuard,
+#          local-accounts), а «Играть» по-настоящему ставит
 #          Minecraft 1.21.11 + Fabric + моды + Java 21 (с Mojang/Fabric/Modrinth) и запускает игру офлайн
 #          с подключением к localhost:25565. Для теста нужен свой Paper 1.21.11 с online-mode=false.
 #   full = боевая сборка: вход и файлы игры только через api.arbuzikland.fun и подписанный манифест.
@@ -47,6 +48,7 @@ on:
       - main
     paths:
       - "launcher/**"
+      - "guard-mod/**"    # вход на сервер из тестового лаунчера
       - "client-mod/**"   # мод интерфейса едет внутри лаунчера — его правки тоже выпускают новую версию
       - ".github/workflows/build-windows.yml"
     tags:
@@ -98,6 +100,18 @@ jobs:
           mkdir -p ../launcher/resources/mods
           rm -f ../launcher/resources/mods/*.jar
           for f in build/libs/arbuzik-client-*.jar; do
+            case "$f" in *-sources.jar) ;; *) cp "$f" ../launcher/resources/mods/ ;; esac
+          done
+          ls -la ../launcher/resources/mods
+
+      # Тестовой сборке он нужен для входа на сервер без /login. Полная получает его с клиентом игры.
+      - name: Собрать мод arbuzik-guard и вшить в тестовый лаунчер
+        if: env.VARIANT == 'demo'
+        working-directory: guard-mod
+        shell: bash
+        run: |
+          ./gradlew build --no-daemon --stacktrace
+          for f in build/libs/arbuzik-guard-*.jar; do
             case "$f" in *-sources.jar) ;; *) cp "$f" ../launcher/resources/mods/ ;; esac
           done
           ls -la ../launcher/resources/mods

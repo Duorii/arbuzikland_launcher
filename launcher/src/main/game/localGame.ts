@@ -10,12 +10,13 @@ import { gameLogFile, safeJoin } from '../paths';
 import { log } from '../log';
 import { otherGamesRunning } from './running';
 import type { DownloadTask } from './downloader';
+import type { GameSession } from '../auth/backend';
 
 /**
  * ЛОКАЛЬНЫЙ ЗАПУСК (тестовая сборка, ARBUZIK_DEMO=1).
  *
  * Пока нет бэкенда и подписанного манифеста, лаунчер сам ставит Minecraft + Fabric + моды + Java
- * прямо из официальных источников и запускает игру БЕЗ авторизации (офлайн-ник), сразу подключаясь
+ * прямо из официальных источников и запускает игру под ником аккаунта (вход подтверждает мод arbuzik-guard), сразу подключаясь
  * к localhost:25565 (или к адресу из вкладки «Админ»).
  *
  *  - Minecraft, библиотеки, ассеты, Java 21 — Mojang (piston-meta / piston-data / libraries / resources);
@@ -305,7 +306,7 @@ export function missingFiles(root: string, p: LocalProfile, full = false): Downl
 }
 
 /**
- * Наши моды, вшитые в установщик (resources/mods, туда CI кладёт arbuzik-client-*.jar).
+ * Наши моды, вшитые в установщик (resources/mods, туда CI кладёт arbuzik-client и arbuzik-guard).
  * Копируются в mods/ при каждом запуске, если файл отличается.
  */
 function installBundledMods(root: string): string[] {
@@ -387,7 +388,7 @@ const STRIPPED_ENV = ['JAVA_TOOL_OPTIONS', '_JAVA_OPTIONS', 'JDK_JAVA_OPTIONS', 
 export function launchLocal(o: {
   root: string;
   profile: LocalProfile;
-  name: string;
+  session: GameSession;
   server: string;
   settings: Settings;
   onExit: (code: number | null) => void;
@@ -400,10 +401,10 @@ export function launchLocal(o: {
   fs.mkdirSync(nativesDir, { recursive: true });
   // Пока идёт игра из другого окна лаунчера, кеш занят ею — не трогаем.
   if (otherGamesRunning() === 0) fs.rmSync(path.join(root, '.fabric', 'processedMods'), { recursive: true, force: true });
-  const uuid = offlineUuid(o.name);
+  const uuid = offlineUuid(o.session.name);
 
   const vars: Record<string, string> = {
-    auth_player_name: o.name,
+    auth_player_name: o.session.name,
     auth_uuid: uuid.replace(/-/g, ''),
     auth_access_token: '0',
     auth_session: '0',
@@ -449,11 +450,15 @@ export function launchLocal(o: {
 
   const env: NodeJS.ProcessEnv = { ...process.env };
   for (const k of STRIPPED_ENV) delete env[k];
+  // Мод arbuzik-guard подтвердит серверу вход, и /login в игре не понадобится.
+  env.ARBUZIK_GUARD_KEY = o.session.guardKey;
+  env.ARBUZIK_LAUNCHER_VERSION = app.getVersion();
+  env.ARBUZIK_SERVER_ADDRESS = o.server;
 
   const logFile = gameLogFile();
   fs.mkdirSync(path.dirname(logFile), { recursive: true });
   const out = fs.openSync(logFile, 'w');
-  log.info(`Локальный запуск: MC ${p.minecraft}, Fabric ${p.fabricLoader}, ник ${o.name}, RAM ${settings.memoryMb}M, сервер ${o.server}`);
+  log.info(`Локальный запуск: MC ${p.minecraft}, Fabric ${p.fabricLoader}, ник ${o.session.name}, RAM ${settings.memoryMb}M, сервер ${o.server}`);
   const child = spawn(java, [...jvmArgs, p.mainClass, ...gameArgs], {
     cwd: root,
     env,

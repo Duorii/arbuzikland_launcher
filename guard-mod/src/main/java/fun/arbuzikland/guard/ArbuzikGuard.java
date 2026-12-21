@@ -41,7 +41,9 @@ import java.util.concurrent.CompletableFuture;
 public final class ArbuzikGuard implements ClientModInitializer {
     public static final Logger LOG = LoggerFactory.getLogger("arbuzik-guard");
     public static final String SERVER_NAME = "Arbuzik Land";
-    public static final String SERVER_ADDRESS = "play.arbuzikland.fun";
+    /** Тестовый лаунчер передаёт адрес своего сервера: тогда список серверов не ограничиваем. */
+    private static final String TEST_SERVER = System.getenv("ARBUZIK_SERVER_ADDRESS");
+    public static final String SERVER_ADDRESS = TEST_SERVER == null || TEST_SERVER.isBlank() ? "play.arbuzikland.fun" : TEST_SERVER;
     private static final Set<String> HIDDEN_BUTTONS = Set.of("selectServer.direct", "selectServer.add", "selectServer.edit");
 
     /** Ключ сессии: читаем один раз и убираем ссылку на строку окружения из логов/краш-репортов. */
@@ -80,7 +82,7 @@ public final class ArbuzikGuard implements ClientModInitializer {
         ClientLifecycleEvents.CLIENT_STARTED.register(ArbuzikGuard::pinServer);
 
         ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
-            if (!(screen instanceof MultiplayerScreen)) return;
+            if (TEST_SERVER != null || !(screen instanceof MultiplayerScreen)) return;
             for (ClickableWidget b : Screens.getButtons(screen)) {
                 if (b.getMessage().getContent() instanceof TranslatableTextContent t && HIDDEN_BUTTONS.contains(t.getKey())) {
                     b.visible = false;

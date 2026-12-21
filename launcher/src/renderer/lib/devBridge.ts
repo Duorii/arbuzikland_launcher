@@ -51,6 +51,7 @@ export function createDevBridge(): ArbuzikApi {
     },
     auth: {
       current: async () => (logged ? account : null),
+      nickFree: async (n) => (await wait(200), n.toLowerCase() !== 'arbuzik'),
       login: async (n) => (await wait(400), (logged = true), { ok: true, account: { ...account, name: n } }),
       register: async (n) => (await wait(400), (logged = true), { ok: true, account: { ...account, name: n } }),
       loginMicrosoft: async () => (await wait(400), (logged = true), { ok: true, account }),

@@ -113,10 +113,21 @@ arbuzik-guard поднимает планку (случайные читеры, 
 
 ## Быстрый старт для разработки
 
+### Аккаунты на тестовом сервере (без бэкенда)
+
+Тестовый лаунчер регистрирует и входит в базу AuthMe сервера, запущенного на том же ПК. Нужно:
+
+1. Paper 1.21.11 с `online-mode=false` и плагинами AuthMe (`caching: false`) и ArbuzikGuard 1.2.0+.
+2. В `plugins/ArbuzikGuard/config.yml` — `local-accounts.enabled: true`, затем перезапуск сервера.
+
+Лаунчер спрашивает плагин по адресу `127.0.0.1:25580`; пока сервер выключен, войти и зарегистрироваться нельзя.
+Без аккаунта игра не запускается, а с ним сервер впускает без `/register` и `/login`.
+На боевом сервере `local-accounts` остаётся выключенным: там аккаунтами занимается бэкенд.
+
 Требования: **Node.js 22.13+**, для мода и плагина — **JDK 21**.
 
 ```bash
-# Лаунчер в демо-режиме (мок-данные, запуск игры имитируется)
+# Лаунчер в демо-режиме: новости и статистика — демо-данные, аккаунты — с вашего тестового сервера
 cd launcher
 npm install
 npm run dev            # Vite + Electron, ARBUZIK_DEMO=1 по умолчанию
@@ -194,7 +205,7 @@ npm run dist:mac      # → dmg (arm64 + x64), нужна машина с macOS
 3. Сборка с файлом сертификата: `set CSC_LINK=C:\path\cert.pfx` и `set CSC_KEY_PASSWORD=…`, затем `npm run dist:win`.
    Для EV-токена/облачного HSM используйте `signtoolOptions.sign` (свой скрипт) или Azure Trusted Signing (`azureSignOptions`).
 
-**Демо-установщик для показа** (мок-данные зашиты, без подписи и автообновления): `npm run dist:win:demo`
+**Тестовый установщик** (новости зашиты, без подписи): `npm run dist:win:demo`
 → `release/ArbuzikLandClient-Demo-Setup-<версия>.exe`. На Linux для сборки exe нужен wine (`wine64` + `wine32:i386`).
 
 macOS: нужны Apple Developer ID и нотаризация (`APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID`).
