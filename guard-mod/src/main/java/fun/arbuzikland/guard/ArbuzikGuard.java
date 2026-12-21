@@ -28,14 +28,15 @@ import java.util.concurrent.CompletableFuture;
 /**
  * arbuzik-guard — клиентская часть защиты Arbuzik Land.
  *
- * 1. На запрос сервера (nonce) отправляет отчёт: jar-файлы из mods/ с SHA-256, id загруженных модов,
+ * 1. Подтверждает серверу вход в аккаунт, чтобы игроку не вводить пароль ещё раз. На запрос сервера
+ *    (nonce) отправляет отчёт: jar-файлы из mods/ с SHA-256, id загруженных модов,
  *    версии лаунчера и манифеста. Отчёт подписан HMAC-SHA256 ключом игровой сессии, который
  *    лаунчер получил от бэкенда и передал через переменную окружения ARBUZIK_GUARD_KEY.
  *    Сервер проверяет подпись у бэкенда и сверяет моды с эталоном из подписанного manifest.json.
  * 2. Закрепляет адрес сервера в списке и скрывает «Прямое подключение» / «Добавить» / «Изменить».
  *
  * ВАЖНО: это не античит. Модифицированный клиент может подделать отчёт, если вытащит ключ сессии.
- * Защита на стороне сервера (online-mode через наш Yggdrasil, античит, логи) обязательна.
+ * Пароль проверяет AuthMe на сервере; античит и логи там же обязательны.
  */
 public final class ArbuzikGuard implements ClientModInitializer {
     public static final Logger LOG = LoggerFactory.getLogger("arbuzik-guard");
@@ -89,7 +90,7 @@ public final class ArbuzikGuard implements ClientModInitializer {
         });
 
         if (GUARD_KEY.length == 0) {
-            LOG.warn("ARBUZIK_GUARD_KEY не задан — игра запущена не из Arbuzik Land Client, вход на сервер будет отклонён");
+            LOG.warn("ARBUZIK_GUARD_KEY не задан — игра запущена не из Arbuzik Land Client, на сервере понадобится пароль");
         }
     }
 

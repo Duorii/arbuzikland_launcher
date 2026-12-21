@@ -13,6 +13,7 @@ import { log } from '../log';
  * игроку придётся входить при каждом запуске. Это осознанный выбор: без шифрования не храним.
  */
 const file = () => path.join(launcherDataDir(), 'session.bin');
+const microsoftFile = () => path.join(launcherDataDir(), 'microsoft.bin');
 
 let accessToken: string | null = null;
 let accessExpiresAt = 0;
@@ -22,7 +23,7 @@ export function setTokens(access: string, expiresInSec: number, refresh: string)
   accessToken = access;
   accessExpiresAt = Date.now() + Math.max(30, expiresInSec - 30) * 1000;
   refreshTokenMem = refresh;
-  persistRefresh(refresh);
+  writeSecret(file(), refresh);
 }
 
 export function getAccessToken(): string | null {
@@ -30,39 +31,51 @@ export function getAccessToken(): string | null {
 }
 
 export function getRefreshToken(): string | null {
-  if (refreshTokenMem) return refreshTokenMem;
-  try {
-    if (!safeStorage.isEncryptionAvailable()) return null;
-    const buf = fs.readFileSync(file());
-    refreshTokenMem = safeStorage.decryptString(buf);
-    return refreshTokenMem;
-  } catch {
-    return null;
-  }
-}
-
-function persistRefresh(token: string): void {
-  try {
-    if (!safeStorage.isEncryptionAvailable()) {
-      log.warn('safeStorage недоступен — refresh-токен не будет сохранён на диск');
-      return;
-    }
-    fs.mkdirSync(path.dirname(file()), { recursive: true });
-    const tmp = file() + '.tmp';
-    fs.writeFileSync(tmp, safeStorage.encryptString(token), { mode: 0o600 });
-    fs.renameSync(tmp, file());
-  } catch (e) {
-    log.error('Не удалось сохранить сессию', e);
-  }
+  return (refreshTokenMem ??= readSecret(file()));
 }
 
 export function clearTokens(): void {
   accessToken = null;
   accessExpiresAt = 0;
   refreshTokenMem = null;
+  fs.rmSync(file(), { force: true });
+  clearMicrosoftToken();
+}
+
+// ---- лицензия: refresh-токен Microsoft, свой для каждого окна лаунчера, как и сессия ----
+let microsoftMem: string | null = null;
+
+export function getMicrosoftToken(): string | null {
+  return (microsoftMem ??= readSecret(microsoftFile()));
+}
+export function setMicrosoftToken(token: string): void {
+  microsoftMem = token;
+  writeSecret(microsoftFile(), token);
+}
+export function clearMicrosoftToken(): void {
+  microsoftMem = null;
+  fs.rmSync(microsoftFile(), { force: true });
+}
+
+function readSecret(source: string): string | null {
   try {
-    fs.rmSync(file(), { force: true });
+    return safeStorage.isEncryptionAvailable() ? safeStorage.decryptString(fs.readFileSync(source)) : null;
   } catch {
-    /* ignore */
+    return null;
+  }
+}
+
+function writeSecret(target: string, token: string): void {
+  try {
+    if (!safeStorage.isEncryptionAvailable()) {
+      log.warn('safeStorage недоступен — токен не будет сохранён на диск');
+      return;
+    }
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    const tmp = target + '.tmp';
+    fs.writeFileSync(tmp, safeStorage.encryptString(token), { mode: 0o600 });
+    fs.renameSync(tmp, target);
+  } catch (e) {
+    log.error('Не удалось сохранить сессию', e);
   }
 }

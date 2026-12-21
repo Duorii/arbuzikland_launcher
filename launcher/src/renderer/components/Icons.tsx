@@ -102,3 +102,13 @@ export const IconCalendar = I(<><rect x="3" y="5" width="18" height="16" rx="2" 
 export const IconSword = I(<><path d="M14.5 17.5 3 6V3h3l11.5 11.5" /><path d="m13 19 6-6M16 16l4 4M19 21l2-2" /></>);
 export const IconPickaxe = I(<><path d="M3 21l9-9" /><path d="M14.5 3.5c3 .5 5.5 3 6 6-2.5-1.5-5-2-7.5-1.5M14.5 3.5C13.5 6 14 8.5 15.5 11" /></>);
 export const IconCompass = I(<><circle cx="12" cy="12" r="9" /><path d="m15.5 8.5-2 5-5 2 2-5Z" /></>);
+
+/** Знак Microsoft: цвета заданы правилами бренда. */
+export const MicrosoftLogo = () => (
+  <svg width="18" height="18" viewBox="0 0 21 21" aria-hidden="true">
+    <path fill="#f25022" d="M0 0h10v10H0z" />
+    <path fill="#7fba00" d="M11 0h10v10H11z" />
+    <path fill="#00a4ef" d="M0 11h10v10H0z" />
+    <path fill="#ffb900" d="M11 11h10v10H11z" />
+  </svg>
+);

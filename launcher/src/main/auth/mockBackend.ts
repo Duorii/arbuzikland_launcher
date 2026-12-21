@@ -89,6 +89,14 @@ export const mockBackend: Backend = {
     if (password.length < PASSWORD_MIN) throw new HttpError(400, `Пароль — от ${PASSWORD_MIN} символов`);
     return login(name);
   },
+  async licenceChallenge() {
+    throw new HttpError(0, 'В тестовой сборке вход через Microsoft недоступен');
+  },
+  async licenceLogin() {
+    throw new HttpError(0, 'В тестовой сборке вход через Microsoft недоступен');
+  },
+  async linkLicence() {},
+  async unlinkLicence() {},
   async refresh(refreshToken) {
     await delay();
     const name = refreshToken.startsWith('demo-refresh:') ? refreshToken.slice('demo-refresh:'.length) : '';

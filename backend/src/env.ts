@@ -4,7 +4,6 @@ function req(name: string): string {
   if (!v) throw new Error(`Не задана переменная окружения ${name} (см. .env.example)`);
   return v;
 }
-const pem = (v: string) => v.replace(/\\n/g, '\n');
 
 export const env = {
   port: Number(process.env.PORT ?? 8080),
@@ -15,9 +14,6 @@ export const env = {
     const s = req('JWT_SECRET');
     if (s.length < 32) throw new Error('JWT_SECRET слишком короткий');
     return new TextEncoder().encode(s);
-  },
-  get yggPrivateKey() {
-    return pem(req('YGG_PRIVATE_KEY'));
   },
   get serverApiSecret() {
     return req('SERVER_API_SECRET');
@@ -38,6 +34,24 @@ export const env = {
   mcPort: Number(process.env.MC_PORT ?? 25565),
   skinUrlTemplate: process.env.SKIN_URL_TEMPLATE ?? 'https://api.arbuzikland.fun/skins/{name}.png',
   clientDir: process.env.CLIENT_DIR ?? './client-dist',
-  /** offline — UUID как у offline-mode сервера (прогресс старых игроков сохраняется), random — случайный. */
-  uuidMode: (process.env.UUID_MODE === 'random' ? 'random' : 'offline') as 'offline' | 'random',
+
+  /** База AuthMe: mysql://… или sqlite:… (см. accounts/store.ts). */
+  get authmeDb() {
+    const v = req('AUTHME_DB');
+    if (!/^(mysql:\/\/|sqlite:)/.test(v)) throw new Error('AUTHME_DB: ожидается mysql://… или sqlite:…');
+    return v;
+  },
+  authmeTable: process.env.AUTHME_TABLE ?? 'authme',
+  /** Сколько аккаунтов можно создать с одного IP (0 — без ограничения). Как maxRegPerIp в AuthMe. */
+  maxRegPerIp: Math.max(0, Number(process.env.MAX_REG_PER_IP ?? 3) || 0),
+  /** Адреса сайта, которым можно обращаться к кабинету (/api/site). */
+  siteOrigins: (process.env.SITE_ORIGINS ?? 'https://arbuzikland.fun,https://www.arbuzikland.fun')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean),
+  /** Публичный адрес самого бэкенда (адрес возврата после входа через Microsoft). */
+  apiPublicUrl: (process.env.API_PUBLIC_URL ?? 'https://api.arbuzikland.fun').replace(/\/$/, ''),
+  /** Приложение Azure для входа через Microsoft. Пусто — кнопка на сайте не показывается. */
+  msClientId: process.env.MS_CLIENT_ID ?? '',
+  msClientSecret: process.env.MS_CLIENT_SECRET ?? '',
 };

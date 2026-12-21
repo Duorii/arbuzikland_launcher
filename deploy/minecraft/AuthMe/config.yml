@@ -1,0 +1,54 @@
+# AuthMe для Arbuzik Land: только отличия от настроек по умолчанию.
+# Положите в plugins/AuthMe/config.yml до первого запуска — остальное плагин допишет сам.
+# Нужны AuthMe 6.1+ (сборка Paper) и PacketEvents 2.15+; в server.properties: online-mode=false.
+
+DataSource:
+    # Та же база, что в AUTHME_DB бэкенда. Для теста на одном ПК: backend: SQLITE
+    backend: MARIADB
+    # Обязательно false: иначе игра не увидит регистрацию и смену пароля на сайте
+    caching: false
+    mySQLHost: 127.0.0.1
+    mySQLPort: '3306'
+    mySQLUseSSL: false
+    mySQLUsername: authme
+    mySQLPassword: 'ПАРОЛЬ_ОТ_БАЗЫ'
+    mySQLDatabase: authme
+    mySQLTablename: authme
+settings:
+    messagesLanguage: ru
+    perPlayerLocale: false
+    serverName: Arbuzik Land
+    # Лицензия Minecraft: вход без /login. Включается в кабинете, в лаунчере или командой /premium
+    enablePremium: true
+    # Приветствие показывает ArbuzikLand_Chat
+    useWelcomeMessage: false
+    restrictions:
+        # Как MAX_REG_PER_IP бэкенда
+        maxRegPerIp: 3
+        minNicknameLength: 3
+        maxNicknameLength: 16
+        kickOnWrongPassword: false
+        loginTimeout: 90
+        registerTimeout: 120
+        displayOtherAccounts: false
+    security:
+        # Правила пароля — как на сайте (backend/src/accounts/service.ts)
+        passwordHash: BCRYPT
+        minPasswordLength: 8
+        passwordMaxLength: 64
+    registration:
+        dialog:
+            showForgotPasswordButton: false
+            preJoin:
+                # Окно до входа закрыло бы дорогу автовходу из лаунчера
+                enable: false
+            postJoin:
+                enable: true
+    preventOtherCase: true
+Security:
+    tempban:
+        # Защита от перебора паролей в игре
+        enableTempban: true
+        maxLoginTries: 10
+        tempbanLength: 15
+        minutesBeforeCounterReset: 15

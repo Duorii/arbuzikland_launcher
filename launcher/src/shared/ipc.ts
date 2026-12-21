@@ -98,6 +98,8 @@ export interface Profile {
   /** key — для иконки и анимации: playtime, melons, fish, quests, top, claims, blocks, kills, deaths, distance… */
   stats: { key?: string; label: string; value: string }[];
   links: { id: string; title: string; linked: boolean; handle?: string }[];
+  /** К аккаунту привязана лицензия Minecraft: на сервере не нужен /login. */
+  licence?: boolean;
 }
 
 export interface SessionInfo {
@@ -191,6 +193,10 @@ export interface ArbuzikApi {
     current(): Promise<Account | null>;
     login(name: string, password: string): Promise<AuthResult>;
     register(name: string, password: string, email?: string): Promise<AuthResult>;
+    /** Вход по лицензии: откроется страница Microsoft в браузере. */
+    loginMicrosoft(): Promise<AuthResult>;
+    linkMicrosoft(): Promise<ApiResult<null>>;
+    unlinkMicrosoft(): Promise<ApiResult<null>>;
     logout(): Promise<void>;
     logoutAll(): Promise<ApiResult<null>>;
     sessions(): Promise<ApiResult<SessionInfo[]>>;
@@ -243,6 +249,9 @@ export const INVOKE_CHANNELS = [
   'auth:current',
   'auth:login',
   'auth:register',
+  'auth:loginMicrosoft',
+  'auth:linkMicrosoft',
+  'auth:unlinkMicrosoft',
   'auth:logout',
   'auth:logoutAll',
   'auth:sessions',

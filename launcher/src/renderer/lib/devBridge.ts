@@ -4,6 +4,7 @@ import type { ArbuzikApi, NewsItem, PlayState, Settings, WipeInfo } from '../../
 export function createDevBridge(): ArbuzikApi {
   const wait = (ms = 250) => new Promise((r) => setTimeout(r, ms));
   const days = (n: number) => new Date(Date.now() + n * 86400000).toISOString();
+  let licence = false;
   let logged = new URLSearchParams(location.search).get('auth') !== '0';
   let settings: Settings = { memoryMb: 4096, width: 1280, height: 720, fullscreen: false, animatedBackground: true, motion: true, lang: 'ru', closeOnLaunch: false, serverAddress: '' };
   let play: PlayState = { phase: 'idle' };
@@ -52,6 +53,9 @@ export function createDevBridge(): ArbuzikApi {
       current: async () => (logged ? account : null),
       login: async (n) => (await wait(400), (logged = true), { ok: true, account: { ...account, name: n } }),
       register: async (n) => (await wait(400), (logged = true), { ok: true, account: { ...account, name: n } }),
+      loginMicrosoft: async () => (await wait(400), (logged = true), { ok: true, account }),
+      linkMicrosoft: async () => (await wait(400), (licence = true), ok(null)),
+      unlinkMicrosoft: async () => ((licence = false), ok(null)),
       logout: async () => {
         logged = false;
       },
@@ -75,7 +79,7 @@ export function createDevBridge(): ArbuzikApi {
         return ok(wipe);
       },
       profile: async () => (await wait(300), ok({
-        ...account, balance: 1280, createdAt: '2023-06-14T12:00:00Z',
+        ...account, licence, balance: 1280, createdAt: '2023-06-14T12:00:00Z',
         stats: [{ key: 'playtime', label: 'Наиграно', value: '312 ч' }, { key: 'melons', label: 'Арбузов собрано', value: '18 450' }, { key: 'fish', label: 'Рыб поймано', value: '1 204' }, { key: 'quests', label: 'Квестов', value: '64' }, { key: 'top', label: 'Место в топе', value: '#7' }, { key: 'claims', label: 'Приватов', value: '3' }],
         links: [{ id: 'telegram', title: 'Telegram', linked: true, handle: '@arbuzik' }, { id: 'discord', title: 'Discord', linked: false }, { id: 'email', title: 'E-mail', linked: true, handle: 'a***@mail.ru' }],
       })),

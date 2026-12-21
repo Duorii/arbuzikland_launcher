@@ -2,9 +2,10 @@ import type { FastifyInstance } from 'fastify';
 import { db, tx } from '../db.js';
 import { env } from '../env.js';
 import { ApiError, authenticate } from '../lib/auth.js';
+import { findAccount } from '../accounts/store.js';
 import { ping, type Ping } from '../lib/slp.js';
 
-type Vote = 'm1' | 'plan' | 'w1' | 'w2' | 'w3';
+export type Vote = 'm1' | 'plan' | 'w1' | 'w2' | 'w3';
 /** m1 — вайп на неделю раньше, plan — по плану, w1..w3 — продлить сезон на 1–3 недели. */
 const VOTES: Vote[] = ['m1', 'plan', 'w1', 'w2', 'w3'];
 
@@ -29,7 +30,7 @@ function wipeState(now = Date.now()) {
   return { w, start, opensAt, open };
 }
 
-function wipeInfo(userId: number | null) {
+export function wipeInfo(userId: number | null) {
   const { w, start, opensAt, open } = wipeState();
   const counts: Record<Vote, number> = { m1: 0, plan: 0, w1: 0, w2: 0, w3: 0 };
   for (const r of db.prepare('SELECT option, COUNT(*) AS n FROM wipe_votes GROUP BY option').all() as { option: Vote; n: number }[]) {
@@ -46,14 +47,29 @@ function wipeInfo(userId: number | null) {
   };
 }
 
-export async function dataRoutes(app: FastifyInstance) {
-  /** Онлайн сервера: SLP-пинг, кеш 20 секунд. */
-  app.get('/server/status', async () => {
-    if (!statusCache || Date.now() - statusCache.at > 20_000) {
-      statusCache = { at: Date.now(), value: await ping(env.mcHost, env.mcPort) };
+export function voteWipe(userId: number, option: Vote): void {
+  if (!VOTES.includes(option)) throw new ApiError(400, 'Некорректный вариант');
+  const st = wipeState();
+  if (!st.open) {
+    if (Date.now() < st.opensAt) {
+      const d = Math.ceil((st.opensAt - Date.now()) / 86400000);
+      throw new ApiError(403, `Голосование откроется через ${d} дн. — после середины сезона`, 'voting_closed');
     }
-    return { ok: true, status: statusCache.value };
-  });
+    throw new ApiError(403, 'Голосование закрыто', 'voting_closed');
+  }
+  db.prepare('INSERT INTO wipe_votes (user_id, option) VALUES (?, ?) ON CONFLICT(user_id) DO UPDATE SET option = excluded.option').run(userId, option);
+}
+
+/** Онлайн сервера: SLP-пинг, кеш 20 секунд. */
+export async function serverStatus() {
+  if (!statusCache || Date.now() - statusCache.at > 20_000) {
+    statusCache = { at: Date.now(), value: await ping(env.mcHost, env.mcPort) };
+  }
+  return statusCache.value;
+}
+
+export async function dataRoutes(app: FastifyInstance) {
+  app.get('/server/status', async () => ({ ok: true, status: await serverStatus() }));
 
   app.get('/news', async (req) => {
     const q = req.query as { limit?: string; kind?: string };
@@ -76,22 +92,13 @@ export async function dataRoutes(app: FastifyInstance) {
 
   app.post('/wipe/vote', { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } }, async (req) => {
     const { user } = await authenticate(req);
-    const option = (req.body as any)?.option as Vote;
-    if (!VOTES.includes(option)) throw new ApiError(400, 'Некорректный вариант');
-    const st = wipeState();
-    if (!st.open) {
-      if (Date.now() < st.opensAt) {
-        const d = Math.ceil((st.opensAt - Date.now()) / 86400000);
-        throw new ApiError(403, `Голосование откроется через ${d} дн. — после середины сезона`);
-      }
-      throw new ApiError(403, 'Голосование закрыто');
-    }
-    db.prepare('INSERT INTO wipe_votes (user_id, option) VALUES (?, ?) ON CONFLICT(user_id) DO UPDATE SET option = excluded.option').run(user.id, option);
+    voteWipe(user.id, (req.body as any)?.option);
     return { ok: true, wipe: wipeInfo(user.id) };
   });
 
   app.get('/profile/me', async (req) => {
     const { user } = await authenticate(req);
+    const account = await findAccount(user.name);
     const stats = db.prepare('SELECT key, label, value FROM user_stats WHERE user_id = ? ORDER BY sort').all(user.id) as { key: string; label: string; value: string }[];
     const linked = new Map(
       (db.prepare('SELECT provider, handle FROM user_links WHERE user_id = ?').all(user.id) as { provider: string; handle: string }[]).map((l) => [l.provider, l.handle]),
@@ -101,7 +108,7 @@ export async function dataRoutes(app: FastifyInstance) {
       { id: 'discord', title: 'Discord' },
       { id: 'email', title: 'E-mail' },
     ].map((l) => {
-      const handle = l.id === 'email' ? (user.email ? user.email.replace(/^(.).*(@.*)$/, '$1***$2') : undefined) : linked.get(l.id);
+      const handle = l.id === 'email' ? account?.email?.replace(/^(.).*(@.*)$/, '$1***$2') : linked.get(l.id);
       return { ...l, linked: !!handle, handle };
     });
     return {
@@ -114,7 +121,8 @@ export async function dataRoutes(app: FastifyInstance) {
         balance: user.balance,
         skinUrl: env.skinUrlTemplate.replace('{name}', encodeURIComponent(user.name)),
         slimModel: !!user.slim,
-        createdAt: user.created_at,
+        createdAt: account?.registeredAt ? new Date(account.registeredAt).toISOString() : user.created_at,
+        licence: !!user.licence_uuid,
         stats,
         links,
       },

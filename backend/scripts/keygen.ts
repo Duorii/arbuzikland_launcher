@@ -14,14 +14,10 @@ const ed = crypto.generateKeyPairSync('ed25519');
 const manifestPriv = ed.privateKey.export({ type: 'pkcs8', format: 'der' }).toString('base64');
 const manifestPub = ed.publicKey.export({ type: 'spki', format: 'der' }).toString('base64');
 
-const rsa = crypto.generateKeyPairSync('rsa', { modulusLength: 4096 });
-const yggPriv = rsa.privateKey.export({ type: 'pkcs8', format: 'pem' }).toString().trim().replace(/\n/g, '\\n');
-
 const vars: Record<string, string> = {
   JWT_SECRET: rnd(48),
   MANIFEST_PRIVATE_KEY: manifestPriv,
   MANIFEST_PUBLIC_KEY: manifestPub,
-  YGG_PRIVATE_KEY: yggPriv,
   SERVER_API_SECRET: rnd(32),
   ADMIN_TOKEN: rnd(32),
 };

@@ -20,11 +20,9 @@ export interface LoginResponse {
 }
 
 export interface GameSession {
-  /** Yggdrasil accessToken для authlib-injector (живёт, пока игра запущена, ~сутки). */
-  accessToken: string;
   uuid: string; // без дефисов
   name: string;
-  /** Ключ HMAC для отчёта arbuzik-guard, привязан к этой игровой сессии. */
+  /** Ключ, которым мод arbuzik-guard подтверждает серверу вход: пароль в игре вводить не нужно. */
   guardKey: string;
 }
 
@@ -32,6 +30,11 @@ export interface GameSession {
 export interface Backend {
   login(name: string, password: string, device: string): Promise<LoginResponse>;
   register(name: string, password: string, email: string | undefined, device: string): Promise<LoginResponse>;
+  /** Лицензия: одноразовый код, который лаунчер подтверждает у Mojang (auth/microsoft.ts). */
+  licenceChallenge(): Promise<string>;
+  licenceLogin(serverId: string, name: string, device: string): Promise<LoginResponse>;
+  linkLicence(token: string, serverId: string, name: string): Promise<void>;
+  unlinkLicence(token: string): Promise<void>;
   refresh(refreshToken: string): Promise<LoginResponse>;
   logout(refreshToken: string): Promise<void>;
   logoutAll(token: string): Promise<void>;
@@ -46,7 +49,8 @@ export interface Backend {
   profile(token: string): Promise<Profile>;
   redeemPromo(token: string, code: string): Promise<string>;
   changelog(): Promise<ChangelogEntry[]>;
-  gameSession(token: string): Promise<GameSession>;
+  /** licensed — игра запустится с настоящей сессией Minecraft. */
+  gameSession(token: string, licensed: boolean): Promise<GameSession>;
 
   /** Админ-режим: сервер сам проверяет, что ник игрока в ADMIN_NAMES. */
   adminNews(token: string, n: AdminNewsInput): Promise<void>;

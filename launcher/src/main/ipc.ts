@@ -110,6 +110,9 @@ export function registerIpc(win: BrowserWindow): void {
   handle('auth:current', () => account.currentAccount());
   handle('auth:login', (name, password) => account.login(name, password));
   handle('auth:register', (name, password, email) => account.register(name, password, email));
+  handle('auth:loginMicrosoft', () => account.loginMicrosoft());
+  handle('auth:linkMicrosoft', () => account.linkMicrosoft());
+  handle('auth:unlinkMicrosoft', () => account.unlinkMicrosoft());
   handle('auth:logout', () => account.logout());
   handle('auth:logoutAll', () => account.logoutAll());
   handle('auth:sessions', () => account.authed((t) => backend.sessions(t)));

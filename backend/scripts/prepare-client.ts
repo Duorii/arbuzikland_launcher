@@ -10,8 +10,7 @@
  *  2. Fabric Loader (meta.fabricmc.net) — библиотеки с maven.fabricmc.net.
  *  3. Моды с Modrinth — последние релизы под нужную версию игры (ссылка на cdn.modrinth.com).
  *  4. Eclipse Temurin JRE 21 для каждой платформы — распаковывается и раздаётся с вашего сервера.
- *  5. authlib-injector — раздаётся с вашего сервера.
- *  6. client-overrides/ (arbuzik-guard, конфиги) — раздаётся с вашего сервера.
+ *  5. client-overrides/ (arbuzik-guard, конфиги) — раздаётся с вашего сервера.
  * Каждый скачанный файл сверяется с хешем источника (sha1/sha512/sha256).
  */
 import crypto from 'node:crypto';
@@ -32,7 +31,6 @@ interface Cfg {
   minecraft: string;
   fabricLoader: string;
   mods: { slug: string; version?: string }[];
-  authlibInjector: { latestJson: string };
   java: { featureVersion: number; platforms: string[] };
   overridesDir: string;
 }
@@ -246,15 +244,9 @@ async function main() {
       if (/arbuzik-guard/.test(rel)) guardFound = true;
     }
   }
-  if (!guardFound) console.warn('⚠ В client-overrides/mods нет arbuzik-guard*.jar — без него сервер будет кикать игроков');
+  if (!guardFound) console.warn('⚠ В client-overrides/mods нет arbuzik-guard*.jar — без него игрокам из лаунчера придётся вводить пароль и на сервере');
 
-  // ---------- 5. authlib-injector ----------
-  const ali = await getJson(cfg.authlibInjector.latestJson);
-  const aliBuf = await fetchFile(ali.download_url, { algo: 'sha256', hash: ali.checksums.sha256 });
-  add(hostFile('authlib-injector.jar', aliBuf));
-  console.log(`▸ authlib-injector ${ali.version}`);
-
-  // ---------- 6. Java (Temurin JRE) ----------
+  // ---------- 5. Java (Temurin JRE) ----------
   const platformLaunch: Record<string, { java: string; classpath: string[]; jvmArgs: string[] }> = {};
   for (const p of cfg.java.platforms) {
     const os = osName(p) === 'osx' ? 'mac' : osName(p);
@@ -301,7 +293,6 @@ async function main() {
       versionName: fabric.id ?? `fabric-loader-${loaderVer}-${mc}`,
       jvmArgs: [],
       gameArgs: [...argStrings(vjson.arguments?.game, cfg.java.platforms[0]), ...argStrings(fabric.arguments?.game, cfg.java.platforms[0])],
-      authlibInjector: 'authlib-injector.jar',
       platforms: platformLaunch,
     },
     guard: { modIds },

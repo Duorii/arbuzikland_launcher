@@ -1,10 +1,11 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { app, net } from 'electron';
+import { app } from 'electron';
 import { CONFIG } from '../../shared/config';
 import type { Settings } from '../../shared/ipc';
 import type { GameSession } from '../auth/backend';
+import type { MinecraftSession } from '../auth/microsoft';
 import { isAdminAccount } from '../auth/account';
 import type { Manifest } from './manifest';
 import { gameLogFile, platformKey, safeJoin } from '../paths';
@@ -13,16 +14,6 @@ import { otherGamesRunning } from './running';
 
 /** Переменные окружения, через которые в JVM можно подсунуть агент или чужие моды. */
 const STRIPPED_ENV = ['JAVA_TOOL_OPTIONS', '_JAVA_OPTIONS', 'JDK_JAVA_OPTIONS', 'JAVA_OPTIONS', 'CLASSPATH', 'JAVA_HOME'];
-
-async function prefetchYggdrasil(): Promise<string | null> {
-  try {
-    const res = await net.fetch(CONFIG.yggdrasilUrl, { cache: 'no-store', redirect: 'error' });
-    if (!res.ok) return null;
-    return Buffer.from(await res.text(), 'utf8').toString('base64');
-  } catch {
-    return null;
-  }
-}
 
 /**
  * Куда подключаться сразу после запуска. Свой адрес (например localhost:25565 для теста сервера на своём ПК)
@@ -41,12 +32,14 @@ export interface LaunchOptions {
   root: string;
   manifest: Manifest;
   session: GameSession;
+  /** Лицензия: с ней игра входит как обычный Minecraft; без неё — офлайн, вход подтверждает arbuzik-guard. */
+  licence: MinecraftSession | null;
   settings: Settings;
   onExit: (code: number | null) => void;
 }
 
 export async function launchGame(o: LaunchOptions): Promise<ChildProcess> {
-  const { root, manifest: m, session, settings } = o;
+  const { root, manifest: m, session, licence, settings } = o;
   const plat = m.launch.platforms[platformKey()];
   if (!plat) throw new Error(`Платформа ${platformKey()} не поддерживается этой сборкой клиента`);
 
@@ -63,12 +56,12 @@ export async function launchGame(o: LaunchOptions): Promise<ChildProcess> {
 
   const vars: Record<string, string> = {
     auth_player_name: session.name,
-    auth_uuid: session.uuid,
-    auth_access_token: session.accessToken,
-    auth_session: session.accessToken,
+    auth_uuid: licence?.uuid ?? session.uuid,
+    auth_access_token: licence?.accessToken ?? '0',
+    auth_session: licence?.accessToken ?? '0',
     auth_xuid: '0',
     clientid: '0',
-    user_type: 'mojang',
+    user_type: licence ? 'msa' : 'legacy',
     user_properties: '{}',
     version_name: m.launch.versionName,
     version_type: 'release',
@@ -87,8 +80,6 @@ export async function launchGame(o: LaunchOptions): Promise<ChildProcess> {
   };
   const sub = (a: string) => a.replace(/\$\{([a-z_]+)\}/g, (_, k) => vars[k] ?? '');
 
-  const ygg = await prefetchYggdrasil();
-  const agent = safeJoin(root, m.launch.authlibInjector);
   const jvmArgs = [
     `-Xms${Math.min(1024, settings.memoryMb)}M`,
     `-Xmx${settings.memoryMb}M`,
@@ -98,10 +89,6 @@ export async function launchGame(o: LaunchOptions): Promise<ChildProcess> {
     '-XX:G1ReservePercent=20',
     '-XX:MaxGCPauseMillis=50',
     '-XX:G1HeapRegionSize=32M',
-    `-javaagent:${agent}=${CONFIG.yggdrasilUrl}`,
-    '-Dauthlibinjector.mojangNamespace=disabled',
-    '-Dauthlibinjector.noShowServerName',
-    ...(ygg ? [`-Dauthlibinjector.yggdrasil.prefetched=${ygg}`] : []),
     ...(plat.jvmArgs ?? []).map(sub),
     ...m.launch.jvmArgs.map(sub),
   ];

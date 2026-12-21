@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import type { ChildProcess } from 'node:child_process';
 import type { PlayState } from '../../shared/ipc';
 import { CONFIG } from '../../shared/config';
-import { accessToken, backend, currentAccount } from '../auth/account';
+import { accessToken, backend, currentAccount, licenceForPlay } from '../auth/account';
 import { getSettings } from '../settings';
 import { gameDir } from '../paths';
 import { log } from '../log';
@@ -111,11 +111,16 @@ class GameService {
 
       const m = await this.sync(full);
       this.set({ phase: 'launching', message: serverAddress(getSettings()) });
-      const session = await backend.gameSession(token);
+      const licence = await licenceForPlay();
+      // Проверка и загрузка файлов могли занять дольше, чем живёт токен.
+      const fresh = await accessToken();
+      if (!fresh) return this.set({ phase: 'error', message: 'Войдите в аккаунт' });
+      const session = await backend.gameSession(fresh, licence !== null);
       this.child = await launchGame({
         root: gameDir(),
         manifest: m,
         session,
+        licence,
         settings: getSettings(),
         onExit: (code) => {
           this.child = null;

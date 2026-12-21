@@ -18,6 +18,7 @@ import {
   IconLogout,
   IconShield,
   IconVote,
+  MicrosoftLogo,
   Watermelon,
 } from '../components/Icons';
 
@@ -193,6 +194,7 @@ export function Profile({ account, onLoggedOut }: { account: Account; onLoggedOu
   const [oldPw, setOldPw] = useState('');
   const [newPw, setNewPw] = useState('');
   const [pwMsg, setPwMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [licMsg, setLicMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
   const p = profile.data;
@@ -221,6 +223,15 @@ export function Profile({ account, onLoggedOut }: { account: Account; onLoggedOu
     setBusy(false);
     setPwMsg({ ok: r.ok, text: r.ok ? t('profile.password.saved') : (r.error ?? '') });
     if (r.ok) setOldPw(''), setNewPw('');
+  };
+  const toggleLicence = async () => {
+    const linked = p?.licence === true;
+    setBusy(true);
+    setLicMsg(null);
+    const r = linked ? await bridge().auth.unlinkMicrosoft() : await bridge().auth.linkMicrosoft();
+    setBusy(false);
+    setLicMsg({ ok: r.ok, text: r.ok ? t(linked ? 'profile.licence.unlinked' : 'profile.licence.linked') : (r.error ?? t('common.error')) });
+    if (r.ok) void profile.reload();
   };
   const logoutAll = async () => {
     const r = await bridge().auth.logoutAll();
@@ -362,6 +373,22 @@ export function Profile({ account, onLoggedOut }: { account: Account; onLoggedOu
               <IconShield />
               {t('profile.security')}
             </div>
+            {p && (p.licence || CONFIG.microsoftClientId) && (
+              <div className="stack" style={{ marginBottom: 18 }}>
+                <div className="list-item">
+                  <span className={`dot${p.licence ? ' dot--on' : ''}`} />
+                  <div className="grow">
+                    <b>{t('profile.licence')}</b>
+                    <div className="muted small">{t(p.licence ? 'profile.licence.on' : 'profile.licence.off')}</div>
+                  </div>
+                  <button className={`btn btn--sm${p.licence ? ' btn--ghost' : ''}`} disabled={busy} onClick={toggleLicence}>
+                    {!p.licence && <MicrosoftLogo />}
+                    {t(p.licence ? 'profile.licence.unlink' : 'profile.licence.link')}
+                  </button>
+                </div>
+                {licMsg && <div className={licMsg.ok ? 'form-ok' : 'form-error'}>{licMsg.text}</div>}
+              </div>
+            )}
             <div className="grid-2">
               <div className="stack">
                 <b className="row">

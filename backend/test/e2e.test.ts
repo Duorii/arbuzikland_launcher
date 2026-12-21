@@ -1,5 +1,5 @@
 /**
- * Сквозной тест бэкенда: регистрация → refresh с ротацией → игровая сессия → Yggdrasil join/hasJoined
+ * Сквозной тест бэкенда: регистрация в базе AuthMe → refresh с ротацией → игровая сессия
  * → проверка отчёта arbuzik-guard по подписанному манифесту → выход со всех устройств.
  * Запуск: npm test (поднимает приложение в памяти, сеть не нужна).
  */
@@ -12,12 +12,12 @@ import path from 'node:path';
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'arbuzik-test-'));
 const ed = crypto.generateKeyPairSync('ed25519');
-const rsa = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
 Object.assign(process.env, {
   DB_FILE: path.join(tmp, 'test.db'),
   CLIENT_DIR: tmp,
   JWT_SECRET: crypto.randomBytes(48).toString('base64url'),
-  YGG_PRIVATE_KEY: rsa.privateKey.export({ type: 'pkcs8', format: 'pem' }).toString(),
+  AUTHME_DB: `sqlite:${path.join(tmp, 'authme.db')}`,
+  MAX_REG_PER_IP: '0',
   MANIFEST_PUBLIC_KEY: ed.publicKey.export({ type: 'spki', format: 'der' }).toString('base64'),
   SERVER_API_SECRET: 'test-server-secret-0123456789',
   LOG_LEVEL: 'silent',
@@ -79,29 +79,13 @@ test('полный сценарий входа и защиты', async () => {
   const prof = await json('GET', '/api/profile/me', undefined, auth);
   assert.equal(prof.body.profile.name, 'Arbuzik_1');
 
-  // authserver/authenticate закрыт
-  assert.equal((await json('POST', '/api/yggdrasil/authserver/authenticate', { username: 'Arbuzik_1', password: 'correct-horse' })).status, 403);
-
   const gs = await json('POST', '/api/launcher/game-session', {}, auth);
   assert.equal(gs.status, 200);
-  const { accessToken, uuid, guardKey } = gs.body;
-  // UUID_MODE=offline по умолчанию: тот же UUID, что дал бы offline-mode сервер (прогресс старых игроков не теряется).
+  const { uuid, guardKey } = gs.body;
+  // Тот же UUID, что даёт нику сервер в offline-mode (прогресс игроков не теряется).
   const { offlineUuid } = await import('../src/lib/crypto.js');
   assert.equal(offlineUuid('Notch'), 'b50ad385829d3141a2167e7d7539ba7f');
   assert.equal(uuid, offlineUuid('Arbuzik_1'));
-
-  const meta = await json('GET', '/api/yggdrasil/');
-  assert.match(meta.body.signaturePublickey, /BEGIN PUBLIC KEY/);
-
-  assert.equal((await json('POST', '/api/yggdrasil/sessionserver/session/minecraft/join', { accessToken: 'nope', selectedProfile: uuid, serverId: 'abc' })).status, 403);
-  assert.equal((await json('POST', '/api/yggdrasil/sessionserver/session/minecraft/join', { accessToken, selectedProfile: uuid, serverId: 'srv123' })).status, 204);
-  const hj = await json('GET', '/api/yggdrasil/sessionserver/session/minecraft/hasJoined?username=Arbuzik_1&serverId=srv123');
-  assert.equal(hj.status, 200);
-  assert.equal(hj.body.id, uuid);
-  const prop = hj.body.properties[0];
-  const pub = crypto.createPublicKey(meta.body.signaturePublickey);
-  assert.ok(crypto.verify('sha1', Buffer.from(prop.value), pub, Buffer.from(prop.signature, 'base64')), 'подпись текстур валидна');
-  assert.equal((await json('GET', '/api/yggdrasil/sessionserver/session/minecraft/hasJoined?username=Arbuzik_1&serverId=srv123')).status, 204, 'serverId одноразовый');
 
   // отчёт arbuzik-guard
   const sec = { 'x-server-secret': 'test-server-secret-0123456789' };
@@ -112,12 +96,16 @@ test('полный сценарий входа и защиты', async () => {
 
   const good = report([modA, modB], ['minecraft', 'fabricloader', 'java', 'sodium', 'arbuzik-guard', 'fabric-api']);
   assert.equal((await verify(good)).body.valid, true);
-  assert.equal((await verify(good, mac(good, '00'.repeat(32)))).body.reason, 'bad_signature');
+  assert.equal((await verify(good)).body.identity, true);
+  const forged = await verify(good, mac(good, '00'.repeat(32)));
+  assert.equal(forged.body.reason, 'bad_signature');
+  assert.equal(forged.body.identity, false, 'чужой ключ не даёт войти за игрока');
   assert.equal((await verify(good, undefined, 'other')).body.reason, 'bad_nonce');
   const extraJar = report([modA, modB, crypto.randomBytes(8)], ['sodium']);
   assert.equal((await verify(extraJar)).body.reason, 'unknown_mod_jar');
   const missing = report([modA], ['sodium']);
   assert.equal((await verify(missing)).body.reason, 'missing_mod_jar');
+  assert.equal((await verify(missing)).body.identity, true, 'другой набор модов — но это всё ещё владелец аккаунта');
   const cheat = report([modA, modB], ['sodium', 'arbuzik-guard', 'meteor-client']);
   assert.match((await verify(cheat)).body.reason, /unknown_mod_id:meteor-client/);
   assert.equal((await json('POST', '/api/internal/guard/verify', {}, { 'x-server-secret': 'wrong' })).status, 403);
@@ -125,7 +113,6 @@ test('полный сценарий входа и защиты', async () => {
   // выход со всех устройств убивает и access-, и игровые токены
   assert.equal((await json('POST', '/api/auth/logout-all', {}, auth)).status, 200);
   assert.equal((await json('GET', '/api/profile/me', undefined, auth)).status, 401);
-  assert.equal((await json('POST', '/api/yggdrasil/authserver/validate', { accessToken })).status, 403);
   assert.equal((await verify(good)).body.reason, 'no_game_session');
 
 });
