@@ -116,6 +116,14 @@ Plugin channel `arbuzik:menu_state`, полезная нагрузка — од�
 `ChatScreenshots` подключается к серверу, сообщения пишет внешний скрипт; JVM-свойство
 `fabric.client.gametest.disableNetworkSynchronizer=true` обязательно).
 
+### Окна /help и /recept (плагин ArbuzikLand_Menu)
+
+Фоны и кнопки — `font/menu.json` и `item/menu/`, подписи внутри окна — шрифты `font/menu_line0…9.json` (буквы Minecraft,
+опущенные на нужную строчку). Файлы генерирует плагин: `tools/gen_art.py` и `tools/gen_text_fonts.py` в
+arbuzikland-plugins/ArbuzikLand_Menu. Мод регистрирует пустой канал `arbuzik:help` — по нему плагин понимает, что эти
+рисунки у игрока есть; остальным показывает обычный сундук.
+Скриншоты на настоящем сервере: `ARBUZIK_HELP_SERVER=localhost:25566 ./gradlew runClientGameTest` (с тем же JVM-свойством).
+
 ### Что ещё меняет мод (этап 2)
 
 - Esc: без «Игроков онлайн» и без выхода в главное меню (на сервере — «Переподключиться» / «Остаться» / «Закрыть игру»).
