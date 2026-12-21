@@ -74,11 +74,6 @@ const api: ArbuzikApi = {
     check: () => send('updater:check'),
     onState: (cb) => on<UpdateState>('updater:state', cb),
   },
-  admin: {
-    news: (n) => invoke('admin:news', n),
-    wipe: (w) => invoke('admin:wipe', w),
-    promo: (p) => invoke('admin:promo', p),
-  },
 };
 
 contextBridge.exposeInMainWorld('arbuzik', Object.freeze(api));

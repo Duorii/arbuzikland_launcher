@@ -7,21 +7,13 @@ import type { Account, NewsItem, WipeInfo, WipeVote } from '../../shared/ipc';
 const delay = (ms = 250) => new Promise((r) => setTimeout(r, ms));
 const days = (n: number) => new Date(Date.now() + n * 86400000).toISOString();
 
-let user = 'Arbuzik';
-/**
- * Демо: у кого есть админ-режим. В настоящей сборке это решает ТОЛЬКО бэкенд (ADMIN_NAMES в .env),
- * здесь — просто чтобы посмотреть интерфейс без сервера.
- */
-const DEMO_ADMINS = ['_ontopia_', 'duorii', 'vsbyte', 'arbuzik'];
-const isAdmin = (name: string) => DEMO_ADMINS.includes(name.toLowerCase());
 let myVote: WipeVote | null = null;
 const votes: Record<WipeVote, number> = { m1: 6, plan: 41, w1: 23, w2: 12, w3: 7 };
 // Сезон начался 16 дней назад (голосование уже открыто), вайп через 14 дней.
-let season = { start: days(-16), next: days(14), votingOpen: true };
+const season = { start: days(-16), next: days(14), votingOpen: true };
 /** Аккаунт тестовой сборки. Ранг присылает сервер; пока игрок не заходил, его нет. */
 export function demoAccount(name: string, rank = 'Игрок', rankColor?: string): Account {
-  user = name;
-  return { name, uuid: crypto.createHash('md5').update(name).digest('hex'), rank, rankColor, admin: isAdmin(name) };
+  return { name, uuid: crypto.createHash('md5').update(name).digest('hex'), rank, rankColor };
 }
 
 const news: NewsItem[] = [
@@ -113,33 +105,9 @@ export const mockBackend: DemoData = {
           '3D-скин в профиле как в Minecraft (64×64, второй слой)',
           'Голосование за вайп со второй половины сезона и вариант «−1 неделя»',
           'Полноэкранный режим (кнопка и F11), починен видео-фон',
-          'Админ-режим для администраторов сервера',
         ],
       },
       { version: '1.0.0', date: '2026-12-01', changes: ['Первый релиз Arbuzik Land Client', 'Проверка файлов по подписанному манифесту', 'Вход через аккаунт сайта'] },
     ];
-  },
-  async adminNews(_t, n) {
-    await delay(300);
-    if (!isAdmin(user)) throw new HttpError(403, 'Нет прав администратора');
-    news.unshift({ id: 'a' + Date.now(), kind: n.kind, title: n.title, body: n.body, art: n.art, cover: n.cover, date: new Date().toISOString() });
-  },
-  async adminWipe(_t, w) {
-    await delay(300);
-    if (!isAdmin(user)) throw new HttpError(403, 'Нет прав администратора');
-    season = {
-      start: w.seasonStartAt ?? season.start,
-      next: w.nextWipeAt ?? season.next,
-      votingOpen: w.votingOpen ?? season.votingOpen,
-    };
-    if (w.resetVotes) {
-      (Object.keys(votes) as WipeVote[]).forEach((k) => (votes[k] = 0));
-      myVote = null;
-    }
-  },
-  async adminPromo(_t, p) {
-    await delay(300);
-    if (!isAdmin(user)) throw new HttpError(403, 'Нет прав администратора');
-    if (!/^[A-Za-z0-9_-]{3,64}$/.test(p.code)) throw new HttpError(400, 'Некорректный код');
   },
 };

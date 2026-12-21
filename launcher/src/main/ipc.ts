@@ -2,8 +2,8 @@ import { BrowserWindow, app, clipboard, ipcMain, shell, type IpcMainInvokeEvent 
 import fs from 'node:fs';
 import path from 'node:path';
 import { CONFIG } from '../shared/config';
-import type { AdminNewsInput, AdminPromoInput, AdminWipeInput, AppInfo, InvokeChannel, WindowState } from '../shared/ipc';
-import { INVOKE_CHANNELS, NEWS_ARTS, WIPE_VOTES } from '../shared/ipc';
+import type { AppInfo, InvokeChannel, WindowState } from '../shared/ipc';
+import { INVOKE_CHANNELS, WIPE_VOTES } from '../shared/ipc';
 import * as account from './auth/account';
 import { backend } from './auth/account';
 import { loadCharacter } from './game/character';
@@ -44,8 +44,6 @@ function tail(file: string, maxBytes = 200_000): string {
     return '';
   }
 }
-
-const isoOrUndef = (v: unknown): string | undefined => (typeof v === 'string' && !Number.isNaN(Date.parse(v)) ? new Date(v).toISOString() : undefined);
 
 export function registerIpc(win: BrowserWindow): void {
   // ---- окно (send, без ответа) ----
@@ -149,47 +147,6 @@ export function registerIpc(win: BrowserWindow): void {
     const game = tail(gameLogFile(), 120_000);
     const launcher = tail(launcherLogFile(), 60_000);
     return `===== launcher.log =====\n${launcher}\n\n===== игра =====\n${game || '(игра ещё не запускалась)'}`;
-  });
-
-  // ---- админ-режим (права проверяет бэкенд; здесь — только чистка данных) ----
-  const notAdmin = { ok: false, error: 'Админ-режим доступен только администраторам сервера' };
-  handle('admin:news', (raw) => {
-    if (!account.isAdminAccount()) return notAdmin;
-    const r = (raw ?? {}) as Partial<AdminNewsInput>;
-    const n: AdminNewsInput = {
-      kind: r.kind === 'update' || r.kind === 'event' ? r.kind : 'news',
-      title: str(r.title, 200).trim(),
-      body: str(r.body, 20000).trim(),
-      art: NEWS_ARTS.includes(r.art as any) ? r.art : undefined,
-      cover: str(r.cover, 500).trim().startsWith('https://') ? str(r.cover, 500).trim() : undefined,
-    };
-    if (!n.title || !n.body) return { ok: false, error: 'Нужны заголовок и текст' };
-    return account.authed(async (t) => (await backend.adminNews(t, n), null));
-  });
-  handle('admin:wipe', (raw) => {
-    if (!account.isAdminAccount()) return notAdmin;
-    const r = (raw ?? {}) as Partial<AdminWipeInput>;
-    const w: AdminWipeInput = {
-      seasonStartAt: isoOrUndef(r.seasonStartAt),
-      nextWipeAt: isoOrUndef(r.nextWipeAt),
-      votingOpen: typeof r.votingOpen === 'boolean' ? r.votingOpen : undefined,
-      resetVotes: r.resetVotes === true,
-    };
-    return account.authed(async (t) => {
-      await backend.adminWipe(t, w);
-      return backend.wipe(t);
-    });
-  });
-  handle('admin:promo', (raw) => {
-    if (!account.isAdminAccount()) return notAdmin;
-    const r = (raw ?? {}) as Partial<AdminPromoInput>;
-    const p: AdminPromoInput = {
-      code: str(r.code, 64).trim(),
-      reward: Math.max(1, Math.min(1_000_000, Math.round(Number(r.reward) || 0))),
-      maxUses: Math.max(1, Math.min(100_000, Math.round(Number(r.maxUses) || 1))),
-    };
-    if (!/^[A-Za-z0-9_-]{3,64}$/.test(p.code)) return { ok: false, error: 'Код: 3–64 символа, латиница, цифры, _ и -' };
-    return account.authed(async (t) => (await backend.adminPromo(t, p), null));
   });
 
   // ---- настройки ----

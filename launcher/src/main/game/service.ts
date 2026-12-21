@@ -110,7 +110,7 @@ class GameService {
       if (!token) return this.set({ phase: 'error', message: 'Войдите в аккаунт' });
 
       const m = await this.sync(full);
-      this.set({ phase: 'launching', message: serverAddress(getSettings()) });
+      this.set({ phase: 'launching', message: serverAddress() });
       const licence = await licenceForPlay();
       // Проверка и загрузка файлов могли занять дольше, чем живёт токен.
       const fresh = await accessToken();
@@ -131,7 +131,7 @@ class GameService {
       });
       markGameRunning(this.child.pid);
       this.onLaunched?.();
-      return this.set({ phase: 'running', message: serverAddress(getSettings()) });
+      return this.set({ phase: 'running', message: serverAddress() });
     } catch (e: any) {
       log.error('Запуск игры', e);
       return this.set({ phase: 'error', message: e?.message ?? String(e) });
@@ -186,7 +186,7 @@ class GameService {
       log.warn('Установка модов при запущенной второй игре', e);
       throw new Error(BUSY_FILES_MESSAGE);
     }
-    const server = serverAddress(getSettings());
+    const server = serverAddress();
     this.set({ phase: 'launching', message: server });
     const session = await backend.gameSession(token, false);
     this.child = launchLocal({

@@ -255,12 +255,17 @@ button { font: inherit; color: inherit; }
 .md h2, .md h3 { margin: 16px 0 8px; font-size: 17px; }
 
 /* модалка */
-.modal-root { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 40px; }
+/* Под титлбаром: окно лаунчера всегда можно передвинуть, свернуть и закрыть. Нижний отступ держит модалку ровно по центру окна. */
+.modal-root { position: fixed; inset: var(--titlebar-h) 0 0; z-index: 50; display: grid; place-items: center; padding: 12px 40px calc(12px + var(--titlebar-h)); }
 .modal-backdrop { position: absolute; inset: 0; background: rgba(12, 8, 18, 0.6); backdrop-filter: blur(6px); animation: fade-in 0.3s var(--ease) both; }
-.modal { position: relative; width: min(680px, 100%); max-height: 100%; overflow-y: auto; padding: 28px; background: var(--glass-strong); animation: pop-in 0.4s var(--ease) both; }
+.modal { position: relative; width: min(680px, 100%); max-height: 100%; display: flex; flex-direction: column; overflow: hidden; background: var(--glass-strong); animation: pop-in 0.4s var(--ease) both; }
 .modal--sm { width: min(440px, 100%); }
 .modal--wide { width: min(900px, 100%); }
-.modal__close { position: absolute; top: 14px; right: 14px; }
+/* Прокручивается содержимое, а не сама модалка: крестик остаётся на месте и всегда поверх картинки. */
+.modal__scroll { min-height: 0; overflow-y: auto; padding: 28px; }
+.modal__close { position: absolute; z-index: 2; top: 14px; right: 18px; }
+.modal__close, .modal__close:hover { background: rgba(23, 18, 31, 0.78); color: var(--text); }
+.modal__close:hover { border-color: rgba(255, 246, 236, 0.4); }
 @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes pop-in { from { opacity: 0; transform: translateY(12px) scale(0.98); } to { opacity: 1; transform: none; } }
 .icon-btn { width: 38px; height: 38px; border-radius: 12px; border: 1px solid var(--glass-border); background: rgba(255, 246, 236, 0.05); display: grid; place-items: center; cursor: pointer; color: var(--muted); transition: background-color 0.2s, color 0.2s; }
@@ -415,7 +420,7 @@ button { font: inherit; color: inherit; }
 .reduce-motion *, .reduce-motion *::before, .reduce-motion *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
 
 /* =====================================================================
-   1.2 — живые картинки, витрина фишек с сайта, анимации, админка
+   1.2 — живые картинки, витрина фишек с сайта, анимации
    ===================================================================== */
 :root { --spring: cubic-bezier(0.34, 1.56, 0.64, 1); }
 .content__page { position: absolute; inset: 0; }
@@ -425,12 +430,9 @@ button { font: inherit; color: inherit; }
 .winbtn--fs svg { transition: transform 0.3s var(--spring); }
 .winbtn--fs:hover svg { transform: scale(1.18); }
 .winbtn--fs[aria-pressed='true'] { color: var(--lantern-2); }
-.nav__item--admin svg { color: var(--lantern-2); }
-.nav__item--admin:hover svg { animation: crown-bob 0.6s var(--spring); }
-@keyframes crown-bob { 40% { transform: translateY(-3px) rotate(-8deg); } }
 
 /* ---------- появление карточек ---------- */
-.news-card, .news-tile, .social, .stat, .vote__opt, .admin-card { animation: pop-in 0.5s var(--ease) both; }
+.news-card, .news-tile, .social, .stat, .vote__opt { animation: pop-in 0.5s var(--ease) both; }
 
 /* ---------- живые обложки новостей ---------- */
 .news-card__cover, .news-tile__cover { position: relative; overflow: hidden; }
@@ -440,7 +442,7 @@ button { font: inherit; color: inherit; }
 .news-tile__cover::after, .news-card__cover::after { content: ''; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 -30px 40px -20px rgba(23, 18, 31, 0.55); }
 .na { display: block; transition: transform 0.6s var(--ease); }
 .news-card:hover .na, .news-tile:hover .na, .news-card:hover .na-media, .news-tile:hover .na-media { transform: scale(1.06); }
-.news-modal__cover { position: relative; aspect-ratio: 16 / 9; border-radius: 20px; overflow: hidden; margin-bottom: 18px; }
+.news-modal__cover { position: relative; aspect-ratio: 16 / 9; overflow: hidden; margin: -28px -28px 18px; }
 .news-modal__cover > * { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 
 .na * { transform-box: fill-box; }
@@ -671,37 +673,24 @@ button { font: inherit; color: inherit; }
 .play__steps li + li::before { content: ''; flex: 0 0 14px; height: 2px; border-radius: 2px; background: rgba(255, 246, 236, 0.14); margin-left: -4px; }
 
 /* ---------- обновление лаунчера ---------- */
-.upd { display: grid; grid-template-columns: 52px 1fr; gap: 6px 12px; align-items: center; padding: 12px; border-radius: var(--r-lg); background: linear-gradient(135deg, rgba(58, 42, 92, 0.7), rgba(31, 24, 41, 0.7)); border: 1px solid var(--glass-border); animation: pop-in 0.45s var(--ease) both; }
-.upd--ready { background: linear-gradient(135deg, rgba(95, 208, 138, 0.24), rgba(154, 215, 255, 0.14)); border-color: rgba(95, 208, 138, 0.45); }
-.upd__ring { position: relative; width: 52px; height: 52px; }
+.modal-root--update { z-index: 60; }
+.upd { width: min(420px, 100%); max-height: 100%; overflow-y: auto; position: relative; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 32px 28px 28px; text-align: center; background: var(--glass-strong); outline: none; animation: pop-in 0.45s var(--ease) both; }
+.upd h2 { font-size: 20px; line-height: 1.3; }
+.upd p { margin: 0; color: var(--muted); text-wrap: pretty; }
+.upd__ring { position: relative; width: 104px; height: 104px; flex: none; }
 .upd__ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
-.upd__track { fill: none; stroke: rgba(255, 246, 236, 0.1); stroke-width: 5; }
-.upd__bar { fill: none; stroke: var(--lantern); stroke-width: 5; stroke-linecap: round; transition: stroke-dashoffset 0.5s var(--ease); }
+.upd__track { fill: none; stroke: rgba(255, 246, 236, 0.1); stroke-width: 4; }
+.upd__bar { fill: none; stroke: var(--lantern); stroke-width: 4; stroke-linecap: round; transition: stroke-dashoffset 0.5s var(--ease); }
 .upd--ready .upd__bar { stroke: var(--rind); }
-.upd__melon { position: absolute; inset: 12px; width: 28px; height: 28px; animation: melon-roll 2s var(--ease) infinite; }
-.upd--ready .upd__melon { animation: na-hop 1.6s var(--ease) infinite; }
-.upd__text { display: flex; flex-direction: column; min-width: 0; font-size: 13px; line-height: 1.3; }
-.upd__text span { color: var(--muted); font-size: 12px; }
-.upd__btn { grid-column: 1 / -1; }
+.upd__ring .upd__melon { position: absolute; inset: 24px; width: 56px; height: 56px; transform: none; animation: melon-roll 2s var(--ease) infinite; }
+.upd--ready .upd__ring .upd__melon { animation: na-hop 1.6s var(--ease) infinite; }
+.upd__version { font-size: 13px; font-weight: 800; color: var(--lantern-2); font-variant-numeric: tabular-nums; }
+.upd--ready .upd__version { color: var(--rind); }
+.upd .btn { margin-top: 6px; }
 
-/* ---------- админка ---------- */
-.admin-crown { width: 30px; height: 30px; color: var(--lantern-2); animation: crown-bob 2.4s var(--spring) infinite; }
-.admin-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 16px; align-items: start; }
-.radio-list { display: flex; flex-direction: column; gap: 8px; }
-.radio { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: var(--r-md); background: rgba(255, 246, 236, 0.04); border: 1px solid var(--glass-border); cursor: pointer; transition: border-color 0.2s, background-color 0.2s; }
-.radio:has(input:checked) { border-color: rgba(255, 180, 90, 0.6); background: rgba(255, 180, 90, 0.08); }
-.radio input { margin-top: 4px; accent-color: var(--lantern); }
-.radio b { display: block; }
-.radio small { color: var(--muted); }
 .field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 700; color: var(--muted); }
-.field--inline { flex-direction: row; align-items: center; }
-.textarea { height: auto; min-height: 110px; padding-top: 10px; resize: vertical; font: inherit; line-height: 1.45; }
-.admin-news { display: grid; grid-template-columns: 1fr 260px; gap: 16px; align-items: start; }
-.admin-news__preview { cursor: default; animation: none; }
-.admin-news__preview:hover { transform: none; }
 code { font-family: ui-monospace, Consolas, monospace; font-size: 12px; padding: 1px 5px; border-radius: 6px; background: rgba(255, 246, 236, 0.08); }
 
 @media (max-width: 1240px) {
   .showcase { grid-template-columns: 240px minmax(0, 1fr); }
-  .admin-news { grid-template-columns: 1fr; }
 }

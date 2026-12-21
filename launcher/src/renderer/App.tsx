@@ -13,7 +13,7 @@ import { Features } from './pages/Features';
 import { Home } from './pages/Home';
 import { NewsPage } from './pages/NewsPage';
 import { Settings } from './pages/Settings';
-import { Admin } from './pages/Admin';
+import { UpdateModal } from './components/UpdateModal';
 import { setReducedMotion } from './lib/site3d';
 
 // Профиль — отдельным чанком (3D-персонаж подгружает three.js только при открытии).
@@ -32,10 +32,6 @@ export function App({ info, initialSettings }: { info: AppInfo; initialSettings:
   useEffect(() => {
     if (tab === 'features') setFeaturesSeen(true);
   }, [tab]);
-  // Админ вышел из аккаунта — вкладка админки закрывается.
-  useEffect(() => {
-    if (tab === 'admin' && !account?.admin) setTab('home');
-  }, [tab, account]);
 
   // Профиль живёт здесь, а не на своей вкладке: ранг и лицо со скина видны и в боковой панели.
   const profile = useApi<ProfileData | null>(async () => (account ? bridge().data.profile() : { ok: true, data: null }), [account?.name], 30_000);
@@ -91,7 +87,7 @@ export function App({ info, initialSettings }: { info: AppInfo; initialSettings:
         <div className="app">
           <TitleBar instance={info.instance} />
           <div className="app__body">
-            <Sidebar tab={tab} onTab={onTab} account={account} profile={mine} onLogin={() => setAuthOpen(true)} update={update} />
+            <Sidebar tab={tab} onTab={onTab} account={account} profile={mine} onLogin={() => setAuthOpen(true)} />
             <main className="content">
               {featuresSeen && <Features active={tab === 'features'} />}
               <div className="content__page" key={tab}>
@@ -111,7 +107,6 @@ export function App({ info, initialSettings }: { info: AppInfo; initialSettings:
               )}
               {tab === 'community' && <Community />}
               {tab === 'settings' && <Settings settings={settings} onChange={changeSettings} info={info} play={play} onRepair={() => requireLogin(() => void bridge().game.repair().then(setPlay))} />}
-              {tab === 'admin' && account?.admin && <Admin settings={settings} onChange={changeSettings} />}
               </div>
             </main>
           </div>
@@ -130,6 +125,7 @@ export function App({ info, initialSettings }: { info: AppInfo; initialSettings:
             }}
           />
         )}
+        <UpdateModal update={update} gameRunning={play.phase === 'running'} />
       </ToastProvider>
     </I18nProvider>
   );

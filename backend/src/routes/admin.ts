@@ -2,25 +2,17 @@ import crypto from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import { db } from '../db.js';
 import { env } from '../env.js';
-import { ApiError, authenticate, isAdmin } from '../lib/auth.js';
+import { ApiError } from '../lib/auth.js';
 
 /** Встроенные анимированные обложки новостей (рисует лаунчер). */
 export const NEWS_ARTS = ['winter', 'update', 'wipe', 'vote', 'fishing', 'farm', 'event', 'news', 'build'];
 
 /**
- * Админка через API. Пускает двумя способами:
- *  • заголовок X-Admin-Token (скрипты, панель сайта);
- *  • access-токен игрока, чей ник есть в ADMIN_NAMES (админ-режим лаунчера).
- * Решение принимает только сервер: подделанный лаунчер без нужного ника получит 403.
+ * Служебные операции (новости, вайп, промокоды) для скриптов и панели сайта.
+ * Пускает только по заголовку X-Admin-Token; аккаунты игроков сюда доступа не имеют.
  */
 export async function adminRoutes(app: FastifyInstance) {
   app.addHook('onRequest', async (req) => {
-    if (req.headers.authorization) {
-      const { user } = await authenticate(req);
-      if (!isAdmin(user)) throw new ApiError(403, 'Нет прав администратора');
-      req.log.info({ admin: user.name, url: req.url }, 'admin action');
-      return;
-    }
     const got = String(req.headers['x-admin-token'] ?? '');
     if (!env.adminToken || env.adminToken.length < 24) throw new ApiError(503, 'ADMIN_TOKEN не настроен');
     const a = crypto.createHash('sha256').update(got).digest();

@@ -1,4 +1,4 @@
-import type { ArbuzikApi, NewsItem, PlayState, Settings, WipeInfo } from '../../shared/ipc';
+import type { ArbuzikApi, NewsItem, PlayState, Settings, UpdateState, WipeInfo } from '../../shared/ipc';
 
 /** Мок моста для разработки интерфейса в браузере (без Electron). В прод-сборку не попадает. */
 export function createDevBridge(): ArbuzikApi {
@@ -6,7 +6,7 @@ export function createDevBridge(): ArbuzikApi {
   const days = (n: number) => new Date(Date.now() + n * 86400000).toISOString();
   let licence = false;
   let logged = new URLSearchParams(location.search).get('auth') !== '0';
-  let settings: Settings = { memoryMb: 4096, width: 1280, height: 720, fullscreen: false, animatedBackground: true, motion: true, lang: 'ru', closeOnLaunch: false, serverAddress: '' };
+  let settings: Settings = { memoryMb: 4096, width: 1280, height: 720, fullscreen: false, animatedBackground: true, motion: true, lang: 'ru', closeOnLaunch: false };
   let play: PlayState = { phase: 'idle' };
   const listeners = new Set<(s: PlayState) => void>();
   const setPlay = (s: PlayState) => {
@@ -30,8 +30,11 @@ export function createDevBridge(): ArbuzikApi {
     { id: 'n4', kind: 'news', title: 'Кастомная рыбалка: 40 новых рыб', date: days(-12), body: 'Ловите редкую **ледяную форель** в замёрзших озёрах.' },
   ];
   const ok = <T,>(data: T) => ({ ok: true, data });
-  const account = { name: 'Arbuzik', uuid: '0f5e2b6c7d8e4f00a1b2c3d4e5f60718', rank: 'Арбузный лорд', rankColor: '#ff5a6e', admin: true };
+  const account = { name: 'Arbuzik', uuid: '0f5e2b6c7d8e4f00a1b2c3d4e5f60718', rank: 'Арбузный лорд', rankColor: '#ff5a6e' };
   let fs = false;
+  // ?update=downloading | ready — посмотреть окно обновления.
+  const upd = new URLSearchParams(location.search).get('update');
+  const update: UpdateState = upd === 'ready' ? { status: 'ready', version: '1.2.99' } : upd === 'downloading' ? { status: 'downloading', version: '1.2.99', percent: 64 } : { status: 'idle' };
   const winL = new Set<(s: { maximized: boolean; fullscreen: boolean }) => void>();
 
   return {
@@ -99,9 +102,9 @@ export function createDevBridge(): ArbuzikApi {
       play: async () => {
         for (let i = 0; i <= 10; i++) (setPlay({ phase: 'checking', progress: i / 10, filesDone: i * 42, filesTotal: 420 }), await wait(50));
         for (let i = 0; i <= 40; i++) (setPlay({ phase: 'downloading', progress: i / 40, bytesDone: i * 1e7, bytesTotal: 4e8, filesDone: i * 10, filesTotal: 400, speedBps: 1.8e7 }), await wait(90));
-        setPlay({ phase: 'launching', message: settings.serverAddress || 'play.arbuzikland.fun:25565' });
+        setPlay({ phase: 'launching', message: 'play.arbuzikland.fun:25565' });
         await wait(900);
-        setPlay({ phase: 'running', message: settings.serverAddress || 'play.arbuzikland.fun:25565' });
+        setPlay({ phase: 'running', message: 'play.arbuzikland.fun:25565' });
         setTimeout(() => setPlay({ phase: 'ready' }), 6000);
         return play;
       },
@@ -115,25 +118,10 @@ export function createDevBridge(): ArbuzikApi {
       set: async (p) => (settings = { ...settings, ...p }),
     },
     updater: {
-      state: async () => ({ status: 'idle' }),
+      state: async () => update,
       install: () => undefined,
       check: () => undefined,
       onState: () => () => undefined,
-    },
-    admin: {
-      news: async (n) => (await wait(300), news.unshift({ id: 'a' + Date.now(), date: new Date().toISOString(), ...n }), ok(null)),
-      wipe: async (w) => {
-        await wait(300);
-        wipe = {
-          ...wipe,
-          seasonStartAt: w.seasonStartAt ?? wipe.seasonStartAt,
-          nextWipeAt: w.nextWipeAt ?? wipe.nextWipeAt,
-          votingOpen: w.votingOpen ?? wipe.votingOpen,
-          ...(w.resetVotes ? { votes: { m1: 0, plan: 0, w1: 0, w2: 0, w3: 0 }, myVote: null } : {}),
-        };
-        return ok(wipe);
-      },
-      promo: async () => (await wait(300), ok(null)),
     },
   };
 }

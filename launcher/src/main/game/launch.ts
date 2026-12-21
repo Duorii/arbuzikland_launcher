@@ -6,7 +6,6 @@ import { CONFIG } from '../../shared/config';
 import type { Settings } from '../../shared/ipc';
 import type { GameSession } from '../auth/backend';
 import type { MinecraftSession } from '../auth/microsoft';
-import { isAdminAccount } from '../auth/account';
 import type { Manifest } from './manifest';
 import { gameLogFile, platformKey, safeJoin } from '../paths';
 import { log } from '../log';
@@ -15,17 +14,9 @@ import { otherGamesRunning } from './running';
 /** Переменные окружения, через которые в JVM можно подсунуть агент или чужие моды. */
 const STRIPPED_ENV = ['JAVA_TOOL_OPTIONS', '_JAVA_OPTIONS', 'JDK_JAVA_OPTIONS', 'JAVA_OPTIONS', 'CLASSPATH', 'JAVA_HOME'];
 
-/**
- * Куда подключаться сразу после запуска. Свой адрес (например localhost:25565 для теста сервера на своём ПК)
- * работает только у админов — флаг admin приходит от бэкенда. Остальные всегда идут на основной сервер.
- */
-export function serverAddress(settings: Settings): string {
-  const own = settings.serverAddress ? (settings.serverAddress.includes(':') ? settings.serverAddress : `${settings.serverAddress}:25565`) : '';
-  // Тестовая сборка играет офлайн, поэтому по умолчанию — свой сервер на этом ПК.
-  if (CONFIG.demoMode) return own || 'localhost:25565';
-  const main = `${CONFIG.server.host}:${CONFIG.server.port}`;
-  if (!settings.serverAddress || !isAdminAccount()) return main;
-  return settings.serverAddress.includes(':') ? settings.serverAddress : `${settings.serverAddress}:25565`;
+/** Куда подключаться сразу после запуска. Тестовая сборка играет офлайн — на сервере этого ПК. */
+export function serverAddress(): string {
+  return CONFIG.demoMode ? 'localhost:25565' : `${CONFIG.server.host}:${CONFIG.server.port}`;
 }
 
 export interface LaunchOptions {
@@ -97,7 +88,7 @@ export async function launchGame(o: LaunchOptions): Promise<ChildProcess> {
     '--width', String(settings.width),
     '--height', String(settings.height),
     ...(settings.fullscreen ? ['--fullscreen'] : []),
-    '--quickPlayMultiplayer', serverAddress(settings),
+    '--quickPlayMultiplayer', serverAddress(),
   ];
 
   const env: NodeJS.ProcessEnv = { ...process.env };
@@ -111,7 +102,7 @@ export async function launchGame(o: LaunchOptions): Promise<ChildProcess> {
   fs.mkdirSync(path.dirname(logFile), { recursive: true });
   const out = fs.openSync(logFile, 'w');
 
-  log.info(`Запуск игры: manifest v${m.version}, RAM ${settings.memoryMb}M, сервер ${serverAddress(settings)}`);
+  log.info(`Запуск игры: manifest v${m.version}, RAM ${settings.memoryMb}M, сервер ${serverAddress()}`);
   const child = spawn(java, [...jvmArgs, m.launch.mainClass, ...gameArgs], {
     cwd: root,
     env,
