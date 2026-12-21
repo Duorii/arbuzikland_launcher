@@ -118,6 +118,10 @@ export function Settings({ settings, onChange, info, play, onRepair }: { setting
             <div className="setting__label">{t('settings.closeOnLaunch')}</div>
             <Toggle label={t('settings.closeOnLaunch')} on={settings.closeOnLaunch} onChange={(v) => onChange({ closeOnLaunch: v })} />
           </div>
+          <div className="setting">
+            <div className="setting__label">{t('settings.closeToTray')}</div>
+            <Toggle label={t('settings.closeToTray')} on={settings.closeToTray} onChange={(v) => onChange({ closeToTray: v })} />
+          </div>
         </section>
 
         <section className="glass card">

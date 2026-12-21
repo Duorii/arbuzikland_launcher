@@ -19,7 +19,21 @@ export const MAX_INSTANCES = 4;
 let slot = 1;
 let baseDataDir = '';
 
-/** Занимает первый свободный слот. false — все слоты заняты (открыто уже MAX_INSTANCES окон). */
+/** Лежит в папке слота, пока его окно спрятано в трей (см. tray.ts). */
+const trayMark = () => path.join(app.getPath('userData'), 'in-tray');
+
+export function setTrayMark(): void {
+  fs.writeFileSync(trayMark(), '');
+}
+
+export function clearTrayMark(): void {
+  fs.rmSync(trayMark(), { force: true });
+}
+
+/**
+ * Занимает первый свободный слот. false — эту копию надо закрыть: все слоты заняты (открыто уже
+ * MAX_INSTANCES окон) или найдено окно в трее — оно покажется само по событию second-instance.
+ */
 export function claimInstanceSlot(): boolean {
   baseDataDir = app.getPath('userData');
   for (let n = 1; n <= MAX_INSTANCES; n++) {
@@ -29,10 +43,14 @@ export function claimInstanceSlot(): boolean {
       app.setPath('userData', dir);
       app.setPath('sessionData', dir);
     }
+    // Читаем до запроса блокировки: владелец слота уберёт метку, как только покажет окно.
+    const inTray = fs.existsSync(trayMark());
     if (app.requestSingleInstanceLock()) {
       slot = n;
+      clearTrayMark(); // могла остаться после сбоя
       return true;
     }
+    if (inTray) return false;
   }
   return false;
 }

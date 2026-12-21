@@ -6,6 +6,7 @@ import { gameService } from './game/service';
 import { getSettings } from './settings';
 import { log } from './log';
 import { claimInstanceSlot, instanceSlot } from './instance';
+import { initTray, showAfterGame } from './tray';
 
 app.setAppUserModelId('fun.arbuzikland.client');
 // Глобальные запреты до создания окон.
@@ -29,15 +30,13 @@ if (!claimInstanceSlot()) {
     win = createWindow();
     registerIpc(win);
     initUpdater(win);
+    initTray(win);
 
     gameService.onLaunched = () => {
       if (getSettings().closeOnLaunch) win?.hide();
       else win?.minimize();
     };
-    gameService.onExited = () => {
-      win?.show();
-      win?.focus();
-    };
+    gameService.onExited = showAfterGame;
   });
 
   app.on('window-all-closed', () => {

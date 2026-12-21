@@ -32,7 +32,14 @@ function defaults(): Settings {
     motion: true,
     lang: 'ru',
     closeOnLaunch: false,
+    closeToTray: true,
   };
+}
+
+const listeners = new Set<() => void>();
+
+export function onSettingsChanged(l: () => void): void {
+  listeners.add(l);
 }
 
 let cache: Settings | null = null;
@@ -75,6 +82,7 @@ function sanitize(s: Partial<Settings>): Settings {
     motion: typeof s.motion === 'boolean' ? s.motion : d.motion,
     lang: s.lang === 'en' ? 'en' : 'ru',
     closeOnLaunch: typeof s.closeOnLaunch === 'boolean' ? s.closeOnLaunch : d.closeOnLaunch,
+    closeToTray: typeof s.closeToTray === 'boolean' ? s.closeToTray : d.closeToTray,
   };
 }
 
@@ -87,5 +95,6 @@ export function setSettings(patch: unknown): Settings {
   fs.writeFileSync(tmp, JSON.stringify(cache, null, 2));
   fs.renameSync(tmp, file());
   cacheMtime = fileMtime();
+  for (const l of listeners) l();
   return cache;
 }
