@@ -132,7 +132,7 @@ sudo -u arbuzik npm run client:sign        # подписывает manifest.jso
    - [AuthMe 6.1+](https://modrinth.com/plugin/authmereloaded), сборка **Paper**;
    - [PacketEvents 2.15+](https://modrinth.com/plugin/packetevents), нужен AuthMe для входа по лицензии;
    - **ArbuzikGuard** из шага 3.
-3. `deploy/minecraft/AuthMe/config.yml` скопируйте в `plugins/AuthMe/config.yml` **до первого запуска** и впишите
+3. Содержимое `deploy/minecraft/AuthMe/` (настройки и сообщения) скопируйте в `plugins/AuthMe/` **до первого запуска** и впишите
    пароль базы. `caching: false` не меняйте: иначе сервер не увидит регистрацию и смену пароля на сайте.
 4. `plugins/ArbuzikGuard/config.yml`: `api-secret` = `SERVER_API_SECRET`; `api-url` — `http://127.0.0.1:8080/api`,
    если бэкенд на той же машине, иначе `https://api.arbuzikland.fun/api`, а в nginx в блоке `/api/internal/`

@@ -20,6 +20,8 @@ settings:
     serverName: Arbuzik Land
     # Лицензия Minecraft: вход без /login. Включается в кабинете, в лаунчере или командой /premium
     enablePremium: true
+    # Приветствие показывает ArbuzikLand_Chat
+    useWelcomeMessage: false
     restrictions:
         # Как MAX_REG_PER_IP бэкенда
         maxRegPerIp: 3
