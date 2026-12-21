@@ -181,11 +181,11 @@ test('сайт: вход через Microsoft', async () => {
   const done = await callback(s2.state, s2.cookie);
   assert.equal(done.result, 'ok');
   assert.equal((await site('GET', '/me', undefined, done.cookie)).body.licence, true);
-  assert.match((await callback(s2.state, s2.cookie)).result, /отменён/, 'state одноразовый');
+  assert.match((await callback(s2.state, s2.cookie)).result, /^cancelled$/, 'state одноразовый');
 
   licence = null;
   const s3 = await start('login');
-  assert.match((await callback(s3.state, s3.cookie)).result, /нет Minecraft/);
+  assert.match((await callback(s3.state, s3.cookie)).result, /^no_licence$/);
 
   const linkNick = nick('Lnk');
   const reg = await site('POST', '/register', { nick: linkNick, password: 'correct-horse' });
