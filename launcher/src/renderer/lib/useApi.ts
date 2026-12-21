@@ -26,3 +26,5 @@ export function useApi<T>(fn: () => Promise<ApiResult<T>>, deps: unknown[] = [],
 
   return { data, setData, error, loading, reload: load };
 }
+
+export type Api<T> = ReturnType<typeof useApi<T>>;

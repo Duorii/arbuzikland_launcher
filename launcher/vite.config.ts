@@ -9,7 +9,6 @@ export default defineConfig({
     {
       // Только для dev-сервера: Vite вставляет стили через <style> и держит HMR по WebSocket.
       // В прод-сборке остаётся строгий CSP из index.html.
-      // (skinview3d тянет свою копию three — она уходит в отдельный ленивый чанк профиля.)
       name: 'dev-csp',
       apply: 'serve',
       transformIndexHtml: (html) =>
@@ -29,5 +28,6 @@ export default defineConfig({
     assetsInlineLimit: 0, // шрифты и видео — отдельными файлами (CSP: font-src 'self')
     chunkSizeWarningLimit: 1500,
   },
-  server: { port: 5173, strictPort: true },
+  // Плашки рангов и силуэты брони берём из соседней папки client-mod (lib/modArt.ts).
+  server: { port: 5173, strictPort: true, fs: { allow: ['..'] } },
 });

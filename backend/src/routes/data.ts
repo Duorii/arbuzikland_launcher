@@ -68,6 +68,17 @@ export async function serverStatus() {
   return statusCache.value;
 }
 
+/** Плагин обновляет снимок раз в минуту. Дольше тишина — игрок вышел или сервер упал. */
+const ONLINE_MS = 150_000;
+
+/** Статистика, ранг, деньги, скин и вещи игрока с сервера; null — на сервере он ещё не был. */
+function gameProfile(name: string) {
+  const row = db.prepare('SELECT updated_at, data FROM player_profiles WHERE name = ?').get(name) as { updated_at: number; data: string } | undefined;
+  if (!row) return null;
+  const game = JSON.parse(row.data) as { online?: boolean };
+  return { ...game, updatedAt: row.updated_at, online: !!game.online && Date.now() - row.updated_at < ONLINE_MS };
+}
+
 export async function dataRoutes(app: FastifyInstance) {
   app.get('/server/status', async () => ({ ok: true, status: await serverStatus() }));
 
@@ -99,7 +110,6 @@ export async function dataRoutes(app: FastifyInstance) {
   app.get('/profile/me', async (req) => {
     const { user } = await authenticate(req);
     const account = await findAccount(user.name);
-    const stats = db.prepare('SELECT key, label, value FROM user_stats WHERE user_id = ? ORDER BY sort').all(user.id) as { key: string; label: string; value: string }[];
     const linked = new Map(
       (db.prepare('SELECT provider, handle FROM user_links WHERE user_id = ?').all(user.id) as { provider: string; handle: string }[]).map((l) => [l.provider, l.handle]),
     );
@@ -115,15 +125,9 @@ export async function dataRoutes(app: FastifyInstance) {
       ok: true,
       profile: {
         name: user.name,
-        uuid: user.uuid,
-        rank: user.rank,
-        rankColor: user.rank_color ?? undefined,
-        balance: user.balance,
-        skinUrl: env.skinUrlTemplate.replace('{name}', encodeURIComponent(user.name)),
-        slimModel: !!user.slim,
         createdAt: account?.registeredAt ? new Date(account.registeredAt).toISOString() : user.created_at,
         licence: !!user.licence_uuid,
-        stats,
+        game: gameProfile(user.name),
         links,
       },
     };

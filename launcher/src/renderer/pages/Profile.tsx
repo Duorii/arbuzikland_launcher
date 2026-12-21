@@ -1,14 +1,15 @@
-import { useEffect, useRef, useState } from 'react';
-import type { Account, WipeInfo, WipeVote } from '../../shared/ipc';
+import { useState } from 'react';
+import type { Account, GameStat, Profile as ProfileData, WipeInfo, WipeVote } from '../../shared/ipc';
 import { WIPE_VOTES } from '../../shared/ipc';
 import { CONFIG } from '../../shared/config';
 import { bridge } from '../lib/bridge';
-import { formatDate, useI18n, type TKey } from '../lib/i18n';
-import { useApi } from '../lib/useApi';
-import { hasWebGL, loadSkin3d, type SkinHandle } from '../lib/site3d';
+import { formatDate, formatMoment, useI18n, type TKey } from '../lib/i18n';
+import { RANK_BADGE } from '../lib/modArt';
+import { useApi, type Api } from '../lib/useApi';
 import { useCountdown } from '../components/Countdown';
 import { useToast } from '../components/Toast';
-import { CountUp, STAT_COLOR, StatIcon, statKind } from '../components/StatIcon';
+import { PlayerStage } from '../components/PlayerStage';
+import { CountUp, STAT_COLOR, StatIcon, type StatKind } from '../components/StatIcon';
 import {
   IconChart,
   IconGift,
@@ -19,81 +20,44 @@ import {
   IconShield,
   IconVote,
   MicrosoftLogo,
-  Watermelon,
 } from '../components/Icons';
 
-/** Что можно дать персонажу в руку (предметы 16×16 из воксельного движка сайта). */
-const HAND_ITEMS = ['slice', 'hoe', 'rod', 'sword', 'pickaxe', 'emerald'] as const;
-type HandItem = (typeof HAND_ITEMS)[number];
+type StatText = { kind: StatKind; label: TKey; value: string };
 
-/** Предмет по умолчанию — по самой сильной стороне игрока, как в кабинете на сайте. */
-function defaultItem(stats: { key?: string; label: string }[] | undefined): HandItem {
-  const kinds = (stats ?? []).map((s) => statKind(s.key, s.label));
-  if (kinds.includes('melons')) return 'slice';
-  if (kinds.includes('fish')) return 'rod';
-  if (kinds.includes('kills')) return 'sword';
-  if (kinds.includes('blocks')) return 'pickaxe';
-  return 'slice';
+/** Те же двенадцать счётчиков и подписи, что в Esc → «Статистика». */
+function statTiles(s: Record<GameStat, number> | undefined, t: (k: TKey, v?: Record<string, string | number>) => string): StatText[] {
+  const v = (k: GameStat) => s?.[k] ?? 0;
+  const num = (n: number) => n.toLocaleString('ru-RU');
+  const minutes = Math.floor(v('playtime') / 1200);
+  const [d, h, m] = [Math.floor(minutes / 1440), Math.floor(minutes / 60) % 24, minutes % 60];
+  const time = d ? t('stat.time.days', { d, h }) : h ? t('stat.time.hours', { h, m }) : t('stat.time.minutes', { m });
+  const metres = v('distance') / 100;
+  const way = metres >= 1000 ? t('stat.km', { n: (metres / 1000).toLocaleString('ru-RU', { maximumFractionDigits: 1 }) }) : t('stat.m', { n: Math.round(metres) });
+  const hearts = (k: GameStat) => t('stat.hearts', { n: num(Math.round(v(k) / 20)) });
+  return [
+    { kind: 'playtime', label: 'stat.playtime', value: time },
+    { kind: 'distance', label: 'stat.distance', value: way },
+    { kind: 'jumps', label: 'stat.jumps', value: num(v('jumps')) },
+    { kind: 'deaths', label: 'stat.deaths', value: num(v('deaths')) },
+    { kind: 'kills', label: 'stat.mobKills', value: num(v('mobKills')) },
+    { kind: 'pvp', label: 'stat.playerKills', value: num(v('playerKills')) },
+    { kind: 'blocks', label: 'stat.mined', value: num(v('mined')) },
+    { kind: 'crafted', label: 'stat.crafted', value: num(v('crafted')) },
+    { kind: 'dealt', label: 'stat.damageDealt', value: hearts('damageDealt') },
+    { kind: 'taken', label: 'stat.damageTaken', value: hearts('damageTaken') },
+    { kind: 'fish', label: 'stat.fish', value: num(v('fish')) },
+    { kind: 'trades', label: 'stat.trades', value: num(v('trades')) },
+  ];
 }
 
-/**
- * 3D-скин — та же сцена, что в кабинете на сайте: настоящая модель игрока Minecraft
- * (голова 8×8×8, тело 8×12×4, руки/ноги 4×12×4, второй слой скина), скин 64×64 ложится пиксель-в-пиксель
- * и остаётся чётким (без размытия), тёплый фонарь сверху, снег в луче, голова следит за курсором.
- * Крутится перетаскиванием. Без WebGL — плоский аватар.
- */
-function Skin({ nick, src, slim, item }: { nick: string; src?: string; slim?: boolean; item: HandItem }) {
-  const host = useRef<HTMLDivElement>(null);
-  const h = useRef<SkinHandle | null>(null);
-  const [failed, setFailed] = useState(() => !hasWebGL());
-
-  useEffect(() => {
-    if (failed) return;
-    let alive = true;
-    loadSkin3d()
-      .then(() => {
-        if (!alive || !host.current || !window.SKIN3D) return;
-        h.current = window.SKIN3D.mount(host.current, { nick, slim, item, skinUrl: src ?? null });
-      })
-      .catch(() => alive && setFailed(true));
-    return () => {
-      alive = false;
-      h.current?.destroy();
-      h.current = null;
-    };
-    // предмет меняется отдельно, без пересоздания сцены
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [nick, src, slim, failed]);
-
-  useEffect(() => {
-    h.current?.setItem(item);
-  }, [item]);
-
-  if (failed)
-    return (
-      <div className="skin-stage skin-stage--flat">
-        <Watermelon />
-      </div>
-    );
-  return <div className="skin-stage" ref={host} title="Покрутите мышкой" />;
-}
-
-/** Иконка предмета — пиксель-арт из движка сайта, увеличенный без размытия. */
-function ItemIcon({ name }: { name: HandItem }) {
-  const [url, setUrl] = useState<string | null>(null);
-  useEffect(() => {
-    let alive = true;
-    void loadSkin3d()
-      .then(() => {
-        const c = (window.SKIN3D as unknown as { itemCanvas?: (n: string, s: number) => HTMLCanvasElement })?.itemCanvas?.(name, 2);
-        if (alive && c) setUrl(c.toDataURL());
-      })
-      .catch(() => undefined);
-    return () => {
-      alive = false;
-    };
-  }, [name]);
-  return url ? <img src={url} alt="" className="pixel" /> : <span className="item-dot" />;
+function RankBadge({ rank, color, icon }: { rank: string; color?: string; icon?: string }) {
+  const badge = icon && RANK_BADGE[icon];
+  if (badge) return <img className="rank-badge pixel" src={badge} alt={rank} title={rank} />;
+  return (
+    <span className="rank" style={color ? { color, background: `${color}26` } : undefined}>
+      {rank}
+    </span>
+  );
 }
 
 const VOTE_KEY: Record<WipeVote, TKey> = {
@@ -181,10 +145,9 @@ function WipeVoteCard({ wipe, onVote, left }: { wipe: WipeInfo | undefined; onVo
   );
 }
 
-export function Profile({ account, onLoggedOut }: { account: Account; onLoggedOut: () => void }) {
+export function Profile({ account, profile, onLoggedOut }: { account: Account; profile: Api<ProfileData>; onLoggedOut: () => void }) {
   const { t, lang } = useI18n();
   const toast = useToast();
-  const profile = useApi(() => bridge().data.profile(), [account.name]);
   const wipe = useApi(() => bridge().data.wipe(), [account.name]);
   const sessions = useApi(() => bridge().auth.sessions(), [account.name]);
   const left = useCountdown(wipe.data?.nextWipeAt);
@@ -198,8 +161,8 @@ export function Profile({ account, onLoggedOut }: { account: Account; onLoggedOu
   const [busy, setBusy] = useState(false);
 
   const p = profile.data;
-  const [item, setItem] = useState<HandItem | null>(null);
-  const hand = item ?? defaultItem(p?.stats);
+  const game = p?.game;
+  const money = (n: number | undefined) => (n === undefined ? '…' : Math.floor(n).toLocaleString('ru-RU'));
   const motion = !document.documentElement.classList.contains('reduce-motion');
 
   const vote = async (o: WipeVote) => {
@@ -255,29 +218,34 @@ export function Profile({ account, onLoggedOut }: { account: Account; onLoggedOu
 
       <div className="profile">
         <aside className="skin-card glass">
-          <Skin nick={account.name} src={p?.skinDataUrl} slim={p?.slimModel} item={hand} />
-          <div className="hand-items" role="group" aria-label={t('profile.hand')}>
-            {HAND_ITEMS.map((n) => (
-              <button key={n} className="hand-item" aria-pressed={hand === n} title={t(`profile.item.${n}` as TKey)} onClick={() => setItem(n)}>
-                <ItemIcon name={n} />
-              </button>
-            ))}
-          </div>
+          <PlayerStage nick={account.name} look={p?.character} ready={!!p || !!profile.error} />
           <div className="skin-card__name">{account.name}</div>
-          <span className="rank" style={p?.rankColor ? { color: p.rankColor, background: `${p.rankColor}26` } : undefined}>
-            {p?.rank ?? account.rank}
-          </span>
-          {p && <div className="muted small">{t('profile.since', { date: formatDate(p.createdAt, lang) })}</div>}
-          <div className="balance">
-            <Watermelon />
-            <div className="grow">
-              <div className="balance__value">{p ? p.balance.toLocaleString('ru-RU') : '…'}</div>
-              <div className="muted small">{t('profile.balance')}</div>
+          <RankBadge rank={game?.rank ?? account.rank} color={game ? game.rankColor : account.rankColor} icon={game?.rankIcon} />
+          {game && (
+            <div className="muted small skin-card__state">
+              <span className={`dot${game.online ? ' dot--on' : ''}`} />
+              {game.online ? t('profile.online') : game.updatedAt ? t('profile.lastSeen', { date: formatMoment(game.updatedAt, lang) }) : t('profile.neverPlayed')}
             </div>
-            <button className="btn btn--sm btn--lantern" onClick={() => bridge().app.openExternal(CONFIG.donateUrl)}>
+          )}
+          <div className="balance">
+            <div className="balance__row">
+              <span className="muted small">{t('profile.coins')}</span>
+              <b className="balance__value">{money(game?.coins)}</b>
+            </div>
+            <div className="balance__row">
+              <span className="muted small">{t('profile.slices')}</span>
+              <b className="balance__value">{money(game?.slices)}</b>
+            </div>
+            <button className="btn btn--sm btn--lantern btn--block" onClick={() => bridge().app.openExternal(CONFIG.donateUrl)}>
               {t('profile.topup')}
             </button>
           </div>
+          {p && (
+            <div className="muted small skin-card__foot">
+              {game?.claims !== undefined && <div>{t('profile.claims', { n: game.claims })}</div>}
+              {t('profile.since', { date: formatDate(p.createdAt, lang) })}
+            </div>
+          )}
         </aside>
 
         <div className="stack">
@@ -289,24 +257,23 @@ export function Profile({ account, onLoggedOut }: { account: Account; onLoggedOu
               {t('profile.stats')}
             </div>
             <div className="grid-3">
-              {(p?.stats ?? Array.from({ length: 6 }, () => null)).map((s, i) => {
-                if (!s) return <div key={i} className="skeleton" style={{ height: 64 }} />;
-                const kind = statKind(s.key, s.label);
-                return (
-                  <div key={s.label} className={`stat stat--${kind}`} style={{ ['--c' as string]: STAT_COLOR[kind], animationDelay: `${i * 0.06}s` }} tabIndex={0}>
-                    <span className="stat__ico">
-                      <StatIcon kind={kind} />
-                    </span>
-                    <div>
-                      <div className="stat__value">
-                        <CountUp value={s.value} animate={motion} />
+              {!p && !profile.error
+                ? Array.from({ length: 12 }, (_, i) => <div key={i} className="skeleton" style={{ height: 64 }} />)
+                : statTiles(game?.stats, t).map((s, i) => (
+                    <div key={s.kind} className={`stat stat--${s.kind}`} style={{ ['--c' as string]: STAT_COLOR[s.kind], animationDelay: `${i * 0.04}s` }} tabIndex={0}>
+                      <span className="stat__ico">
+                        <StatIcon kind={s.kind} />
+                      </span>
+                      <div>
+                        <div className="stat__value">
+                          <CountUp value={s.value} animate={motion} />
+                        </div>
+                        <div className="stat__label">{t(s.label)}</div>
                       </div>
-                      <div className="stat__label">{s.label}</div>
                     </div>
-                  </div>
-                );
-              })}
+                  ))}
             </div>
+            {p && !game?.updatedAt && <div className="hint stats-hint">{t('profile.stats.empty')}</div>}
           </section>
 
           <div className="grid-2">
@@ -345,28 +312,30 @@ export function Profile({ account, onLoggedOut }: { account: Account; onLoggedOu
             </section>
           </div>
 
-          <section className="glass card">
-            <div className="card__title">
-              <IconLink />
-              {t('profile.links')}
-            </div>
-            <div className="grid-3">
-              {p?.links.map((l) => (
-                <div key={l.id} className="list-item">
-                  <span className={`dot${l.linked ? ' dot--on' : ''}`} />
-                  <div className="grow">
-                    <b>{l.title}</b>
-                    <div className="muted small">{l.linked ? (l.handle ?? t('profile.linked')) : '—'}</div>
+          {!!p?.links.length && (
+            <section className="glass card">
+              <div className="card__title">
+                <IconLink />
+                {t('profile.links')}
+              </div>
+              <div className="grid-3">
+                {p.links.map((l) => (
+                  <div key={l.id} className="list-item">
+                    <span className={`dot${l.linked ? ' dot--on' : ''}`} />
+                    <div className="grow">
+                      <b>{l.title}</b>
+                      <div className="muted small">{l.linked ? (l.handle ?? t('profile.linked')) : '—'}</div>
+                    </div>
+                    {!l.linked && (
+                      <button className="btn btn--sm btn--ghost" onClick={() => bridge().app.openExternal(`${CONFIG.site}/cabinet#links`)}>
+                        +
+                      </button>
+                    )}
                   </div>
-                  {!l.linked && (
-                    <button className="btn btn--sm btn--ghost" onClick={() => bridge().app.openExternal(`${CONFIG.site}/cabinet#links`)}>
-                      +
-                    </button>
-                  )}
-                </div>
-              ))}
-            </div>
-          </section>
+                ))}
+              </div>
+            </section>
+          )}
 
           <section className="glass card">
             <div className="card__title">

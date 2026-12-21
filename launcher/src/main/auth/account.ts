@@ -1,8 +1,8 @@
-import os from 'node:os';
 import { CONFIG } from '../../shared/config';
 import type { Account, ApiResult, AuthResult } from '../../shared/ipc';
 import { NAME_RE, PASSWORD_MIN } from '../../shared/ipc';
 import type { Backend, LoginResponse } from './backend';
+import { deviceName } from './device';
 import { HttpError } from './http';
 import { localBackend } from './localBackend';
 import { realBackend } from './realBackend';
@@ -14,11 +14,6 @@ export const backend: Backend = CONFIG.demoMode ? localBackend : realBackend;
 
 let account: Account | null = null;
 let refreshing: Promise<string | null> | null = null;
-
-const deviceName = () => {
-  const osName = process.platform === 'win32' ? 'Windows' : process.platform === 'darwin' ? 'macOS' : 'Linux';
-  return `${osName} ${os.release().split('.')[0]} · Arbuzik Land Client`;
-};
 
 function accept(r: LoginResponse): Account {
   setTokens(r.accessToken, r.expiresIn, r.refreshToken);

@@ -85,18 +85,100 @@ export interface WipeInfo {
   votingOpen: boolean;
 }
 
-export interface Profile {
+export type GearSlot = 'head' | 'chest' | 'legs' | 'feet' | 'hand' | 'offhand';
+export const GEAR_SLOTS: readonly GearSlot[] = ['head', 'chest', 'legs', 'feet', 'hand', 'offhand'];
+
+/** Предмет, как его описывает сервер (плагин ArbuzikGuard, PlayerProfiles.java). */
+export interface GameItem {
+  id: string;
+  count: number;
+  model?: string;
+  /** Чем нарисован на теле: minecraft:diamond → textures/entity/equipment/…/diamond.png */
+  asset?: string;
+  color?: number;
+  trim?: { pattern: string; material: string };
+  glint?: boolean;
+  /** Остаток прочности 0–1; нет — предмет целый. */
+  durability?: number;
+  name?: string;
+  nameKey?: string;
+}
+
+/** Счётчики Minecraft «сырыми»: время — тики, путь — сантиметры, урон — десятые доли единицы здоровья. */
+export const GAME_STATS = [
+  'playtime', 'distance', 'jumps', 'deaths', 'mobKills', 'playerKills',
+  'mined', 'crafted', 'damageDealt', 'damageTaken', 'fish', 'trades',
+] as const;
+export type GameStat = (typeof GAME_STATS)[number];
+
+/** Игрок глазами сервера. Ранга, денег и вещей может не быть: игрок ещё не заходил или плагин не стоит. */
+export interface GameProfile {
   name: string;
   uuid: string;
-  rank: string;
+  online: boolean;
+  updatedAt?: number;
+  rank?: string;
   rankColor?: string;
-  balance: number; // арбузики
-  skinUrl?: string;
-  skinDataUrl?: string; // скин, загруженный main-процессом (data:image/png)
-  slimModel?: boolean;
+  rankIcon?: string;
+  coins?: number;
+  slices?: number;
+  claims?: number;
+  skin?: { url: string; slim: boolean; cape?: string } | null;
+  equipment?: Partial<Record<GearSlot, GameItem>>;
+  stats: Record<GameStat, number>;
+}
+
+type Vec3 = [number, number, number];
+export interface ModelFace {
+  uv?: [number, number, number, number];
+  texture: string;
+  rotation?: number;
+  tint?: number;
+}
+export interface ModelElement {
+  from: Vec3;
+  to: Vec3;
+  rotation?: { origin: Vec3; axis: 'x' | 'y' | 'z'; angle: number; rescale?: boolean };
+  faces: Partial<Record<'down' | 'up' | 'north' | 'south' | 'west' | 'east', ModelFace>>;
+}
+/** Модель предмета из файлов игры: плоская (layers) или из кубиков (elements). Картинки — data:image/png. */
+export interface ItemModel {
+  display: { rotation: Vec3; translation: Vec3; scale: Vec3 };
+  layers?: { png: string; tint?: number }[];
+  elements?: ModelElement[];
+  textures?: Record<string, string>;
+  glint?: boolean;
+}
+export interface ArmorPiece {
+  /** palette — перекраска отделки: цвета первой картинки меняются на цвета второй. */
+  layers: { png: string; tint?: number; palette?: { from: string; to: string } }[];
+  glint?: boolean;
+}
+/** Всё для 3D-персонажа в профиле. Собирает main-процесс (game/character.ts). */
+export interface Character {
+  /** Меняется вместе с внешностью: одинаковый ключ — сцену можно не пересобирать. */
+  key: string;
+  skin?: string;
+  slim: boolean;
+  cape?: string;
+  armor: Partial<Record<'head' | 'chest' | 'legs' | 'feet', ArmorPiece>>;
+  wings?: ArmorPiece;
+  /** Блок на голове (тыква). */
+  hat?: ItemModel;
+  hand?: ItemModel;
+  offhand?: ItemModel;
+  glint?: string;
+  /** Островок из Esc: блоки текстурами игры. Пусто, пока игра не установлена. */
+  island: Partial<Record<'grass' | 'dirt' | 'melon' | 'lantern' | 'poppy' | 'dandelion', ItemModel>>;
+  gear: Partial<Record<GearSlot, { name: string; count: number; durability?: number; icon?: ItemModel }>>;
+}
+
+export interface Profile {
+  name: string;
   createdAt: string;
-  /** key — для иконки и анимации: playtime, melons, fish, quests, top, claims, blocks, kills, deaths, distance… */
-  stats: { key?: string; label: string; value: string }[];
+  /** Данные с сервера; null — бэкенд ещё не видел этого игрока в игре. */
+  game: GameProfile | null;
+  character?: Character;
   links: { id: string; title: string; linked: boolean; handle?: string }[];
   /** К аккаунту привязана лицензия Minecraft: на сервере не нужен /login. */
   licence?: boolean;

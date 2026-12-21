@@ -1,7 +1,8 @@
 import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
-import type { Account, AppInfo, PlayState, Settings as S, UpdateState } from '../shared/ipc';
+import type { Account, AppInfo, PlayState, Profile as ProfileData, Settings as S, UpdateState } from '../shared/ipc';
 import { bridge } from './lib/bridge';
 import { I18nProvider } from './lib/i18n';
+import { useApi } from './lib/useApi';
 import { Background } from './components/Background';
 import { Sidebar, type Tab } from './components/Sidebar';
 import { TitleBar } from './components/TitleBar';
@@ -15,7 +16,7 @@ import { Settings } from './pages/Settings';
 import { Admin } from './pages/Admin';
 import { setReducedMotion } from './lib/site3d';
 
-// Профиль — отдельным чанком (3D-скин подгружает three.js только при открытии).
+// Профиль — отдельным чанком (3D-персонаж подгружает three.js только при открытии).
 const Profile = lazy(() => import('./pages/Profile').then((m) => ({ default: m.Profile })));
 
 export function App({ info, initialSettings }: { info: AppInfo; initialSettings: S }) {
@@ -35,6 +36,15 @@ export function App({ info, initialSettings }: { info: AppInfo; initialSettings:
   useEffect(() => {
     if (tab === 'admin' && !account?.admin) setTab('home');
   }, [tab, account]);
+
+  // Профиль живёт здесь, а не на своей вкладке: ранг и лицо со скина видны и в боковой панели.
+  const profile = useApi<ProfileData | null>(async () => (account ? bridge().data.profile() : { ok: true, data: null }), [account?.name], 30_000);
+  const { reload } = profile;
+  useEffect(() => {
+    if (tab === 'profile') void reload();
+  }, [tab, reload]);
+  // После смены аккаунта на миг остаются данные прежнего — их не показываем.
+  const mine = profile.data?.name.toLowerCase() === account?.name.toLowerCase() ? profile.data : null;
 
   useEffect(() => {
     const offGame = bridge().game.onState(setPlay);
@@ -81,7 +91,7 @@ export function App({ info, initialSettings }: { info: AppInfo; initialSettings:
         <div className="app">
           <TitleBar instance={info.instance} />
           <div className="app__body">
-            <Sidebar tab={tab} onTab={onTab} account={account} onLogin={() => setAuthOpen(true)} update={update} />
+            <Sidebar tab={tab} onTab={onTab} account={account} profile={mine} onLogin={() => setAuthOpen(true)} update={update} />
             <main className="content">
               {featuresSeen && <Features active={tab === 'features'} />}
               <div className="content__page" key={tab}>
@@ -91,6 +101,7 @@ export function App({ info, initialSettings }: { info: AppInfo; initialSettings:
                 <Suspense fallback={null}>
                 <Profile
                   account={account}
+                  profile={{ ...profile, data: mine }}
                   onLoggedOut={() => {
                     setAccount(null);
                     setTab('home');

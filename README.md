@@ -117,7 +117,7 @@ arbuzik-guard поднимает планку (случайные читеры, 
 
 Тестовый лаунчер регистрирует и входит в базу AuthMe сервера, запущенного на том же ПК. Нужно:
 
-1. Paper 1.21.11 с `online-mode=false` и плагинами AuthMe (`caching: false`) и ArbuzikGuard 1.2.0+.
+1. Paper 1.21.11 с `online-mode=false` и плагинами AuthMe (`caching: false`) и ArbuzikGuard 1.3.0+.
 2. В `plugins/ArbuzikGuard/config.yml` — `local-accounts.enabled: true`, затем перезапуск сервера.
 
 Лаунчер спрашивает плагин по адресу `127.0.0.1:25580`; пока сервер выключен, войти и зарегистрироваться нельзя.
@@ -127,7 +127,7 @@ arbuzik-guard поднимает планку (случайные читеры, 
 Требования: **Node.js 22.13+**, для мода и плагина — **JDK 21**.
 
 ```bash
-# Лаунчер в демо-режиме: новости и статистика — демо-данные, аккаунты — с вашего тестового сервера
+# Лаунчер в демо-режиме: новости и вайп — демо-данные, аккаунты и профиль — с вашего тестового сервера
 cd launcher
 npm install
 npm run dev            # Vite + Electron, ARBUZIK_DEMO=1 по умолчанию
@@ -293,7 +293,7 @@ curl -X POST https://api.arbuzikland.fun/api/admin/wipe -H "X-Admin-Token: $ADMI
 Сборка плагина и мода (нужен JDK 21 и доступ к maven.fabricmc.net / repo.papermc.io):
 
 ```bash
-cd server-plugin && ./gradlew build     # → build/libs/ArbuzikGuard-1.1.0.jar
+cd server-plugin && ./gradlew build     # → build/libs/ArbuzikGuard-1.3.0.jar
 cd guard-mod && ./gradlew build         # → build/libs/arbuzik-guard-1.0.0.jar → в backend/client-overrides/mods/
 cd client-mod && ./gradlew build        # → build/libs/arbuzik-client-0.1.0.jar → туда же
 ```
@@ -325,7 +325,7 @@ cd client-mod && ./gradlew build        # → build/libs/arbuzik-client-0.1.0.ja
 | GET | `/news?limit=` | — | `items: [{id, kind: news/update/event, title, date, cover?, body(Markdown)}]` |
 | GET | `/wipe` | опц. | `wipe: {nextWipeAt, votes:{plan,w1,w2,w3}, myVote, votingOpen}` |
 | POST | `/wipe/vote` `{option}` | Bearer | голос: `plan` / `w1` / `w2` / `w3` |
-| GET | `/profile/me` | Bearer | `profile: {name, uuid, rank, rankColor, balance, skinUrl, slimModel, createdAt, stats[], links[]}` |
+| GET | `/profile/me` | Bearer | `profile: {name, createdAt, licence, game, links[]}`; `game` — данные с сервера (`GameProfile` в `launcher/src/shared/ipc.ts`) или `null` |
 | POST | `/promo/redeem` `{code}` | Bearer | `message` |
 | GET | `/launcher/changelog` | — | `entries: [{version, date, changes[]}]` |
 | POST | `/launcher/game-session` | Bearer | `accessToken`, `uuid`, `name`, `guardKey` |
@@ -333,10 +333,14 @@ cd client-mod && ./gradlew build        # → build/libs/arbuzik-client-0.1.0.ja
 | POST / DELETE | `/auth/licence…` | — / Bearer | вход по лицензии, привязка и отвязка |
 | * | `/site/…` | cookie | личный кабинет сайта (`backend/src/routes/site.ts`) |
 | POST | `/internal/guard/verify` | X-Server-Secret | проверка отчёта мода (для плагина) |
+| POST | `/internal/profile` | X-Server-Secret | снимок игрока от плагина: статистика, ранг, деньги, скин, вещи |
 | * | `/admin/…` | X-Admin-Token | новости, вайп, промокоды, changelog, лог проверок |
 
-Статистика профиля (`user_stats`) и привязки (`user_links`) заполняются вашим игровым плагином/сайтом —
-бэкенд только отдаёт их лаунчеру. Скины: `SKIN_URL_TEMPLATE` (по умолчанию `https://api.arbuzikland.fun/skins/{name}.png`).
+Статистику, ранг, монеты с ломтиками, скин и вещи игрока собирает плагин ArbuzikGuard (раз в минуту и при выходе).
+С `local-accounts` лаунчер берёт их прямо у плагина, на бою плагин присылает их бэкенду. Ранг и ломтики нужны
+плагину через ArbuzikLand_Core: без него в профиле будет только ванильная статистика. Картинки скина и плаща лаунчер
+качает с `textures.minecraft.net`, а броню, предметы и островок рисует текстурами установленной игры.
+Привязки (`user_links`) заполняет сайт.
 
 ## Дизайн и фон
 

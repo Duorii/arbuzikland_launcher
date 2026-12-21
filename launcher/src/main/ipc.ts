@@ -1,4 +1,4 @@
-import { BrowserWindow, app, clipboard, ipcMain, net, shell, type IpcMainInvokeEvent } from 'electron';
+import { BrowserWindow, app, clipboard, ipcMain, shell, type IpcMainInvokeEvent } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
 import { CONFIG } from '../shared/config';
@@ -6,6 +6,7 @@ import type { AdminNewsInput, AdminPromoInput, AdminWipeInput, AppInfo, InvokeCh
 import { INVOKE_CHANNELS, NEWS_ARTS, WIPE_VOTES } from '../shared/ipc';
 import * as account from './auth/account';
 import { backend } from './auth/account';
+import { loadCharacter } from './game/character';
 import { gameService } from './game/service';
 import { gameDir, gameLogFile, launcherLogFile } from './paths';
 import { instanceSlot } from './instance';
@@ -28,21 +29,6 @@ function handle(channel: InvokeChannel, fn: (...args: any[]) => unknown): void {
     }
     return fn(...args);
   });
-}
-
-async function skinDataUrl(url?: string): Promise<string | undefined> {
-  if (!url) return undefined;
-  try {
-    const u = new URL(url);
-    if (u.protocol !== 'https:' || !(u.hostname === 'arbuzikland.fun' || u.hostname.endsWith('.arbuzikland.fun'))) return undefined;
-    const res = await net.fetch(u.toString(), { redirect: 'error' });
-    if (!res.ok) return undefined;
-    const buf = Buffer.from(await res.arrayBuffer());
-    if (buf.length > 512 * 1024 || buf.subarray(1, 4).toString() !== 'PNG') return undefined;
-    return `data:image/png;base64,${buf.toString('base64')}`;
-  } catch {
-    return undefined;
-  }
 }
 
 function tail(file: string, maxBytes = 200_000): string {
@@ -136,7 +122,8 @@ export function registerIpc(win: BrowserWindow): void {
   handle('data:profile', () =>
     account.authed(async (t) => {
       const p = await backend.profile(t);
-      return { ...p, skinDataUrl: await skinDataUrl(p.skinUrl) };
+      if (!p.game) return p;
+      return { ...p, character: await loadCharacter(p.game, getSettings().lang) };
     }),
   );
   handle('data:redeemPromo', (code) => {

@@ -88,13 +88,11 @@ CREATE TABLE IF NOT EXISTS promo_uses (
   PRIMARY KEY (code, user_id)
 );
 
-CREATE TABLE IF NOT EXISTS user_stats (
-  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  key TEXT NOT NULL,
-  label TEXT NOT NULL,
-  value TEXT NOT NULL,
-  sort INTEGER NOT NULL DEFAULT 0,
-  PRIMARY KEY (user_id, key)
+-- Игрок глазами Minecraft-сервера: последний снимок от плагина ArbuzikGuard (POST /internal/profile).
+CREATE TABLE IF NOT EXISTS player_profiles (
+  name TEXT PRIMARY KEY COLLATE NOCASE,
+  updated_at INTEGER NOT NULL,
+  data TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS user_links (
   user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,

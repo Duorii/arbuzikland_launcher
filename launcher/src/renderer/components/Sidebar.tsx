@@ -1,8 +1,9 @@
-import type { Account, UpdateState } from '../../shared/ipc';
+import type { Account, Profile, UpdateState } from '../../shared/ipc';
 import { CONFIG } from '../../shared/config';
 import { bridge } from '../lib/bridge';
 import { useI18n, type TKey } from '../lib/i18n';
 import { IconChat, IconCrown, IconGear, IconHeart, IconHome, IconNews, IconStar, IconUser, Watermelon } from './Icons';
+import { PlayerFace } from './PlayerFace';
 
 export type Tab = 'home' | 'news' | 'features' | 'profile' | 'community' | 'settings' | 'admin';
 export const TABS: { id: Tab; label: TKey; Icon: typeof IconHome }[] = [
@@ -20,6 +21,7 @@ interface Props {
   tab: Tab;
   onTab: (t: Tab) => void;
   account: Account | null;
+  profile: Profile | null;
   onLogin: () => void;
   update: UpdateState;
 }
@@ -54,8 +56,10 @@ function UpdateCard({ update }: { update: UpdateState }) {
   );
 }
 
-export function Sidebar({ tab, onTab, account, onLogin, update }: Props) {
+export function Sidebar({ tab, onTab, account, profile, onLogin, update }: Props) {
   const { t } = useI18n();
+  const game = profile?.game;
+  const rankColor = game?.rank ? game.rankColor : account?.rankColor;
   const tabs = account?.admin ? [...TABS, ADMIN_TAB] : TABS;
   const idx = Math.max(0, tabs.findIndex((x) => x.id === tab));
   return (
@@ -80,11 +84,13 @@ export function Sidebar({ tab, onTab, account, onLogin, update }: Props) {
 
         {account ? (
           <button className="mini-profile" onClick={() => onTab('profile')}>
-            <div className="mini-profile__avatar">{account.name[0]?.toUpperCase()}</div>
+            <div className="mini-profile__avatar">
+              <PlayerFace nick={account.name} skin={profile?.character?.skin} size={36} />
+            </div>
             <div className="grow">
               <div className="mini-profile__name">{account.name}</div>
-              <div className="mini-profile__rank" style={account.rankColor ? { color: account.rankColor } : undefined}>
-                {account.rank}
+              <div className="mini-profile__rank" style={rankColor ? { color: rankColor } : undefined}>
+                {game?.rank ?? account.rank}
               </div>
             </div>
           </button>
