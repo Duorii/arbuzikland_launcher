@@ -22,6 +22,7 @@ import org.bukkit.scheduler.BukkitTask;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -43,6 +44,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * (ключ лаунчер получил, войдя в аккаунт) → бэкенд проверяет подпись, nonce и время
  * (/api/internal/guard/verify) → identity=true: плагин входит в AuthMe за игрока.
  *
+ * local-accounts: true — бэкенда нет, аккаунты лаунчера и подпись проверяет сам плагин (LocalAccounts).
+ *
  * Нет мода, нет ответа или бэкенд недоступен — игрок просто вводит пароль в окне AuthMe.
  * До входа его держит на месте сам AuthMe. С require-launcher: true такие игроки получают kick,
  * как и те, у кого моды отличаются от эталона из подписанного manifest.json.
@@ -57,6 +60,8 @@ public final class ArbuzikGuardPlugin extends JavaPlugin implements Listener, Pl
     private final Map<UUID, Pending> pending = new ConcurrentHashMap<>();
     private final MiniMessage mm = MiniMessage.miniMessage();
     private HttpClient http;
+    /** Не null, когда аккаунты лаунчера обслуживает сам сервер (local-accounts в config.yml). */
+    private LocalAccounts local;
 
     private static final class Pending {
         final String nonce;
@@ -76,13 +81,22 @@ public final class ArbuzikGuardPlugin extends JavaPlugin implements Listener, Pl
         getServer().getMessenger().registerOutgoingPluginChannel(this, CH_CHALLENGE);
         getServer().getMessenger().registerIncomingPluginChannel(this, CH_REPORT, this);
         getServer().getPluginManager().registerEvents(this, this);
-        if ("CHANGE_ME".equals(getConfig().getString("api-secret"))) {
+        if (getConfig().getBoolean("local-accounts.enabled", false)) {
+            int port = getConfig().getInt("local-accounts.port", 25580);
+            try {
+                local = new LocalAccounts(getLogger(), getDataFolder().toPath(), port);
+                getLogger().info("Аккаунты для лаунчера на этом ПК: 127.0.0.1:" + port);
+            } catch (IOException e) {
+                getLogger().severe("Лаунчер не сможет войти, порт " + port + " занят или недоступен: " + e.getMessage());
+            }
+        } else if ("CHANGE_ME".equals(getConfig().getString("api-secret"))) {
             getLogger().severe("api-secret не настроен в config.yml — игрокам из лаунчера придётся вводить пароль.");
         }
     }
 
     @Override
     public void onDisable() {
+        if (local != null) local.stop();
         pending.values().forEach(p -> {
             if (p.timeout != null) p.timeout.cancel();
         });
@@ -162,6 +176,11 @@ public final class ArbuzikGuardPlugin extends JavaPlugin implements Listener, Pl
             return;
         }
 
+        if (local != null) {
+            verifyLocally(player, st, payload, mac);
+            return;
+        }
+
         JsonObject body = new JsonObject();
         body.addProperty("uuid", player.getUniqueId().toString().replace("-", ""));
         body.addProperty("nonce", st.nonce);
@@ -187,6 +206,29 @@ public final class ArbuzikGuardPlugin extends JavaPlugin implements Listener, Pl
                     JsonObject r = JsonParser.parseString(res.body()).getAsJsonObject();
                     finish(player, st, flag(r, "identity"), flag(r, "valid"), r.has("reason") ? r.get("reason").getAsString() : "unknown");
                 }));
+    }
+
+    /** Та же проверка личности, что у бэкенда. Моды сверять не с чем: подписанного manifest.json здесь нет. */
+    private void verifyLocally(Player p, Pending st, String payload, String mac) {
+        Bukkit.getScheduler().runTaskAsynchronously(this, () -> {
+            String reason;
+            try {
+                JsonObject r = JsonParser.parseString(payload).getAsJsonObject();
+                if (!st.nonce.equals(r.get("nonce").getAsString())) reason = "bad_nonce";
+                else if (!p.getName().equals(r.get("name").getAsString())) reason = "name_mismatch";
+                else if (Math.abs(System.currentTimeMillis() - r.get("ts").getAsLong()) > 120_000) reason = "stale_report";
+                else if (!local.signedByLauncher(p.getName(), payload, mac)) reason = "bad_signature";
+                else reason = "ok";
+            } catch (RuntimeException e) {
+                reason = "bad_payload";
+            }
+            String result = reason;
+            boolean identity = result.equals("ok");
+            if (!isEnabled()) return;
+            Bukkit.getScheduler().runTask(this, () -> {
+                if (p.isOnline() && pending.get(p.getUniqueId()) == st) finish(p, st, identity, identity, result);
+            });
+        });
     }
 
     private void finish(Player p, Pending st, boolean identity, boolean modsValid, String reason) {

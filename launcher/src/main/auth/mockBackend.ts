@@ -1,10 +1,9 @@
 import crypto from 'node:crypto';
 import { HttpError } from './http';
-import type { Backend, LoginResponse } from './backend';
-import type { NewsItem, SessionInfo, WipeInfo, WipeVote } from '../../shared/ipc';
-import { NAME_RE, PASSWORD_MIN } from '../../shared/ipc';
+import type { Backend } from './backend';
+import type { Account, NewsItem, SessionInfo, WipeInfo, WipeVote } from '../../shared/ipc';
 
-/** Мок-режим (CONFIG.demoMode / ARBUZIK_DEMO=1): данные для разработки интерфейса без бэкенда. */
+/** Мок-режим (CONFIG.demoMode / ARBUZIK_DEMO=1): данные вместо бэкенда. */
 const delay = (ms = 250) => new Promise((r) => setTimeout(r, ms));
 const days = (n: number) => new Date(Date.now() + n * 86400000).toISOString();
 
@@ -25,14 +24,10 @@ const sessions: SessionInfo[] = [
   { id: 's3', device: 'Сайт · Safari (iPhone)', ip: '185.***.***.4', lastSeen: days(-6), current: false },
 ];
 
-function login(name: string): LoginResponse {
+/** Демо-профиль для вошедшего игрока: ник настоящий, остальное — пример. */
+export function demoAccount(name: string): Account {
   user = { ...user, name };
-  return {
-    accessToken: 'demo.' + crypto.randomBytes(8).toString('hex'),
-    expiresIn: 900,
-    refreshToken: `demo-refresh:${name}`, // ник внутри, чтобы после перезапуска окно вошло в тот же аккаунт
-    account: { name, uuid: crypto.createHash('md5').update(name).digest('hex'), rank: user.rank, rankColor: user.rankColor, admin: isAdmin(name) },
-  };
+  return { name, uuid: crypto.createHash('md5').update(name).digest('hex'), rank: user.rank, rankColor: user.rankColor, admin: isAdmin(name) };
 }
 
 const news: NewsItem[] = [
@@ -76,19 +71,10 @@ function wipeInfo(): WipeInfo {
   return { nextWipeAt: season.next, seasonStartAt: season.start, votingOpensAt: opensAt, votes: { ...votes }, myVote, votingOpen: open };
 }
 
-export const mockBackend: Backend = {
-  async login(name, password) {
-    await delay(500);
-    if (!NAME_RE.test(name)) throw new HttpError(400, 'Ник: 3–16 символов, латиница, цифры и _');
-    if (password.length < PASSWORD_MIN) throw new HttpError(401, 'Неверный ник или пароль');
-    return login(name);
-  },
-  async register(name, password) {
-    await delay(600);
-    if (!NAME_RE.test(name)) throw new HttpError(400, 'Ник: 3–16 символов, латиница, цифры и _');
-    if (password.length < PASSWORD_MIN) throw new HttpError(400, `Пароль — от ${PASSWORD_MIN} символов`);
-    return login(name);
-  },
+/** Всё, кроме аккаунтов: их в тестовой сборке ведёт сервер на этом ПК (localBackend.ts). */
+type DemoData = Omit<Backend, 'nickFree' | 'login' | 'register' | 'refresh' | 'changePassword' | 'gameSession'>;
+
+export const mockBackend: DemoData = {
   async licenceChallenge() {
     throw new HttpError(0, 'В тестовой сборке вход через Microsoft недоступен');
   },
@@ -97,11 +83,6 @@ export const mockBackend: Backend = {
   },
   async linkLicence() {},
   async unlinkLicence() {},
-  async refresh(refreshToken) {
-    await delay();
-    const name = refreshToken.startsWith('demo-refresh:') ? refreshToken.slice('demo-refresh:'.length) : '';
-    return login(NAME_RE.test(name) ? name : user.name);
-  },
   async logout() {},
   async logoutAll() {
     sessions.splice(1);
@@ -113,10 +94,6 @@ export const mockBackend: Backend = {
   async revokeSession(_t, id) {
     const i = sessions.findIndex((s) => s.id === id && !s.current);
     if (i >= 0) sessions.splice(i, 1);
-  },
-  async changePassword(_t, _o, n) {
-    await delay(400);
-    if (n.length < PASSWORD_MIN) throw new HttpError(400, `Пароль — от ${PASSWORD_MIN} символов`);
   },
   async status() {
     await delay();
@@ -206,8 +183,5 @@ export const mockBackend: Backend = {
     await delay(300);
     if (!isAdmin(user.name)) throw new HttpError(403, 'Нет прав администратора');
     if (!/^[A-Za-z0-9_-]{3,64}$/.test(p.code)) throw new HttpError(400, 'Некорректный код');
-  },
-  async gameSession() {
-    return { accessToken: 'demo', uuid: crypto.createHash('md5').update(user.name).digest('hex'), name: user.name, guardKey: 'demo' };
   },
 };

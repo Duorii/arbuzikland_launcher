@@ -4,13 +4,13 @@ import type { Account, ApiResult, AuthResult } from '../../shared/ipc';
 import { NAME_RE, PASSWORD_MIN } from '../../shared/ipc';
 import type { Backend, LoginResponse } from './backend';
 import { HttpError } from './http';
-import { mockBackend } from './mockBackend';
+import { localBackend } from './localBackend';
 import { realBackend } from './realBackend';
 import { confirmTo, savedSession, signIn, type MinecraftSession } from './microsoft';
 import { clearMicrosoftToken, clearTokens, getAccessToken, getRefreshToken, setMicrosoftToken, setTokens } from './tokenStore';
 import { log } from '../log';
 
-export const backend: Backend = CONFIG.demoMode ? mockBackend : realBackend;
+export const backend: Backend = CONFIG.demoMode ? localBackend : realBackend;
 
 let account: Account | null = null;
 let refreshing: Promise<string | null> | null = null;
@@ -70,6 +70,12 @@ export function isAdminAccount(): boolean {
 export async function currentAccount(): Promise<Account | null> {
   if (account && getAccessToken()) return account;
   return (await accessToken()) ? account : null;
+}
+
+/** Свободен ли ник; null — узнать не получилось. */
+export async function nickFree(name: unknown): Promise<boolean | null> {
+  if (typeof name !== 'string' || !NAME_RE.test(name)) return null;
+  return backend.nickFree(name).catch(() => null);
 }
 
 export async function login(name: unknown, password: unknown): Promise<AuthResult> {

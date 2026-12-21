@@ -22,10 +22,14 @@ export const CONFIG = {
   minecraftVersion: '1.21.11',
 
   /**
-   * Тестовая сборка: данные аккаунта/новостей — встроенные демо-данные, а игра ставится НАПРЯМУЮ
+   * Тестовая сборка: новости и статистика — встроенные демо-данные, аккаунты ведёт сервер на этом же ПК
+   * (localAccounts, см. auth/localBackend.ts), а игра ставится НАПРЯМУЮ
    * с Mojang/Fabric/Modrinth и запускается офлайн с подключением к localhost:25565 (см. game/localGame.ts).
    */
   demoMode: process.env.ARBUZIK_DEMO === '1',
+
+  /** Аккаунты тестовой сборки: плагин ArbuzikGuard, local-accounts в его config.yml. */
+  localAccounts: 'http://127.0.0.1:25580',
 
   site: 'https://arbuzikland.fun',
   backendHost: BACKEND_HOST,

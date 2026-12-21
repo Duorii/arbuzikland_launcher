@@ -108,6 +108,7 @@ export function registerIpc(win: BrowserWindow): void {
 
   // ---- аккаунт ----
   handle('auth:current', () => account.currentAccount());
+  handle('auth:nickFree', (name) => account.nickFree(name));
   handle('auth:login', (name, password) => account.login(name, password));
   handle('auth:register', (name, password, email) => account.register(name, password, email));
   handle('auth:loginMicrosoft', () => account.loginMicrosoft());
