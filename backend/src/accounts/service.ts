@@ -38,6 +38,7 @@ export function siteUser(acc: GameAccount): UserRow {
     );
     db.prepare('UPDATE sessions SET revoked = 1 WHERE user_id = ?').run(u.id);
     db.prepare('DELETE FROM game_sessions WHERE user_id = ?').run(u.id);
+    db.prepare('DELETE FROM player_profiles WHERE name = ? AND updated_at < ?').run(acc.name, acc.registeredAt ?? 0);
   } else if (acc.premiumUuid && acc.premiumUuid !== u.licence_uuid) {
     db.prepare('UPDATE users SET licence_uuid = ? WHERE id = ?').run(acc.premiumUuid, u.id); // включил /premium в игре
   }

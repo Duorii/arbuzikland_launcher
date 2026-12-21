@@ -7,6 +7,8 @@ import com.sun.net.httpserver.HttpServer;
 import fr.xephi.authme.api.v3.AuthMeApi;
 import fr.xephi.authme.api.v3.AuthMePlayer;
 
+import org.bukkit.Bukkit;
+
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import java.io.IOException;
@@ -33,6 +35,7 @@ import java.util.regex.Pattern;
  * Аккаунты для тестового лаунчера, пока нет общего бэкенда: сервер и лаунчер на одном ПК.
  *
  * Слушает только 127.0.0.1 и работает с базой AuthMe, поэтому ник, занятый на сервере, занят и в лаунчере.
+ * Отсюда же лаунчер берёт профиль игрока (PlayerProfiles) и онлайн.
  * Ничего не хранит в памяти: вход и ключ игры подписаны секретом из local-secret.bin и переживают
  * перезапуск сервера. На боевом сервере это выключено, там аккаунтами занимается бэкенд.
  */
@@ -44,6 +47,7 @@ final class LocalAccounts {
 
     private final Logger log;
     private final byte[] secret;
+    private final PlayerProfiles profiles;
     private final HttpServer server;
     private final ExecutorService threads = Executors.newFixedThreadPool(2);
 
@@ -62,8 +66,9 @@ final class LocalAccounts {
         JsonObject run(JsonObject body) throws Refused;
     }
 
-    LocalAccounts(Logger log, Path dataFolder, int port) throws IOException {
+    LocalAccounts(Logger log, Path dataFolder, int port, PlayerProfiles profiles) throws IOException {
         this.log = log;
+        this.profiles = profiles;
         this.secret = loadSecret(dataFolder.resolve("local-secret.bin"));
         this.server = HttpServer.create(new InetSocketAddress(InetAddress.getByName("127.0.0.1"), port), 0);
         server.setExecutor(threads);
@@ -73,6 +78,8 @@ final class LocalAccounts {
         route("/session", this::session);
         route("/password", this::password);
         route("/game", this::game);
+        route("/profile", this::profile);
+        route("/status", this::status);
         server.start();
     }
 
@@ -165,6 +172,30 @@ final class LocalAccounts {
         return out;
     }
 
+    private JsonObject profile(JsonObject body) throws Refused {
+        AuthMePlayer account = authorized(body);
+        JsonObject out = new JsonObject();
+        out.addProperty("registeredAt", account.getRegistrationDate().toEpochMilli());
+        try {
+            out.add("game", profiles.load(account.getName()));
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new Refused(503, "busy", "Сервер останавливается");
+        } catch (Exception e) {
+            log.log(Level.WARNING, "Профиль " + account.getName() + " для лаунчера", e);
+            throw new Refused(503, "busy", "Сервер сейчас занят и не отдал профиль. Попробуйте через минуту.");
+        }
+        return out;
+    }
+
+    private JsonObject status(JsonObject body) {
+        JsonObject out = new JsonObject();
+        out.addProperty("players", Bukkit.getOnlinePlayers().size());
+        out.addProperty("max", Bukkit.getMaxPlayers());
+        out.addProperty("version", Bukkit.getMinecraftVersion());
+        return out;
+    }
+
     // ---------------- аккаунты и подписи ----------------
 
     private static Optional<AuthMePlayer> find(String name) {
@@ -187,6 +218,10 @@ final class LocalAccounts {
         JsonObject out = new JsonObject();
         out.addProperty("name", account.getName());
         out.addProperty("token", head + "." + sign("session", account, head));
+        JsonObject known = profiles.lastKnown(account.getName());
+        for (String key : new String[]{"rank", "rankColor"}) {
+            if (known.has(key)) out.add(key, known.get(key));
+        }
         return out;
     }
 

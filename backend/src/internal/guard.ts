@@ -3,7 +3,7 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { db, userByUuid } from '../db.js';
 import { env } from '../env.js';
 import { ApiError } from '../lib/errors.js';
-import { restoreLicence } from '../accounts/service.js';
+import { NAME_RE, restoreLicence } from '../accounts/service.js';
 import { safeEqualHex } from '../lib/crypto.js';
 import { loadGuardReference } from '../lib/manifest.js';
 
@@ -110,6 +110,17 @@ export async function guardRoutes(app: FastifyInstance) {
       if (u) await restoreLicence(u); // игрок уже на сервере — вход по лицензии снова доступен
     }
     return { ok: true, valid: res.ok, identity: res.identity, reason: res.reason };
+  });
+
+  /** Снимок игрока для профиля в лаунчере. Плагин шлёт его, пока игрок на сервере, и при выходе. */
+  app.post('/internal/profile', { bodyLimit: 64 * 1024 }, async (req) => {
+    const b = (req.body ?? {}) as Record<string, unknown>;
+    const name = String(b.name ?? '');
+    if (!NAME_RE.test(name) || typeof b.stats !== 'object' || !b.stats) throw new ApiError(400, 'bad_profile', 'bad_profile');
+    db.prepare(
+      'INSERT INTO player_profiles (name, updated_at, data) VALUES (?, ?, ?) ON CONFLICT(name) DO UPDATE SET updated_at = excluded.updated_at, data = excluded.data',
+    ).run(name, Date.now(), JSON.stringify(b));
+    return { ok: true };
   });
 
   app.get('/internal/guard/reference', async () => {

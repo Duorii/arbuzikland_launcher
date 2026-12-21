@@ -83,8 +83,11 @@ export function createDevBridge(): ArbuzikApi {
         return ok(wipe);
       },
       profile: async () => (await wait(300), ok({
-        ...account, licence, balance: 1280, createdAt: '2023-06-14T12:00:00Z',
-        stats: [{ key: 'playtime', label: 'Наиграно', value: '312 ч' }, { key: 'melons', label: 'Арбузов собрано', value: '18 450' }, { key: 'fish', label: 'Рыб поймано', value: '1 204' }, { key: 'quests', label: 'Квестов', value: '64' }, { key: 'top', label: 'Место в топе', value: '#7' }, { key: 'claims', label: 'Приватов', value: '3' }],
+        name: account.name, licence, createdAt: '2023-06-14T12:00:00Z',
+        game: {
+          name: account.name, uuid: account.uuid, online: true, updatedAt: Date.now(), rank: 'Чародей', rankColor: '#ffd38a', rankIcon: 'rune', coins: 18450, slices: 1280, claims: 3,
+          stats: { playtime: 22464000, distance: 48210000, jumps: 81200, deaths: 42, mobKills: 3120, playerKills: 17, mined: 128400, crafted: 9100, damageDealt: 482000, damageTaken: 96000, fish: 1204, trades: 310 },
+        },
         links: [{ id: 'telegram', title: 'Telegram', linked: true, handle: '@arbuzik' }, { id: 'discord', title: 'Discord', linked: false }, { id: 'email', title: 'E-mail', linked: true, handle: 'a***@mail.ru' }],
       })),
       redeemPromo: async (c) => (c.toUpperCase() === 'WINTER2026' ? ok({ message: 'Промокод активирован: +150 арбузиков!' }) : { ok: false, error: 'Промокод не найден или уже использован' }),

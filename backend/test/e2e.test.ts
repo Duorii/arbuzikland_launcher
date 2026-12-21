@@ -117,6 +117,34 @@ test('полный сценарий входа и защиты', async () => {
 
 });
 
+test('профиль игрока приходит с Minecraft-сервера', async () => {
+  const reg = await json('POST', '/api/auth/register', { name: 'Stat_Melon', password: 'correct-horse', device: 'test', client: 'launcher' });
+  const auth = { authorization: `Bearer ${reg.body.accessToken}` };
+  const game = async () => (await json('GET', '/api/profile/me', undefined, auth)).body.profile.game;
+  assert.equal(await game(), null, 'на сервере ещё не был');
+
+  const sec = { 'x-server-secret': 'test-server-secret-0123456789' };
+  const snapshot = { name: 'stat_melon', online: true, rank: 'Воин', coins: 1250, stats: { playtime: 24000, deaths: 3 } };
+  assert.equal((await json('POST', '/api/internal/profile', snapshot)).status, 403, 'только с секретом сервера');
+  assert.equal((await json('POST', '/api/internal/profile', { ...snapshot, name: '../x' }, sec)).status, 400);
+  assert.equal((await json('POST', '/api/internal/profile', { name: 'Stat_Melon' }, sec)).status, 400);
+  assert.equal((await json('POST', '/api/internal/profile', { ...snapshot, junk: 'x'.repeat(70_000) }, sec)).status, 413);
+  assert.equal((await json('POST', '/api/internal/profile', snapshot, sec)).status, 200);
+  const g = await game();
+  assert.equal(g.stats.deaths, 3);
+  assert.equal(g.coins, 1250);
+  assert.equal(g.online, true);
+
+  // сервер замолчал — игрок больше не «в сети», но цифры остаются
+  const { db } = await import('../src/db.js');
+  db.prepare('UPDATE player_profiles SET updated_at = updated_at - 200000').run();
+  assert.equal((await game()).online, false);
+  await json('POST', '/api/internal/profile', { ...snapshot, online: false, stats: { deaths: 4 } }, sec);
+  const last = await game();
+  assert.equal(last.online, false);
+  assert.equal(last.stats.deaths, 4);
+});
+
 test('служебный токен и правила голосования за вайп', async () => {
   const user = await json('POST', '/api/auth/register', { name: 'Simple_1', password: 'correct-horse', device: 'test', client: 'launcher' });
   const adminAuth = { 'x-admin-token': 'test-admin-token-0123456789' };

@@ -1,27 +1,19 @@
 import crypto from 'node:crypto';
 import { HttpError } from './http';
 import type { Backend } from './backend';
-import type { Account, NewsItem, SessionInfo, WipeInfo, WipeVote } from '../../shared/ipc';
+import type { Account, NewsItem, WipeInfo, WipeVote } from '../../shared/ipc';
 
 /** Мок-режим (CONFIG.demoMode / ARBUZIK_DEMO=1): данные вместо бэкенда. */
 const delay = (ms = 250) => new Promise((r) => setTimeout(r, ms));
 const days = (n: number) => new Date(Date.now() + n * 86400000).toISOString();
 
-let user = { name: 'Arbuzik', rank: 'Арбузный лорд', rankColor: '#ff5a6e' };
 let myVote: WipeVote | null = null;
 const votes: Record<WipeVote, number> = { m1: 6, plan: 41, w1: 23, w2: 12, w3: 7 };
 // Сезон начался 16 дней назад (голосование уже открыто), вайп через 14 дней.
 const season = { start: days(-16), next: days(14), votingOpen: true };
-const sessions: SessionInfo[] = [
-  { id: 's1', device: 'Windows · Arbuzik Land Client', ip: '91.***.***.12', lastSeen: days(0), current: true },
-  { id: 's2', device: 'Сайт · Chrome', ip: '91.***.***.12', lastSeen: days(-1), current: false },
-  { id: 's3', device: 'Сайт · Safari (iPhone)', ip: '185.***.***.4', lastSeen: days(-6), current: false },
-];
-
-/** Демо-профиль для вошедшего игрока: ник настоящий, остальное — пример. */
-export function demoAccount(name: string): Account {
-  user = { ...user, name };
-  return { name, uuid: crypto.createHash('md5').update(name).digest('hex'), rank: user.rank, rankColor: user.rankColor };
+/** Аккаунт тестовой сборки. Ранг присылает сервер; пока игрок не заходил, его нет. */
+export function demoAccount(name: string, rank = 'Игрок', rankColor?: string): Account {
+  return { name, uuid: crypto.createHash('md5').update(name).digest('hex'), rank, rankColor };
 }
 
 const news: NewsItem[] = [
@@ -65,8 +57,11 @@ function wipeInfo(): WipeInfo {
   return { nextWipeAt: season.next, seasonStartAt: season.start, votingOpensAt: opensAt, votes: { ...votes }, myVote, votingOpen: open };
 }
 
-/** Всё, кроме аккаунтов: их в тестовой сборке ведёт сервер на этом ПК (localBackend.ts). */
-type DemoData = Omit<Backend, 'nickFree' | 'login' | 'register' | 'refresh' | 'changePassword' | 'gameSession'>;
+/** Всё, кроме аккаунтов, профиля и онлайна: их в тестовой сборке отдаёт сервер на этом ПК (localBackend.ts). */
+type DemoData = Omit<
+  Backend,
+  'nickFree' | 'login' | 'register' | 'refresh' | 'changePassword' | 'gameSession' | 'profile' | 'status' | 'sessions' | 'revokeSession' | 'logoutAll'
+>;
 
 export const mockBackend: DemoData = {
   async licenceChallenge() {
@@ -78,21 +73,6 @@ export const mockBackend: DemoData = {
   async linkLicence() {},
   async unlinkLicence() {},
   async logout() {},
-  async logoutAll() {
-    sessions.splice(1);
-  },
-  async sessions() {
-    await delay();
-    return sessions;
-  },
-  async revokeSession(_t, id) {
-    const i = sessions.findIndex((s) => s.id === id && !s.current);
-    if (i >= 0) sessions.splice(i, 1);
-  },
-  async status() {
-    await delay();
-    return { online: true, players: 37 + Math.floor(Math.random() * 6), max: 150, version: '1.21.11' };
-  },
   async news() {
     await delay();
     return news;
@@ -108,30 +88,6 @@ export const mockBackend: DemoData = {
     myVote = option;
     votes[option]++;
     return wipeInfo();
-  },
-  async profile() {
-    await delay(300);
-    return {
-      name: user.name,
-      uuid: crypto.createHash('md5').update(user.name).digest('hex'),
-      rank: user.rank,
-      rankColor: user.rankColor,
-      balance: 1280,
-      createdAt: '2023-06-14T12:00:00Z',
-      stats: [
-        { key: 'playtime', label: 'Наиграно', value: '312 ч' },
-        { key: 'melons', label: 'Арбузов собрано', value: '18 450' },
-        { key: 'fish', label: 'Рыб поймано', value: '1 204' },
-        { key: 'quests', label: 'Квестов', value: '64' },
-        { key: 'top', label: 'Место в арбузном топе', value: '#7' },
-        { key: 'claims', label: 'Приватов', value: '3' },
-      ],
-      links: [
-        { id: 'telegram', title: 'Telegram', linked: true, handle: '@arbuzik' },
-        { id: 'discord', title: 'Discord', linked: false },
-        { id: 'email', title: 'E-mail', linked: true, handle: 'a***@mail.ru' },
-      ],
-    };
   },
   async redeemPromo(_t, code) {
     await delay(400);

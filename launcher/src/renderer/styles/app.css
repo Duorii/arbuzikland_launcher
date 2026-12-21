@@ -323,18 +323,37 @@ button { font: inherit; color: inherit; }
 .feature-point svg { width: 16px; height: 16px; color: var(--rind); flex: none; margin-top: 3px; }
 
 /* профиль */
-.profile { display: grid; grid-template-columns: 300px 1fr; gap: 20px; align-items: start; }
+.profile { display: grid; grid-template-columns: 330px 1fr; gap: 20px; align-items: start; }
 .skin-card { display: flex; flex-direction: column; align-items: center; padding: 18px; gap: 10px; position: sticky; top: 0; }
-.skin-stage { position: relative; width: 260px; height: 340px; border-radius: var(--r-lg); overflow: hidden; cursor: grab; outline: none;
-  background: radial-gradient(70% 55% at 50% 30%, rgba(255, 180, 90, 0.14), transparent 70%), rgba(10, 12, 26, 0.55); }
+/* Персонаж — в оформлении меню Esc: тёмная слива, контур от арбузной мякоти к корке. */
+.skin-frame { position: relative; width: 100%; height: 420px; padding: 2px; border-radius: var(--r-lg); background: linear-gradient(180deg, var(--flesh), rgba(255, 90, 110, 0.25) 35%, rgba(95, 208, 138, 0.3) 65%, var(--rind)); }
+.skin-stage { position: relative; width: 100%; height: 100%; border-radius: calc(var(--r-lg) - 2px); overflow: hidden; cursor: grab; outline: none; touch-action: none;
+  background: radial-gradient(60% 40% at 50% 42%, rgba(255, 180, 90, 0.13), transparent 70%), linear-gradient(180deg, #2b1a3f, #150e22); }
+.skin-stage:focus-visible { box-shadow: 0 0 0 2px var(--lantern); }
 .skin-stage.grab { cursor: grabbing; }
 .skin-stage .skin-canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; display: block; }
 .skin-stage--flat { display: grid; place-items: center; }
-.skin-stage--flat svg { width: 120px; height: 120px; }
+.skin-stage--flat { font-family: var(--font-head); font-size: 96px; color: var(--rind); }
+.gear-column { position: absolute; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 8px; }
+.gear-column--right { right: 12px; }
+.gear-column--left { left: 12px; }
+.gear { position: relative; width: 42px; height: 42px; display: grid; place-items: center; border-radius: 11px; border: 1.5px solid rgba(178, 140, 214, 0.35); background: rgba(35, 20, 52, 0.82); }
+.gear--on { border-color: var(--flesh); border-bottom-color: var(--rind); }
+.gear img { width: 28px; height: 28px; object-fit: contain; }
+.gear__empty { width: 24px; height: 24px; opacity: 0.8; }
+.gear__count { position: absolute; right: 4px; bottom: 1px; font-size: 12px; font-weight: 800; text-shadow: 0 1px 2px #000; }
+.gear__bar { position: absolute; left: 7px; right: 7px; bottom: 4px; height: 3px; border-radius: 2px; background: rgba(0, 0, 0, 0.6); overflow: hidden; }
+.gear__bar i { display: block; height: 100%; }
+.player-face { display: block; background-repeat: no-repeat; image-rendering: pixelated; border-radius: 4px; }
+.skin-card__state { display: inline-flex; align-items: center; gap: 7px; text-align: center; }
+.skin-card__foot { text-align: center; }
+.rank-badge { height: 27px; width: auto; }
+.stats-hint { margin-top: 12px; }
 .skin-card__name { font-family: var(--font-head); font-size: 22px; font-weight: 700; }
 .rank { display: inline-flex; padding: 4px 12px; border-radius: 99px; font-weight: 800; font-size: 13px; background: rgba(255, 90, 110, 0.16); color: var(--flesh); }
-.balance { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: var(--r-lg); background: linear-gradient(135deg, rgba(95, 208, 138, 0.16), rgba(255, 90, 110, 0.12)); width: 100%; }
-.balance svg { width: 34px; height: 34px; }
+.balance { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border-radius: var(--r-lg); background: linear-gradient(135deg, rgba(95, 208, 138, 0.16), rgba(255, 90, 110, 0.12)); width: 100%; }
+.balance__row { display: flex; align-items: baseline; justify-content: space-between; }
+.balance .btn { margin-top: 4px; }
 .balance__value { font-family: var(--font-head); font-size: 22px; font-weight: 700; line-height: 1; }
 .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
@@ -525,15 +544,7 @@ button { font: inherit; color: inherit; }
 .sc-label.quest::after { display: none; }
 .sc-label.quest.done { color: #9af0c0; }
 
-/* ---------- профиль: предмет в руке ---------- */
-.hand-items { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
-.hand-item { width: 36px; height: 36px; border-radius: 12px; border: 1px solid var(--glass-border); background: rgba(255, 246, 236, 0.05); cursor: pointer; display: grid; place-items: center; transition: transform 0.25s var(--spring), border-color 0.2s, background-color 0.2s; }
-.hand-item:hover { transform: translateY(-3px) rotate(-6deg); }
-.hand-item[aria-pressed='true'] { border-color: rgba(255, 180, 90, 0.7); background: rgba(255, 180, 90, 0.14); }
-.hand-item img { width: 26px; height: 26px; }
-.hand-items { gap: 5px; flex-wrap: nowrap; }
 .pixel { image-rendering: pixelated; }
-.item-dot { width: 10px; height: 10px; border-radius: 3px; background: var(--muted); opacity: 0.4; }
 
 /* ---------- профиль: статистика с анимацией при наведении ---------- */
 .stat { display: flex; align-items: center; gap: 12px; position: relative; overflow: hidden; cursor: default; transition: transform 0.3s var(--ease), background-color 0.3s; outline: none; }

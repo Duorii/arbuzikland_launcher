@@ -23,6 +23,7 @@ import org.jetbrains.annotations.NotNull;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -34,6 +35,7 @@ import java.time.Duration;
 import java.util.HexFormat;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -62,6 +64,9 @@ public final class ArbuzikGuardPlugin extends JavaPlugin implements Listener, Pl
     private HttpClient http;
     /** Не null, когда аккаунты лаунчера обслуживает сам сервер (local-accounts в config.yml). */
     private LocalAccounts local;
+    private PlayerProfiles profiles;
+    /** Бэкенд не принял профиль: пишем об этом в консоль один раз, а не раз в минуту. */
+    private volatile boolean profilesRefused;
 
     private static final class Pending {
         final String nonce;
@@ -81,10 +86,16 @@ public final class ArbuzikGuardPlugin extends JavaPlugin implements Listener, Pl
         getServer().getMessenger().registerOutgoingPluginChannel(this, CH_CHALLENGE);
         getServer().getMessenger().registerIncomingPluginChannel(this, CH_REPORT, this);
         getServer().getPluginManager().registerEvents(this, this);
-        if (getConfig().getBoolean("local-accounts.enabled", false)) {
+        boolean localAccounts = getConfig().getBoolean("local-accounts.enabled", false);
+        try {
+            profiles = new PlayerProfiles(this, localAccounts ? snapshot -> { } : this::sendProfile);
+        } catch (IOException e) {
+            throw new UncheckedIOException("Не создать папку профилей игроков", e);
+        }
+        if (localAccounts) {
             int port = getConfig().getInt("local-accounts.port", 25580);
             try {
-                local = new LocalAccounts(getLogger(), getDataFolder().toPath(), port);
+                local = new LocalAccounts(getLogger(), getDataFolder().toPath(), port, profiles);
                 getLogger().info("Аккаунты для лаунчера на этом ПК: 127.0.0.1:" + port);
             } catch (IOException e) {
                 getLogger().severe("Лаунчер не сможет войти, порт " + port + " занят или недоступен: " + e.getMessage());
@@ -97,6 +108,7 @@ public final class ArbuzikGuardPlugin extends JavaPlugin implements Listener, Pl
     @Override
     public void onDisable() {
         if (local != null) local.stop();
+        if (profiles != null) profiles.stop();
         pending.values().forEach(p -> {
             if (p.timeout != null) p.timeout.cancel();
         });
@@ -187,14 +199,7 @@ public final class ArbuzikGuardPlugin extends JavaPlugin implements Listener, Pl
         body.addProperty("payload", payload);
         body.addProperty("mac", mac);
 
-        HttpRequest req = HttpRequest.newBuilder(URI.create(getConfig().getString("api-url", "") + "/internal/guard/verify"))
-                .timeout(Duration.ofSeconds(8))
-                .header("Content-Type", "application/json")
-                .header("X-Server-Secret", getConfig().getString("api-secret", ""))
-                .POST(HttpRequest.BodyPublishers.ofString(body.toString()))
-                .build();
-
-        http.sendAsync(req, HttpResponse.BodyHandlers.ofString()).whenComplete((res, err) ->
+        post("/internal/guard/verify", body).whenComplete((res, err) ->
                 Bukkit.getScheduler().runTask(this, () -> {
                     if (!player.isOnline() || pending.get(player.getUniqueId()) != st) return;
                     if (err != null || res.statusCode() != 200) {
@@ -206,6 +211,29 @@ public final class ArbuzikGuardPlugin extends JavaPlugin implements Listener, Pl
                     JsonObject r = JsonParser.parseString(res.body()).getAsJsonObject();
                     finish(player, st, flag(r, "identity"), flag(r, "valid"), r.has("reason") ? r.get("reason").getAsString() : "unknown");
                 }));
+    }
+
+    private CompletableFuture<HttpResponse<String>> post(String path, JsonObject body) {
+        HttpRequest req = HttpRequest.newBuilder(URI.create(getConfig().getString("api-url", "") + path))
+                .timeout(Duration.ofSeconds(8))
+                .header("Content-Type", "application/json")
+                .header("X-Server-Secret", getConfig().getString("api-secret", ""))
+                .POST(HttpRequest.BodyPublishers.ofString(body.toString()))
+                .build();
+        return http.sendAsync(req, HttpResponse.BodyHandlers.ofString());
+    }
+
+    /** Свежий снимок игрока — бэкенду: лаунчер на боевом сервере берёт профиль у него. */
+    private void sendProfile(JsonObject snapshot) {
+        if ("CHANGE_ME".equals(getConfig().getString("api-secret"))) return;
+        post("/internal/profile", snapshot).whenComplete((res, err) -> {
+            boolean refused = err != null || res.statusCode() != 200;
+            if (refused && !profilesRefused) {
+                getLogger().warning("Бэкенд не принял профиль игрока, в лаунчере будут старые данные: "
+                        + (err != null ? err.getMessage() : "HTTP " + res.statusCode()));
+            }
+            profilesRefused = refused;
+        });
     }
 
     /** Та же проверка личности, что у бэкенда. Моды сверять не с чем: подписанного manifest.json здесь нет. */

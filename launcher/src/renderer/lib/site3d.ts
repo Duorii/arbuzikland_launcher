@@ -1,5 +1,5 @@
 /**
- * Загрузка 3D-сцен с сайта (public/site/*.js): three.js, воксельный движок, витрина фишек, 3D-скин.
+ * Загрузка 3D-сцен с сайта (public/site/*.js): three.js, воксельный движок, витрина фишек.
  * Это обычные скрипты (не модули) — подключаем их тегами <script> один раз и по порядку.
  * CSP: script-src 'self' — файлы локальные, eval не нужен.
  */
@@ -8,25 +8,10 @@ export interface ShowcaseHandle {
   select(i: number): void;
   count: number;
 }
-export interface SkinHandle {
-  setItem(name: string): void;
-  pause(): void;
-  resume(): void;
-  destroy(): void;
-}
-export interface SkinOptions {
-  nick: string;
-  slim?: boolean;
-  item?: string;
-  /** data:image/png — скин, который main-процесс скачал с сайта. */
-  skinUrl?: string | null;
-}
-
 declare global {
   interface Window {
     AL?: { el: typeof el; prefersReduced: () => boolean };
     AL_mountShowcase?: (root: HTMLElement) => ShowcaseHandle | null;
-    SKIN3D?: { mount(host: HTMLElement, o: SkinOptions): SkinHandle };
     THREE?: unknown;
     VOX?: unknown;
   }
@@ -73,7 +58,8 @@ function script(src: string): Promise<void> {
 
 const base = () => script('./site/three.min.js').then(() => script('./site/voxel.js'));
 export const loadShowcase = () => base().then(() => script('./site/features.js'));
-export const loadSkin3d = () => base().then(() => script('./site/skin3d.js'));
+/** three.js и воксельный движок — для персонажа в профиле (character3d.ts). */
+export const loadVoxels = base;
 
 /** Есть ли WebGL (на очень старых видеокартах — нет, тогда показываем запасной вариант). */
 export function hasWebGL(): boolean {
