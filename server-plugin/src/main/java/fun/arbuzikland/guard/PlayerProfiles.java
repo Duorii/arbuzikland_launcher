@@ -81,7 +81,8 @@ final class PlayerProfiles implements Listener {
     /** Куда ещё отдать свежий снимок: на боевом сервере — бэкенду. */
     private final Consumer<JsonObject> sink;
     private final ServerInfo info = new ServerInfo();
-    private final Map<UUID, Long> captured = new HashMap<>();
+    /** Последние снимки тех, кто в сети. */
+    private final Map<UUID, JsonObject> captured = new HashMap<>();
     private final ExecutorService disk = Executors.newSingleThreadExecutor(r -> new Thread(r, "ArbuzikGuard-profiles"));
     private final Material[] blocks = Arrays.stream(Material.values()).filter(m -> !m.isLegacy() && m.isBlock()).toArray(Material[]::new);
     private final Material[] items = Arrays.stream(Material.values()).filter(m -> !m.isLegacy() && m.isItem()).toArray(Material[]::new);
@@ -111,7 +112,8 @@ final class PlayerProfiles implements Listener {
     private void refreshNext() {
         long now = System.currentTimeMillis();
         for (Player p : Bukkit.getOnlinePlayers()) {
-            if (now - captured.getOrDefault(p.getUniqueId(), 0L) < REFRESH_MS || !entered(p)) continue;
+            JsonObject last = captured.get(p.getUniqueId());
+            if (last != null && now - last.get("updatedAt").getAsLong() < REFRESH_MS || !entered(p)) continue;
             save(p, true);
             return;
         }
@@ -126,8 +128,12 @@ final class PlayerProfiles implements Listener {
 
     private void save(Player p, boolean online) {
         if (!entered(p)) return;
-        captured.put(p.getUniqueId(), System.currentTimeMillis());
         JsonObject snapshot = capture(p, online);
+        // При остановке сервера плагины рангов и денег выключаются раньше нас: берём их данные из прошлого снимка.
+        JsonObject last = captured.put(p.getUniqueId(), snapshot);
+        if (last != null) {
+            for (String key : ServerInfo.KEYS) if (!snapshot.has(key) && last.has(key)) snapshot.add(key, last.get(key));
+        }
         disk.execute(() -> write(p.getUniqueId(), snapshot));
         sink.accept(snapshot);
     }

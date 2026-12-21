@@ -10,6 +10,7 @@ import fun.arbuzikland.api.rank.RanksApi;
 import fun.arbuzikland.api.rank.RoleInfo;
 import org.bukkit.Bukkit;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -18,6 +19,8 @@ import java.util.UUID;
  * поэтому сначала available(): до него классы API не загружаются.
  */
 final class ServerInfo {
+    static final List<String> KEYS = List.of("rank", "rankColor", "rankIcon", "coins", "slices", "claims");
+
     boolean available() {
         return Bukkit.getPluginManager().isPluginEnabled("ArbuzikLand_Core");
     }
