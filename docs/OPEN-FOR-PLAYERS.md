@@ -50,6 +50,8 @@ Arbuzik Land Client ───────────┼─▶ https://api.arbuz
 
 ## 2. Бэкенд на VPS
 
+Если репозиторий закрыт, `git clone` попросит вход: логин GitHub и токен с правом чтения Contents этого репозитория.
+
 ```bash
 sudo apt install -y nginx certbot python3-certbot-nginx git
 # Node.js 22: https://nodejs.org/en/download (через nvm или пакет NodeSource)

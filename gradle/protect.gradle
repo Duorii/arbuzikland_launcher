@@ -1,0 +1,52 @@
+// Защита мода от копирования: перед упаковкой ProGuard заменяет имена наших классов, методов и полей
+// на бессмысленные (a, b, c…), убирает имена исходных файлов и номера строк.
+// Что нельзя переименовывать, перечислено в proguard.pro рядом с build.gradle мода.
+//
+// Прочитать краш-лог игрока: build/proguard/mapping.txt (CI хранит его в артефакте *-mapping).
+// Никому его не отдавать: с ним имена восстанавливаются.
+// Собрать без защиты (для отладки): ./gradlew build -Pplain
+
+if (!project.hasProperty('plain')) {
+    configurations { proguard }
+    repositories { mavenCentral() }
+    dependencies { proguard 'com.guardsquare:proguard-base:7.10.0' }
+
+    def outDir = layout.buildDirectory.dir('proguard')
+    def input = tasks.named('jar').flatMap { it.archiveFile }
+    def protectedJar = outDir.map { it.file("${base.archivesName.get()}-protected.jar") }
+    def libraries = sourceSets.main.compileClasspath
+    def rules = file('proguard.pro')
+    def launcher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
+    def argsFile = outDir.map { it.file('args.pro') }
+
+    def protectJar = tasks.register('protectJar', JavaExec) {
+        group = 'build'
+        description = 'Прячет имена классов мода (ProGuard).'
+        inputs.file(input)
+        inputs.file(rules)
+        inputs.files(libraries)
+        outputs.file(protectedJar)
+        outputs.file(outDir.map { it.file('mapping.txt') })
+        classpath = configurations.proguard
+        mainClass = 'proguard.ProGuard'
+        javaLauncher = launcher
+        args "@${argsFile.get().asFile}"
+        doFirst {
+            def q = { File f -> "'${f.absolutePath}'" }
+            def jmods = new File(launcher.get().metadata.installationPath.asFile, 'jmods')
+            def lines = ["-injars ${q(input.get().asFile)}", "-outjars ${q(protectedJar.get().asFile)}"]
+            if (!jmods.isDirectory()) throw new GradleException("Нужен полный JDK 21 с папкой jmods, а в ${jmods.parent} её нет")
+            // Кавычки — на случай пробелов в пути; фильтры (…) ProGuard после кавычек не понимает.
+            jmods.listFiles().findAll { it.name.startsWith('java.') }.sort().each { lines << "-libraryjars ${q(it)}" }
+            libraries.files.findAll { it.exists() }.each { lines << "-libraryjars ${q(it)}" }
+            lines << "-printmapping ${q(new File(outDir.get().asFile, 'mapping.txt'))}"
+            lines << "-include ${q(rules)}"
+            argsFile.get().asFile.with { parentFile.mkdirs(); setText(lines.join('\n') + '\n', 'UTF-8') }
+        }
+    }
+
+    tasks.named('remapJar') {
+        dependsOn protectJar
+        inputFile = protectedJar
+    }
+}

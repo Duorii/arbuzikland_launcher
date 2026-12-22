@@ -7,6 +7,8 @@ Electron + TypeScript + React (Vite), Fabric + Sodium/Iris, Java 21 (Temurin) в
 общие с сайтом и сервером аккаунты (AuthMe), подписанный манифест файлов, мод-проверка `arbuzik-guard`.
 
 > **Открыть вход для всех игроков** — пошаговая инструкция: [docs/OPEN-FOR-PLAYERS.md](docs/OPEN-FOR-PLAYERS.md).
+>
+> **Защита от копирования** — [docs/PROTECTION.md](docs/PROTECTION.md).
 
 ---
 

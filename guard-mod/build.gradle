@@ -28,3 +28,5 @@ java {
 }
 
 jar { from('LICENSE') { rename { "${it}_${project.archives_base_name}" } } }
+
+apply from: '../gradle/protect.gradle'

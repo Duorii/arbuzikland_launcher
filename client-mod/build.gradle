@@ -40,3 +40,66 @@ java {
 }
 
 jar { from('LICENSE') { rename { "${it}_${project.archives_base_name}" } } }
+
+apply from: '../gradle/protect.gradle'
+
+// Проверка защищённого jar: тот же скриншот-тест меню и HUD, но в «боевом» Minecraft, на файле из build/libs
+// (после ProGuard), а не на исходных классах. Запуск: ./gradlew runProtectedClientTest
+// Скриншоты: build/run/protectedClientTest/screenshots.
+if (!project.hasProperty('plain')) {
+    def testDir = layout.buildDirectory.dir('proguard-test')
+
+    def gametestJar = tasks.register('gametestJar', Jar) {
+        from sourceSets.gametest.output
+        archiveClassifier = 'gametest-dev'
+        destinationDirectory = testDir
+    }
+
+    // В тесте обращения к классам мода переименовываем по той же таблице, что и сам мод.
+    def protectGametest = tasks.register('protectGametest', JavaExec) {
+        dependsOn 'protectJar', gametestJar
+        classpath = configurations.proguard
+        mainClass = 'proguard.ProGuard'
+        def out = testDir.map { it.file('gametest-protected.jar') }
+        def argsFile = testDir.map { it.file('args.pro') }
+        def libs = sourceSets.gametest.compileClasspath
+        def devJar = tasks.named('jar').flatMap { it.archiveFile }
+        def input = gametestJar.flatMap { it.archiveFile }
+        def mapping = layout.buildDirectory.file('proguard/mapping.txt')
+        def jmods = new File(System.getProperty('java.home'), 'jmods')
+        inputs.files(input, devJar, mapping, libs)
+        outputs.file(out)
+        args "@${argsFile.get().asFile}"
+        doFirst {
+            def q = { File f -> "'${f.absolutePath}'" }
+            def lines = ["-injars ${q(input.get().asFile)}", "-outjars ${q(out.get().asFile)}", "-libraryjars ${q(devJar.get().asFile)}"]
+            jmods.listFiles().findAll { it.name.startsWith('java.') }.sort().each { lines << "-libraryjars ${q(it)}" }
+            libs.files.findAll { it.isFile() }.each { lines << "-libraryjars ${q(it)}" }
+            lines << "-applymapping ${q(mapping.get().asFile)}"
+            lines << '-dontshrink' << '-dontoptimize' << '-dontnote' << '-dontwarn' << '-ignorewarnings'
+            lines << '-keepattributes *' << '-keep class fun.arbuzikland.client.test.** { *; }'
+            argsFile.get().asFile.setText(lines.join('\n') + '\n', 'UTF-8')
+        }
+    }
+
+    def remapGametest = tasks.register('remapGametest', net.fabricmc.loom.task.RemapJarTask) {
+        dependsOn protectGametest
+        inputFile = testDir.map { it.file('gametest-protected.jar') }
+        archiveClassifier = 'gametest'
+        destinationDirectory = testDir
+        classpath.from sourceSets.gametest.compileClasspath
+        addNestedDependencies = false
+    }
+
+    dependencies {
+        productionRuntimeMods "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+        productionRuntimeMods fabricApi.module('fabric-client-gametest-api-v1', project.fabric_version)
+    }
+
+    tasks.register('runProtectedClientTest', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+        group = 'verification'
+        mods.from remapGametest
+        runDir = layout.buildDirectory.dir('run/protectedClientTest')
+        jvmArgs.addAll '-Dfabric.client.gametest', '-Dfabric.client.gametest.disableNetworkSynchronizer=true'
+    }
+}

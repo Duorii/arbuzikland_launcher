@@ -8,6 +8,10 @@
 #   её во вкладку Releases. Установленный лаунчер при запуске видит новый релиз, качает его и ставит
 #   при перезапуске. Ничего настраивать не нужно: репозиторий публичный, токен — встроенный GITHUB_TOKEN.
 #
+# Код закрыт, установщики открыты: если задан секрет DOWNLOADS_TOKEN, релизы дополнительно выкладываются
+#   в публичный репозиторий DOWNLOADS_REPO (только exe, без кода), и лаунчер берёт обновления оттуда.
+#   После этого репозиторий с кодом можно сделать приватным. Шаги: docs/PROTECTION.md.
+#
 #   demo = ТЕСТОВАЯ сборка: новости — демо-данные, аккаунты — AuthMe сервера на этом же ПК (плагин ArbuzikGuard,
 #          local-accounts), а «Играть» по-настоящему ставит
 #          Minecraft 1.21.11 + Fabric + моды + Java 21 (с Mojang/Fabric/Modrinth) и запускает игру офлайн
@@ -50,6 +54,7 @@ on:
       - "launcher/**"
       - "guard-mod/**"    # вход на сервер из тестового лаунчера
       - "client-mod/**"   # мод интерфейса едет внутри лаунчера — его правки тоже выпускают новую версию
+      - "gradle/**"        # защита модов (ProGuard)
       - ".github/workflows/build-windows.yml"
     tags:
       - "v*"
@@ -72,6 +77,8 @@ jobs:
       # Тег v* — полная версия, пуш в main — тестовая, ручной запуск — выбранная.
       VARIANT: ${{ startsWith(github.ref, 'refs/tags/v') && 'full' || (github.event_name == 'push' && 'demo') || inputs.variant }}
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      DOWNLOADS_REPO: ${{ vars.DOWNLOADS_REPO || 'Duorii/arbuzikland-downloads' }}
+      HAS_DOWNLOADS: ${{ secrets.DOWNLOADS_TOKEN != '' }}
     steps:
       - name: Получить код
         uses: actions/checkout@v4
@@ -104,6 +111,15 @@ jobs:
           done
           ls -la ../launcher/resources/mods
 
+      # Таблица имён для чтения краш-логов. Игрокам не отдавать; пока репозиторий публичный, не выкладываем.
+      - name: Сохранить таблицу имён мода
+        if: github.event.repository.private
+        uses: actions/upload-artifact@v4
+        with:
+          name: arbuzik-client-mapping
+          path: client-mod/build/proguard/mapping.txt
+          retention-days: 90
+
       # Тестовой сборке он нужен для входа на сервер без /login. Полная получает его с клиентом игры.
       - name: Собрать мод arbuzik-guard и вшить в тестовый лаунчер
         if: env.VARIANT == 'demo'
@@ -127,6 +143,8 @@ jobs:
 
       - name: Собрать тестовую версию
         if: env.VARIANT == 'demo'
+        env:
+          ARBUZIK_UPDATES_REPO: ${{ env.HAS_DOWNLOADS == 'true' && env.DOWNLOADS_REPO || '' }}
         run: npm run dist:win:demo
 
       - name: Собрать полную версию
@@ -156,6 +174,24 @@ jobs:
             launcher/release/latest.yml
           if-no-files-found: error
           retention-days: 30
+
+      # Сначала публичный репозиторий: если он не принял релиз, старые лаунчеры не получат версию,
+      # которая ищет обновления там, где их нет.
+      - name: Выложить тестовый релиз в репозиторий скачиваний
+        if: env.VARIANT == 'demo' && env.TEST_VERSION != '' && env.HAS_DOWNLOADS == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          repository: ${{ env.DOWNLOADS_REPO }}
+          token: ${{ secrets.DOWNLOADS_TOKEN }}
+          tag_name: v${{ env.TEST_VERSION }}
+          target_commitish: main
+          name: Arbuzik Land Client ${{ env.TEST_VERSION }}
+          body: Установщик лаунчера Arbuzik Land для Windows 10 и 11. Сайт — https://arbuzikland.fun
+          make_latest: true
+          files: |
+            launcher/release/*.exe
+            launcher/release/*.blockmap
+            launcher/release/latest.yml
 
       # Один шаг создаёт релиз со всеми файлами сразу (electron-builder при параллельной загрузке
       # ловит 422 «Published releases must have a valid tag»). latest.yml обязателен для автообновления.
