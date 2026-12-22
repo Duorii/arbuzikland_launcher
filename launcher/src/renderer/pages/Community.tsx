@@ -9,6 +9,7 @@ import { IconCopy, IconDiscord, IconExternal, IconTelegram, IconTikTok, IconVK, 
 const STYLE: Record<string, { Icon: typeof IconVK; bg: string; glow: string }> = {
   telegram: { Icon: IconTelegram, bg: 'linear-gradient(135deg,#2aa3e0,#1c7fc0)', glow: '#2aa3e0' },
   vk: { Icon: IconVK, bg: 'linear-gradient(135deg,#3f7fe0,#2a5fc0)', glow: '#3f7fe0' },
+  discord: { Icon: IconDiscord, bg: 'linear-gradient(135deg,#7d86ff,#5865f2)', glow: '#7d86ff' },
   youtube: { Icon: IconYouTube, bg: 'linear-gradient(135deg,#ff4d5e,#d9213a)', glow: '#ff4d5e' },
   tiktok: { Icon: IconTikTok, bg: 'linear-gradient(135deg,#2b2b38,#111118)', glow: '#25f4ee' },
   'admin-telegram': { Icon: IconTelegram, bg: 'linear-gradient(135deg,#ffb45a,#ff7a5e)', glow: '#ffb45a' },
