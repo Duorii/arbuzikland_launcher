@@ -126,10 +126,33 @@ arbuzikland-plugins/ArbuzikLand_Menu. Мод регистрирует пусто
 
 ### Рыбное кафе (плагин ArbuzikLand_Fishing)
 
-Фон и кнопки доски заказов лежат рядом с остальной рыбалкой (`font/fishing.json`, `item/fishing/ui/cafe_*`), подписи —
-шрифты `font/menu_line0…9.json`. Файлы генерирует `tools/gen_art.py` плагина. Мод регистрирует пустой канал
-`arbuzik:cafe` — по нему плагин понимает, что рисунки кафе у игрока есть; остальным показывает обычный сундук.
-Скриншоты на настоящем сервере: `ARBUZIK_CAFE_SERVER=localhost:25566 ./gradlew runClientGameTest` (с тем же JVM-свойством).
+Своё окно `screen/CafeScreen`: заказы висят чеками на рейке, всё для сдачи написано на них. Заказы, цены и сдачу
+считает и проверяет плагин, мод только рисует присланное и сообщает о нажатиях. Оба канала несут одну строку
+(VarInt длина + JSON в UTF-8).
+
+- `arbuzik:cafe_state` (S2C), разбор в `data/CafeState`:
+
+  | Поле | Что значит |
+  |---|---|
+  | `batch` | номер доски; сменился — пришли новые заказы |
+  | `deliver` | игрок у повара и может сдавать |
+  | `coins`, `fresh`, `left` | монеты игрока, сколько часов рыба свежая, миллисекунд до новых заказов |
+  | `chef` | id повара в мире (для портрета); нет, если открыли командой |
+  | `orders[]` | `fish, name, rarity, rarityTitle, water, waterTitle, weight, when, from, to, premium, max, done, need, fits, take, pay` |
+  | `bag[]` | рыба с собой: `fish, n, order, why`; пустое `why` — подходит |
+  | `open` | открыть окно (без него пакет только обновляет открытое) |
+  | `note` | реплика повара, почему не взял рыбу |
+
+  `{"close": true}` закрывает окно.
+- `arbuzik:cafe_action` (C2S, до 512 символов): `{"action": "deliver", "batch": …, "order": …}`, `{"action": "all", "batch": …}`,
+  `{"action": "close"}`.
+
+У кого канала `arbuzik:cafe_state` нет, тому плагин открывает прежний сундук. Его фон и кнопки лежат рядом с остальной
+рыбалкой (`font/fishing.json`, `item/fishing/ui/cafe_*`, генерирует `tools/gen_art.py` плагина), подписи — шрифты
+`font/menu_line0…9.json`; что рисунки есть, плагин понимает по пустому каналу `arbuzik:cafe`.
+
+Проверка и скриншоты на настоящем сервере (игроку нужен op при входе, на сервере — мирная сложность):
+`ARBUZIK_CAFE_SERVER=localhost:25566 ./gradlew runClientGameTest` (с тем же JVM-свойством).
 
 ### Студия пластинок (плагин ArbuzikLand_Music)
 
