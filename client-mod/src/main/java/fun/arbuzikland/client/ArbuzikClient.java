@@ -8,7 +8,9 @@ import fun.arbuzikland.client.hud.ArbuzHud;
 import fun.arbuzikland.client.net.HudActionPayload;
 import fun.arbuzikland.client.net.HudPayload;
 import fun.arbuzikland.client.net.ChatGlyphsPayload;
+import fun.arbuzikland.client.net.CafeActionPayload;
 import fun.arbuzikland.client.net.CafeGlyphsPayload;
+import fun.arbuzikland.client.net.CafeStatePayload;
 import fun.arbuzikland.client.net.HelpGlyphsPayload;
 import fun.arbuzikland.client.net.MusicGlyphsPayload;
 import fun.arbuzikland.client.net.MenuStatePayload;
@@ -16,6 +18,7 @@ import fun.arbuzikland.client.net.RestartPayload;
 import fun.arbuzikland.client.hud.RestartToast;
 import fun.arbuzikland.client.hud.CombatHud;
 import fun.arbuzikland.client.net.PvpPayload;
+import fun.arbuzikland.client.screen.CafeScreen;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -60,6 +63,10 @@ public final class ArbuzikClient implements ClientModInitializer {
         // метка для плагина рыбалки: есть рисунки рыбного кафе (см. CafeGlyphsPayload)
         PayloadTypeRegistry.playS2C().register(CafeGlyphsPayload.ID, CafeGlyphsPayload.CODEC);
         ClientPlayNetworking.registerGlobalReceiver(CafeGlyphsPayload.ID, (payload, context) -> { });
+        // само кафе: сервер присылает заказы, мод рисует окно и сообщает о нажатиях (см. CafeScreen)
+        PayloadTypeRegistry.playS2C().register(CafeStatePayload.ID, CafeStatePayload.CODEC);
+        PayloadTypeRegistry.playC2S().register(CafeActionPayload.ID, CafeActionPayload.CODEC);
+        ClientPlayNetworking.registerGlobalReceiver(CafeStatePayload.ID, (payload, context) -> CafeScreen.apply(payload.json()));
         // метка для плагина музыки: есть рисунки окна /music (см. MusicGlyphsPayload)
         PayloadTypeRegistry.playS2C().register(MusicGlyphsPayload.ID, MusicGlyphsPayload.CODEC);
         ClientPlayNetworking.registerGlobalReceiver(MusicGlyphsPayload.ID, (payload, context) -> { });
