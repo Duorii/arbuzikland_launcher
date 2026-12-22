@@ -48,6 +48,13 @@ const REQUIRED_MODS = [
     "url": "https://cdn.modrinth.com/data/5fYSeoOc/versions/b87kshIP/handlib-1.21.11-0.0.2.jar",
     "size": 10606,
     "sha1": "b56b9f866ec2737370d19115895fbc0748ed5740"
+  },
+  // Голос рядом и пластинки с музыкой (/music). Сервер пускает и без него, но тогда их не слышно.
+  {
+    "path": "mods/plasmovoice-fabric-1.21.11-2.2.1.jar",
+    "url": "https://cdn.modrinth.com/data/1bZhdhsH/versions/y1tjWXYx/plasmovoice-fabric-1.21.11-2.2.1.jar",
+    "size": 14496290,
+    "sha1": "95b4e8b7f1a2884ae426d70580694b1a91bbd818"
   }
 ];
 const PROFILE_FILE = 'local-profile.json';
