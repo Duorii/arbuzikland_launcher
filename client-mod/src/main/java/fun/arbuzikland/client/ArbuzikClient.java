@@ -10,6 +10,7 @@ import fun.arbuzikland.client.net.HudPayload;
 import fun.arbuzikland.client.net.ChatGlyphsPayload;
 import fun.arbuzikland.client.net.CafeGlyphsPayload;
 import fun.arbuzikland.client.net.HelpGlyphsPayload;
+import fun.arbuzikland.client.net.MusicGlyphsPayload;
 import fun.arbuzikland.client.net.MenuStatePayload;
 import fun.arbuzikland.client.net.RestartPayload;
 import fun.arbuzikland.client.hud.RestartToast;
@@ -59,6 +60,9 @@ public final class ArbuzikClient implements ClientModInitializer {
         // метка для плагина рыбалки: есть рисунки рыбного кафе (см. CafeGlyphsPayload)
         PayloadTypeRegistry.playS2C().register(CafeGlyphsPayload.ID, CafeGlyphsPayload.CODEC);
         ClientPlayNetworking.registerGlobalReceiver(CafeGlyphsPayload.ID, (payload, context) -> { });
+        // метка для плагина музыки: есть рисунки окна /music (см. MusicGlyphsPayload)
+        PayloadTypeRegistry.playS2C().register(MusicGlyphsPayload.ID, MusicGlyphsPayload.CODEC);
+        ClientPlayNetworking.registerGlobalReceiver(MusicGlyphsPayload.ID, (payload, context) -> { });
 
         PayloadTypeRegistry.playS2C().register(RestartPayload.ID, RestartPayload.CODEC);
         ClientPlayNetworking.registerGlobalReceiver(RestartPayload.ID, (payload, context) -> RestartToast.apply(payload.json()));

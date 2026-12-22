@@ -131,6 +131,14 @@ arbuzikland-plugins/ArbuzikLand_Menu. Мод регистрирует пусто
 `arbuzik:cafe` — по нему плагин понимает, что рисунки кафе у игрока есть; остальным показывает обычный сундук.
 Скриншоты на настоящем сервере: `ARBUZIK_CAFE_SERVER=localhost:25566 ./gradlew runClientGameTest` (с тем же JVM-свойством).
 
+### Студия пластинок (плагин ArbuzikLand_Music)
+
+Фон и кнопки окна `/music` — `font/music.json` и `item/music/`, подписи — шрифты `font/menu_line0…9.json`. Файлы
+генерирует `tools/gen_art.py` плагина. Мод регистрирует пустой канал `arbuzik:music`; игрокам без него плагин
+показывает обычный сундук. Звук даёт мод Plasmo Voice, лаунчер ставит его сам (`localGame.ts → REQUIRED_MODS`).
+Скриншоты на настоящем сервере: `ARBUZIK_MUSIC_SERVER=localhost:25566 ARBUZIK_MUSIC_URL=<ссылка на короткий трек>
+./gradlew runClientGameTest` (с тем же JVM-свойством).
+
 ### Что ещё меняет мод (этап 2)
 
 - Esc: без «Игроков онлайн» и без выхода в главное меню (на сервере — «Переподключиться» / «Остаться» / «Закрыть игру»).
