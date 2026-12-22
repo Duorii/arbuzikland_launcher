@@ -25,7 +25,9 @@
    Тот же релиз выйдет и в старом репозитории: из него установленные лаунчеры получат версию, которая дальше
    обновляется из нового места.
 5. Подождать, пока лаунчеры обновятся (проверка при запуске и раз в 30 минут). Кто не успеет, скачает установщик с сайта заново.
-6. Закрыть `arbuzikland_launcher`: Settings → General → Danger Zone → Change visibility → Private.
+6. Проверить ссылки в плагине ArbuzikGate: если они ведут на `raw.githubusercontent.com/Duorii/arbuzikland_launcher`, заменить
+   на `https://arbuzikland.fun/download/…`, иначе после закрытия они перестанут работать.
+7. Закрыть `arbuzikland_launcher`: Settings → General → Danger Zone → Change visibility → Private.
    `arbuzikland-plugins` можно закрыть сразу, от него ничего не зависит.
 
 У приватных репозиториев минуты GitHub Actions ограничены тарифом, сборка на Windows расходует их быстрее.
