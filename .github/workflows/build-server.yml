@@ -13,9 +13,9 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["backend/**", "guard-mod/**", "client-mod/**", "server-plugin/**", ".github/workflows/build-server.yml"]
+    paths: ["backend/**", "guard-mod/**", "client-mod/**", "server-plugin/**", "gradle/**", ".github/workflows/build-server.yml"]
   pull_request:
-    paths: ["backend/**", "guard-mod/**", "client-mod/**", "server-plugin/**", ".github/workflows/build-server.yml"]
+    paths: ["backend/**", "guard-mod/**", "client-mod/**", "server-plugin/**", "gradle/**", ".github/workflows/build-server.yml"]
 
 permissions:
   contents: read
@@ -99,6 +99,11 @@ jobs:
       - run: xvfb-run -a -s "-screen 0 1920x1080x24" ./gradlew runClientGameTest --no-daemon --stacktrace
         env:
           LP_NUM_THREADS: "2"
+      # То же на защищённом jar (после ProGuard), который получают игроки: переименование не должно ничего сломать.
+      - run: xvfb-run -a -s "-screen 0 1920x1080x24" ./gradlew runProtectedClientTest --no-daemon --stacktrace
+        env:
+          LP_NUM_THREADS: "2"
+          ARBUZIK_PAUSE_ONLY: "1"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
