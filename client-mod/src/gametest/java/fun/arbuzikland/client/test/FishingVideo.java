@@ -78,6 +78,10 @@ public class FishingVideo implements FabricClientGameTest {
             mc.getToastManager().clear();
         });
         sleep(4);
+        if (System.getenv("ARBUZIK_FISH_ZONECHECK") != null) {
+            zoneCheck();
+            return;
+        }
         mark("REC");
         caption("Рыбалка на Arbuzik Land: всё, что умеет плагин", 4);
         sleep(4);
@@ -265,6 +269,8 @@ public class FishingVideo implements FabricClientGameTest {
         }
         int cooldown = 0;
         int empty = 0;
+        long started = System.currentTimeMillis();
+        long seen = started;
         long until = System.currentTimeMillis() + 60_000;
         while (fought && System.currentTimeMillis() < until) {
             double[] b = bar();
@@ -274,6 +280,7 @@ public class FishingVideo implements FabricClientGameTest {
                 continue;
             }
             empty = 0;
+            seen = System.currentTimeMillis();
             if (win) {
                 double zone = b[0], fishX = b[1];
                 if (--cooldown <= 0 && zone < fishX + 3) {
@@ -284,7 +291,82 @@ public class FishingVideo implements FabricClientGameTest {
             }
             ctx.waitTick();
         }
+        lastFight = fought ? String.format(java.util.Locale.ROOT, "%.1fs", (seen - started) / 1000.0) : "no-bite";
         sleep(extraSec);
+    }
+
+    private String lastFight = "";
+    private int lastRarity;
+    private int lastWidth;
+
+    /** Проверка: после пары рывков зона должна падать обратно (удочка с «Приманкой» III). */
+    private void zoneCheck() {
+        cmd("minecraft:clear @s");
+        cmd("minecraft:give @s minecraft:fishing_rod[enchantments={lure:3,luck_of_the_sea:3}]");
+        sleep(1);
+        selectRod();
+        ctx.runOnClient(mc -> {
+            mc.player.setYaw(0);
+            mc.player.setPitch(28);
+        });
+        for (int attempt = 0; attempt < 3; attempt++) {
+            long deadline = System.currentTimeMillis() + 40_000;
+            while (System.currentTimeMillis() < deadline) {
+                if (!hookOut()) {
+                    ctx.getInput().pressKey(o -> o.useKey);
+                    sleep(1.5);
+                    continue;
+                }
+                if (biting()) break;
+                ctx.waitTick();
+            }
+            ctx.getInput().pressKey(o -> o.useKey);
+            long until = System.currentTimeMillis() + 3_000;
+            while (System.currentTimeMillis() < until && bar() == null) ctx.waitTick();
+            if (bar() == null) continue;
+            for (int i = 0; i < 4; i++) {
+                ctx.getInput().pressKey(o -> o.useKey);
+                ctx.waitTicks(3);
+            }
+            StringBuilder sb = new StringBuilder("ZONE");
+            for (int t = 0; t < 60; t++) {
+                double[] b = bar();
+                if (b == null) {
+                    String[] ov = {""};
+                    ctx.runOnClient(mc -> {
+                        try {
+                            Field f = InGameHud.class.getDeclaredField("overlayMessage");
+                            f.setAccessible(true);
+                            Object o = f.get(mc.inGameHud);
+                            ov[0] = o == null ? "null" : ((Text) o).getString();
+                        } catch (ReflectiveOperationException e) {
+                            throw new RuntimeException(e);
+                        }
+                    });
+                    sb.append(" [").append(ov[0]).append(']');
+                    break;
+                }
+                sb.append(' ').append((int) b[0]);
+                ctx.waitTick();
+            }
+            mark(sb.toString());
+            break;
+        }
+        // борьба целиком: обычная удочка, лучшая, лучшая без нажатий
+        // удочку выдаёт скрипт снаружи через консоль по отметке GIVE (команда длиннее лимита чата)
+        String[][] runs = {{"plain", "2"}, {"best", "5"}, {"best-idle", "2"}};
+        for (String[] r : runs) {
+            cmd("minecraft:clear @s");
+            mark("GIVE " + r[0]);
+            sleep(3);
+            for (int i = 0; i < Integer.parseInt(r[1]); i++) {
+                fish(!r[0].endsWith("idle"), 1);
+                mark("FIGHT " + r[0] + " " + lastFight + " редкость " + lastRarity + " зона " + lastWidth);
+            }
+        }
+        mark("END");
+        ctx.runOnClient(mc -> mc.disconnect(new TitleScreen(), false));
+        ctx.waitFor(mc -> mc.world == null, 20 * 30);
     }
 
     private boolean hookOut() {
@@ -329,6 +411,7 @@ public class FishingVideo implements FabricClientGameTest {
             if (s.isEmpty() || s.charAt(0) != '') return;
             int pen = 0;
             int z0 = -1, z1 = -1, fish = -1;
+            int rarity = 0;
             for (int i = 0; i < s.length(); i++) {
                 char c = s.charAt(i);
                 if (c == '') pen += 163;
@@ -338,11 +421,14 @@ public class FishingVideo implements FabricClientGameTest {
                     pen += 3;
                 } else if (c >= '' && c <= '') {
                     fish = pen + 4;
+                    rarity = c - '\uE010' + 1;
                     pen += 10;
                 } else if (c >= '' && c <= '') pen -= 1 << (c - '');
                 else if (c >= '' && c <= '') pen += 1 << (c - '');
             }
             if (z0 < 0 || fish < 0) return;
+            lastRarity = rarity;
+            lastWidth = z1 - z0;
             out[0] = new double[]{(z0 + z1) / 2.0, fish};
         });
         return out[0];
