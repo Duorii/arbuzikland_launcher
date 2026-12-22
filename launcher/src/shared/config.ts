@@ -93,11 +93,11 @@ export const CONFIG = {
   /** Соцсети — как CONFIG.socials на сайте. Пустая ссылка → карточка «скоро». */
   socials: [
     { id: 'telegram', title: 'Telegram-канал', handle: '@ARBUZIKLAND_NEWS', url: 'https://t.me/ARBUZIKLAND_NEWS', kind: 'link' },
-    // Приглашение меняется на сайте (vercel.json, /discord) — лаунчер пересобирать не нужно.
+    // Адреса Discord и ВК меняются на сайте (vercel.json: /discord, /vk) — лаунчер пересобирать не нужно.
     { id: 'discord', title: 'Discord-сервер', handle: 'Arbuzik Land', url: 'https://arbuzikland.fun/discord', kind: 'link' },
     { id: 'youtube', title: 'YouTube', handle: '@duori09', url: 'https://www.youtube.com/@duori09', kind: 'link' },
     { id: 'tiktok', title: 'TikTok', handle: '@arbuzik_land', url: 'https://www.tiktok.com/@arbuzik_land', kind: 'link' },
-    { id: 'vk', title: 'ВКонтакте', handle: 'arbuzikland', url: '', kind: 'link' },
+    { id: 'vk', title: 'ВКонтакте', handle: 'Arbuzik Land', url: 'https://arbuzikland.fun/vk', kind: 'link' },
     { id: 'admin-telegram', title: 'Админ в Telegram', handle: '@vsbyte', url: 'https://t.me/vsbyte', kind: 'link' },
     { id: 'admin-discord', title: 'Админ в Discord', handle: 'duorii', url: '', kind: 'copy' },
   ] as const,
