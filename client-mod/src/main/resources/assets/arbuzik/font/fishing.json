@@ -184,6 +184,24 @@
       "chars": [
         "\ue029"
       ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/cafe_l.png",
+      "height": 126,
+      "ascent": 13,
+      "chars": [
+        "\ue02a"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/cafe_r.png",
+      "height": 126,
+      "ascent": 13,
+      "chars": [
+        "\ue02b"
+      ]
     }
   ]
 }
