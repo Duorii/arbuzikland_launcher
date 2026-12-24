@@ -97,6 +97,8 @@ export async function launchGame(o: LaunchOptions): Promise<ChildProcess> {
   env.ARBUZIK_GUARD_KEY = session.guardKey;
   env.ARBUZIK_MANIFEST_VERSION = String(m.version);
   env.ARBUZIK_LAUNCHER_VERSION = app.getVersion();
+  // Мод arbuzik-client уберёт главное меню, одиночную игру и чужие серверы (в других лаунчерах мод их не трогает).
+  env.ARBUZIK_ONLY_SERVER = serverAddress();
 
   const logFile = gameLogFile();
   fs.mkdirSync(path.dirname(logFile), { recursive: true });

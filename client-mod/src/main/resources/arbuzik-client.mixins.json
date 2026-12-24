@@ -6,6 +6,8 @@
   "client": [
     "BossBarHudAccessor",
     "ClientPlayNetworkHandlerMixin",
+    "ConnectScreenMixin",
+    "DisconnectedScreenAccessor",
     "DrawContextMixin",
     "HandledScreenMixin",
     "MinecraftClientMixin",
