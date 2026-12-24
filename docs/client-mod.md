@@ -207,10 +207,10 @@ arbuzikland-plugins/ArbuzikLand_Menu. Мод регистрирует пусто
 
 ### Рамки голограмм (плагин ArbuzikLand_Core)
 
-Рамки вокруг топов (`online`, `kills`, `fishing`, `tournament`) — шрифт `font/holo.json`, по 4 куска на рамку в
-`textures/font/holo/`. Их собирает `python3 tools/gen_holo_frames.py` из картинок `tools/holo_frames/`: там же цвет и
-прозрачность фона (`FRAMES`, `ALPHA`). Мод регистрирует пустой канал `arbuzik:holo`; игроки без него видят только текст.
-Размеры рамки (`TOP`, `PAD_TOP`, число строк) продублированы в `HologramFrame` ядра, менять их надо вместе.
+Неоновые рамки (`online`, `kills`, `fishing`, `tournament`, `deaths`, `slices`) — шрифт `font/holo.json`, по 4 куска на
+рамку в `textures/font/holo/`. Их рисует `python3 tools/gen_holo_frames.py`: там цвета и прозрачность (`FRAMES`, `ALPHA`),
+значки и украшения лежат в `tools/holo_parts/`. Мод регистрирует пустой канал `arbuzik:holo_neon`; игроки без него видят
+только текст. Отступ сверху, число строк и символы повторены в `HologramFrame` ядра, менять их надо вместе.
 
 ### Что ещё меняет мод (этап 2)
 
