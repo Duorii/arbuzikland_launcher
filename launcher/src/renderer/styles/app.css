@@ -590,7 +590,7 @@ button { font: inherit; color: inherit; }
 .stat > div { position: relative; min-width: 0; }
 .stat__ico { position: relative; width: 40px; height: 40px; flex: none; border-radius: 12px; display: grid; place-items: center; color: var(--c, var(--lantern)); background: color-mix(in srgb, var(--c, #ffb45a) 16%, transparent); transition: transform 0.4s var(--spring); }
 .stat:hover .stat__ico { transform: scale(1.12) rotate(-4deg); }
-.si { width: 26px; height: 26px; overflow: visible; }
+.si { width: 32px; height: 32px; overflow: visible; }
 .si * { transform-box: fill-box; }
 /* часы: стрелки крутятся */
 .si-hour, .si-min { transform-box: view-box; transform-origin: 16px 16px; }
@@ -598,7 +598,7 @@ button { font: inherit; color: inherit; }
 .stat:hover .si-hour, .chip--timer:hover .si-hour, .stat:focus-visible .si-hour { animation: si-rot 10.8s linear infinite; }
 .chip--timer:hover .timer-ico { transform: scale(1.1); box-shadow: 0 0 0 6px rgba(154, 215, 255, 0.12); }
 .timer-ico { transition: transform 0.35s var(--spring), box-shadow 0.35s; }
-.timer-ico .si { width: 24px; height: 24px; }
+.timer-ico .si { width: 30px; height: 30px; }
 .chip--timer { cursor: default; outline: none; transition: transform 0.3s var(--ease), border-color 0.3s; }
 .chip--timer:hover { transform: translateY(-2px); border-color: rgba(154, 215, 255, 0.35); }
 .chip--online { transition: transform 0.3s var(--ease); }
@@ -612,7 +612,7 @@ button { font: inherit; color: inherit; }
 @keyframes si-bounce { from { transform: translateY(2px) scale(1.05, 0.92); } to { transform: translateY(-4px) scale(0.96, 1.06); } }
 @keyframes si-pop { 0% { opacity: 0; transform: translateY(4px) scale(0.4); } 40% { opacity: 1; } 100% { opacity: 0; transform: translateY(-8px) scale(1.2); } }
 /* рыба */
-.si-tail { transform-origin: left center; }
+.si-tail { transform-origin: 76% 50%; }
 .stat:hover .si-swim { animation: si-swim 0.9s ease-in-out infinite; }
 .stat:hover .si-tail { animation: si-tail 0.25s ease-in-out infinite alternate; }
 .si-bubble { opacity: 0; }
@@ -632,6 +632,14 @@ button { font: inherit; color: inherit; }
 /* изумруд */
 .si-spin { transform-origin: center; }
 .stat:hover .si-spin { animation: si-flip 1.4s ease-in-out infinite; }
+.si-clash { transform-origin: center 80%; }
+.stat:hover .si-clash { animation: si-clash 0.45s var(--ease) infinite alternate; }
+@keyframes si-clash { from { transform: scale(0.94) rotate(-5deg); } to { transform: scale(1.08) rotate(5deg); } }
+.si-beat { transform-origin: center; }
+.stat:hover .si-beat { animation: si-beat 0.8s ease-in-out infinite; }
+@keyframes si-beat { 0%, 40%, 100% { transform: scale(1); } 15% { transform: scale(1.14); } 28% { transform: scale(0.97); } 55% { transform: scale(1.08); } }
+.stat:hover .si-trail { animation: si-trail 0.7s ease-in-out infinite alternate; }
+@keyframes si-trail { from { opacity: 0.25; transform: translateY(-2px); } to { opacity: 1; transform: translateY(1px); } }
 @keyframes si-flip { 0%, 100% { transform: scaleX(1); } 50% { transform: scaleX(-1); } }
 /* блоки, меч, компас, звезда */
 .si-drop { transform-origin: center; }

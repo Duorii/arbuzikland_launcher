@@ -1055,7 +1055,7 @@ public class PauseScreen extends GameMenuScreen {
             double m = cDist.get(ss.distanceCm() / 100.0);
             vals[3] = m >= 1000 ? String.format("%.1f км", m / 1000.0).replace('.', ',') : Math.round(m) + " м";
         }
-        Identifier[] sic = {Ui.pix("sword"), Ui.pix("skull"), Ui.pix("pickaxe"), Ui.pix("boots")};
+        Identifier[] sic = {Ui.stat("kills"), Ui.stat("deaths"), Ui.stat("blocks"), Ui.stat("distance")};
         String[] slab = {"Убийства", "Смерти", "Добыто блоков", "Пройдено"};
         int[] scol = {Colors.MELON, Colors.MUTED, Colors.FROST, Colors.RIND};
         float stw = (RW - 48 - 12) / 2f, sth = 50;

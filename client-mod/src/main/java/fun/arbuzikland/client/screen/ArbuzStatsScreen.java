@@ -52,7 +52,7 @@ public class ArbuzStatsScreen extends Screen {
             Stats.PIG_ONE_CM, Stats.STRIDER_ONE_CM, Stats.HAPPY_GHAST_ONE_CM, Stats.NAUTILUS_ONE_CM
     };
 
-    private record Tile(String label, ItemStack icon, int color, long value, int kind) {}
+    private record Tile(String label, Identifier icon, int color, long value, int kind) {}
     private record Top(ItemStack icon, String name, int count) {}
 
     // kind: 0 — число, 1 — время (тики), 2 — расстояние (см), 3 — урон (десятые доли сердца ×10)
@@ -154,18 +154,18 @@ public class ArbuzStatsScreen extends Screen {
         topMobs = mobs.subList(0, Math.min(6, mobs.size()));
 
         tiles = List.of(
-                new Tile("Время в игре", new ItemStack(Items.CLOCK), Colors.LAMP, c(h, Stats.PLAY_TIME), 1),
-                new Tile("Пройдено", new ItemStack(Items.LEATHER_BOOTS), Colors.FROST, dist, 2),
-                new Tile("Прыжков", new ItemStack(Items.RABBIT_FOOT), Colors.RIND, c(h, Stats.JUMP), 0),
-                new Tile("Смертей", new ItemStack(Items.SKELETON_SKULL), Colors.MELON, c(h, Stats.DEATHS), 0),
-                new Tile("Мобов побеждено", new ItemStack(Items.IRON_SWORD), Colors.MELON, c(h, Stats.MOB_KILLS), 0),
-                new Tile("Побед над игроками", new ItemStack(Items.DIAMOND_SWORD), Colors.LAMP, c(h, Stats.PLAYER_KILLS), 0),
-                new Tile("Блоков добыто", new ItemStack(Items.DIAMOND_PICKAXE), Colors.FROST, mined, 0),
-                new Tile("Предметов создано", new ItemStack(Items.CRAFTING_TABLE), Colors.RIND, crafted, 0),
-                new Tile("Урона нанесено", new ItemStack(Items.MACE), Colors.MELON, c(h, Stats.DAMAGE_DEALT), 3),
-                new Tile("Урона получено", new ItemStack(Items.SHIELD), Colors.FROST, c(h, Stats.DAMAGE_TAKEN), 3),
-                new Tile("Рыбы поймано", new ItemStack(Items.FISHING_ROD), Colors.FROST, c(h, Stats.FISH_CAUGHT), 0),
-                new Tile("Сделок с жителями", new ItemStack(Items.EMERALD), Colors.RIND, c(h, Stats.TRADED_WITH_VILLAGER), 0)
+                new Tile("Время в игре", Ui.stat("playtime"), 0xFF9AD7FF, c(h, Stats.PLAY_TIME), 1),
+                new Tile("Пройдено", Ui.stat("distance"), 0xFF7FE3A5, dist, 2),
+                new Tile("Прыжков", Ui.stat("jumps"), 0xFFC9A7FF, c(h, Stats.JUMP), 0),
+                new Tile("Смертей", Ui.stat("deaths"), 0xFFE6D9C2, c(h, Stats.DEATHS), 0),
+                new Tile("Мобов побеждено", Ui.stat("kills"), 0xFFFF8B99, c(h, Stats.MOB_KILLS), 0),
+                new Tile("Побед над игроками", Ui.stat("pvp"), 0xFFFFD38A, c(h, Stats.PLAYER_KILLS), 0),
+                new Tile("Блоков добыто", Ui.stat("blocks"), 0xFFFF7A88, mined, 0),
+                new Tile("Предметов создано", Ui.stat("crafted"), 0xFFE0A878, crafted, 0),
+                new Tile("Урона нанесено", Ui.stat("dealt"), 0xFFFF5A6E, c(h, Stats.DAMAGE_DEALT), 3),
+                new Tile("Урона получено", Ui.stat("taken"), 0xFF6FB0FF, c(h, Stats.DAMAGE_TAKEN), 3),
+                new Tile("Рыбы поймано", Ui.stat("fish"), 0xFFFFB45A, c(h, Stats.FISH_CAUGHT), 0),
+                new Tile("Сделок с жителями", Ui.stat("trades"), 0xFF5FD08A, c(h, Stats.TRADED_WITH_VILLAGER), 0)
         );
         lastRead = System.currentTimeMillis();
     }
@@ -296,7 +296,8 @@ public class ArbuzStatsScreen extends Screen {
             // иконка в плитке
             ui.panel(x + 22, y + 22, 60, 60, 18, Colors.lerp(0xFF221B30, 0xFF2E2440, hv), Colors.alpha(tile.color, 0.35f), 1.5f);
             float bounce = (float) Math.sin(hv * Math.PI) * -4;
-            ui.item(tile.icon, x + 32, y + 32 + bounce, 40);
+            float is = 52 + 4 * hv;
+            ui.image(tile.icon, x + 52 - is / 2, y + 52 - is / 2 + bounce, is, is, 0xFFFFFFFF);
             // число набегает
             double v = animated() ? counters[i].get(tile.value) : tile.value;
             String[] val = format(tile.kind, v);
