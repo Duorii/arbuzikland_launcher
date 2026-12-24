@@ -10,145 +10,217 @@
     {
       "type": "bitmap",
       "file": "arbuzik:font/holo/online_0.png",
-      "height": 103,
+      "height": 92,
       "ascent": 7,
       "chars": [
-        "\ue000"
+        "\ue010"
       ]
     },
     {
       "type": "bitmap",
       "file": "arbuzik:font/holo/online_1.png",
-      "height": 103,
+      "height": 92,
       "ascent": 7,
       "chars": [
-        "\ue001"
+        "\ue011"
       ]
     },
     {
       "type": "bitmap",
       "file": "arbuzik:font/holo/online_2.png",
-      "height": 103,
-      "ascent": -96,
+      "height": 92,
+      "ascent": -85,
       "chars": [
-        "\ue002"
+        "\ue012"
       ]
     },
     {
       "type": "bitmap",
       "file": "arbuzik:font/holo/online_3.png",
-      "height": 103,
-      "ascent": -96,
+      "height": 92,
+      "ascent": -85,
       "chars": [
-        "\ue003"
+        "\ue013"
       ]
     },
     {
       "type": "bitmap",
       "file": "arbuzik:font/holo/kills_0.png",
-      "height": 103,
+      "height": 92,
       "ascent": 7,
       "chars": [
-        "\ue004"
+        "\ue014"
       ]
     },
     {
       "type": "bitmap",
       "file": "arbuzik:font/holo/kills_1.png",
-      "height": 103,
+      "height": 92,
       "ascent": 7,
       "chars": [
-        "\ue005"
+        "\ue015"
       ]
     },
     {
       "type": "bitmap",
       "file": "arbuzik:font/holo/kills_2.png",
-      "height": 103,
-      "ascent": -96,
+      "height": 92,
+      "ascent": -85,
       "chars": [
-        "\ue006"
+        "\ue016"
       ]
     },
     {
       "type": "bitmap",
       "file": "arbuzik:font/holo/kills_3.png",
-      "height": 103,
-      "ascent": -96,
+      "height": 92,
+      "ascent": -85,
       "chars": [
-        "\ue007"
+        "\ue017"
       ]
     },
     {
       "type": "bitmap",
       "file": "arbuzik:font/holo/fishing_0.png",
-      "height": 103,
+      "height": 92,
       "ascent": 7,
       "chars": [
-        "\ue008"
+        "\ue018"
       ]
     },
     {
       "type": "bitmap",
       "file": "arbuzik:font/holo/fishing_1.png",
-      "height": 103,
+      "height": 92,
       "ascent": 7,
       "chars": [
-        "\ue009"
+        "\ue019"
       ]
     },
     {
       "type": "bitmap",
       "file": "arbuzik:font/holo/fishing_2.png",
-      "height": 103,
-      "ascent": -96,
+      "height": 92,
+      "ascent": -85,
       "chars": [
-        "\ue00a"
+        "\ue01a"
       ]
     },
     {
       "type": "bitmap",
       "file": "arbuzik:font/holo/fishing_3.png",
-      "height": 103,
-      "ascent": -96,
+      "height": 92,
+      "ascent": -85,
       "chars": [
-        "\ue00b"
+        "\ue01b"
       ]
     },
     {
       "type": "bitmap",
       "file": "arbuzik:font/holo/tournament_0.png",
-      "height": 93,
+      "height": 92,
       "ascent": 7,
       "chars": [
-        "\ue00c"
+        "\ue01c"
       ]
     },
     {
       "type": "bitmap",
       "file": "arbuzik:font/holo/tournament_1.png",
-      "height": 93,
+      "height": 92,
       "ascent": 7,
       "chars": [
-        "\ue00d"
+        "\ue01d"
       ]
     },
     {
       "type": "bitmap",
       "file": "arbuzik:font/holo/tournament_2.png",
-      "height": 93,
-      "ascent": -86,
+      "height": 92,
+      "ascent": -85,
       "chars": [
-        "\ue00e"
+        "\ue01e"
       ]
     },
     {
       "type": "bitmap",
       "file": "arbuzik:font/holo/tournament_3.png",
-      "height": 93,
-      "ascent": -86,
+      "height": 92,
+      "ascent": -85,
       "chars": [
-        "\ue00f"
+        "\ue01f"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/holo/deaths_0.png",
+      "height": 92,
+      "ascent": 7,
+      "chars": [
+        "\ue020"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/holo/deaths_1.png",
+      "height": 92,
+      "ascent": 7,
+      "chars": [
+        "\ue021"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/holo/deaths_2.png",
+      "height": 92,
+      "ascent": -85,
+      "chars": [
+        "\ue022"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/holo/deaths_3.png",
+      "height": 92,
+      "ascent": -85,
+      "chars": [
+        "\ue023"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/holo/slices_0.png",
+      "height": 92,
+      "ascent": 7,
+      "chars": [
+        "\ue024"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/holo/slices_1.png",
+      "height": 92,
+      "ascent": 7,
+      "chars": [
+        "\ue025"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/holo/slices_2.png",
+      "height": 92,
+      "ascent": -85,
+      "chars": [
+        "\ue026"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/holo/slices_3.png",
+      "height": 92,
+      "ascent": -85,
+      "chars": [
+        "\ue027"
       ]
     }
   ]
