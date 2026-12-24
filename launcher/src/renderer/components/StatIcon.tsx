@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 
 /**
- * Иконки статистики с анимацией при наведении на карточку (.stat:hover):
+ * Живые иконки статистики, при наведении на карточку (.stat:hover) двигаются в полную силу:
  * часы крутят стрелки, рыба виляет хвостом, меч рубит, изумруд вращается…
+ * В покое то же движение, но еле заметное: размах задаёт --k в app.css.
  */
 export type StatKind = 'playtime' | 'distance' | 'jumps' | 'deaths' | 'kills' | 'pvp' | 'blocks' | 'crafted' | 'dealt' | 'taken' | 'fish' | 'trades';
 
@@ -26,15 +27,30 @@ function Layer({ src, className }: { src: string; className?: string }) {
   return <image className={className} href={`./media/stats/${src}.png`} width="32" height="32" />;
 }
 
+/** Часы: при наведении на карточку стрелки ускоряются с того места, где были, без прыжка. */
+function speedUpOnHover(svg: SVGSVGElement | null) {
+  const card = svg?.closest('.stat, .chip--timer');
+  if (!svg || !card) return;
+  const rate = (r: number) => () => svg.getAnimations({ subtree: true }).forEach((a) => a.updatePlaybackRate(r));
+  const fast = rate(10);
+  const slow = rate(1);
+  card.addEventListener('mouseenter', fast);
+  card.addEventListener('mouseleave', slow);
+  return () => {
+    card.removeEventListener('mouseenter', fast);
+    card.removeEventListener('mouseleave', slow);
+  };
+}
+
 /** Цельные иконки: какая анимация двигает картинку. */
 const MOTION: Record<Exclude<StatKind, 'playtime' | 'distance' | 'jumps' | 'fish'>, string> = {
-  deaths: 'si-bounce',
+  deaths: 'si-laugh',
   kills: 'si-slash',
   pvp: 'si-clash',
-  blocks: 'si-drop',
-  crafted: 'si-bounce',
+  blocks: 'si-dig',
+  crafted: 'si-craft',
   dealt: 'si-beat',
-  taken: 'si-bounce',
+  taken: 'si-block',
   trades: 'si-spin',
 };
 
@@ -43,7 +59,7 @@ export function StatIcon({ kind }: { kind: StatKind }) {
   switch (kind) {
     case 'playtime':
       return (
-        <svg {...common}>
+        <svg {...common} ref={speedUpOnHover}>
           <Layer src="playtime-face" />
           <Layer src="playtime-hour" className="si-hour" />
           <Layer src="playtime-min" className="si-min" />
@@ -60,7 +76,7 @@ export function StatIcon({ kind }: { kind: StatKind }) {
       return (
         <svg {...common}>
           <Layer src="jumps-trail" className="si-trail" />
-          <Layer src="jumps-boot" className="si-bounce" />
+          <Layer src="jumps-boot" className="si-hop" />
         </svg>
       );
     case 'fish':

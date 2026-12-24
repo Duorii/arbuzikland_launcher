@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Нарезает иконки статистики из общего листа tools/src/stat-icons.png (4×3, прозрачный фон).
 
-Мод:     textures/gui/stat/<имя>.png — цельные иконки 64×64.
-Лаунчер: public/media/stats/<имя>.png — 96×96; часы, компас, ботинок и рыба разложены
-         на слои (стрелки, след прыжка, хвост), чтобы двигаться при наведении.
+Мод:     textures/gui/stat/<имя>.png — 64×64 (двигает ui/StatIcon.java).
+Лаунчер: public/media/stats/<имя>.png — 96×96 (двигает StatIcon.tsx и app.css).
+Часы, компас, ботинок и рыба разложены на слои: стрелки, след прыжка, хвост.
 
 Запуск из папки client-mod: python3 tools/gen_stat_icons.py (нужны pillow и numpy).
 """
@@ -96,10 +96,10 @@ def main():
             elif name == "fish":
                 layers = {"fish-tail": only(cell, xx >= 962), "fish-body": only(cell, xx < 973)}
             box = (round(mid[0] - SIDE / 2), round(mid[1] - SIDE / 2))
-            save(cell, box, name, 64, MOD)
-            # сглаживание, как у остальных картинок интерфейса мода
-            (MOD / f"{name}.png.mcmeta").write_text('{"texture": {"blur": true, "clamp": true}}')
             for n, layer in layers.items():
+                save(layer, box, n, 64, MOD)
+                # сглаживание, как у остальных картинок интерфейса мода
+                (MOD / f"{n}.png.mcmeta").write_text('{"texture": {"blur": true, "clamp": true}}')
                 save(layer, box, n, 96, LAUNCHER)
 
 

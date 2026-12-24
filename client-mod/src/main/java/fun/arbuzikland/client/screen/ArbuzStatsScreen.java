@@ -5,6 +5,7 @@ import fun.arbuzikland.client.data.ServerState;
 import fun.arbuzikland.client.data.SessionStats;
 import fun.arbuzikland.client.ui.Anim;
 import fun.arbuzikland.client.ui.Colors;
+import fun.arbuzikland.client.ui.StatIcon;
 import fun.arbuzikland.client.ui.Ui;
 import fun.arbuzikland.client.ui.Ui.Font;
 import net.minecraft.block.Block;
@@ -43,6 +44,8 @@ public class ArbuzStatsScreen extends Screen {
     private final Anim.Spring backHover = new Anim.Spring(0);
     private final Anim.Spring[] tileHover = new Anim.Spring[12];
     private final Anim.Counter[] counters = new Anim.Counter[12];
+    /** Живут дольше плиток: те пересоздаются при каждом чтении статистики, а фаза движения должна сохраняться. */
+    private final StatIcon[] icons = new StatIcon[StatIcon.Kind.values().length];
     private float[][] tileRects = new float[12][];
 
     private static final Identifier[] DISTANCE = {
@@ -52,7 +55,7 @@ public class ArbuzStatsScreen extends Screen {
             Stats.PIG_ONE_CM, Stats.STRIDER_ONE_CM, Stats.HAPPY_GHAST_ONE_CM, Stats.NAUTILUS_ONE_CM
     };
 
-    private record Tile(String label, Identifier icon, int color, long value, int kind) {}
+    private record Tile(String label, StatIcon icon, int color, long value, int kind) {}
     private record Top(ItemStack icon, String name, int count) {}
 
     // kind: 0 — число, 1 — время (тики), 2 — расстояние (см), 3 — урон (десятые доли сердца ×10)
@@ -67,6 +70,7 @@ public class ArbuzStatsScreen extends Screen {
             tileHover[i] = new Anim.Spring(0);
             counters[i] = new Anim.Counter(1.1);
         }
+        for (StatIcon.Kind k : StatIcon.Kind.values()) icons[k.ordinal()] = new StatIcon(k, k.ordinal() * 0.37);
     }
 
     private static boolean animated() {
@@ -154,20 +158,24 @@ public class ArbuzStatsScreen extends Screen {
         topMobs = mobs.subList(0, Math.min(6, mobs.size()));
 
         tiles = List.of(
-                new Tile("Время в игре", Ui.stat("playtime"), 0xFF9AD7FF, c(h, Stats.PLAY_TIME), 1),
-                new Tile("Пройдено", Ui.stat("distance"), 0xFF7FE3A5, dist, 2),
-                new Tile("Прыжков", Ui.stat("jumps"), 0xFFC9A7FF, c(h, Stats.JUMP), 0),
-                new Tile("Смертей", Ui.stat("deaths"), 0xFFE6D9C2, c(h, Stats.DEATHS), 0),
-                new Tile("Мобов побеждено", Ui.stat("kills"), 0xFFFF8B99, c(h, Stats.MOB_KILLS), 0),
-                new Tile("Побед над игроками", Ui.stat("pvp"), 0xFFFFD38A, c(h, Stats.PLAYER_KILLS), 0),
-                new Tile("Блоков добыто", Ui.stat("blocks"), 0xFFFF7A88, mined, 0),
-                new Tile("Предметов создано", Ui.stat("crafted"), 0xFFE0A878, crafted, 0),
-                new Tile("Урона нанесено", Ui.stat("dealt"), 0xFFFF5A6E, c(h, Stats.DAMAGE_DEALT), 3),
-                new Tile("Урона получено", Ui.stat("taken"), 0xFF6FB0FF, c(h, Stats.DAMAGE_TAKEN), 3),
-                new Tile("Рыбы поймано", Ui.stat("fish"), 0xFFFFB45A, c(h, Stats.FISH_CAUGHT), 0),
-                new Tile("Сделок с жителями", Ui.stat("trades"), 0xFF5FD08A, c(h, Stats.TRADED_WITH_VILLAGER), 0)
+                new Tile("Время в игре", icon(StatIcon.Kind.PLAYTIME), 0xFF9AD7FF, c(h, Stats.PLAY_TIME), 1),
+                new Tile("Пройдено", icon(StatIcon.Kind.DISTANCE), 0xFF7FE3A5, dist, 2),
+                new Tile("Прыжков", icon(StatIcon.Kind.JUMPS), 0xFFC9A7FF, c(h, Stats.JUMP), 0),
+                new Tile("Смертей", icon(StatIcon.Kind.DEATHS), 0xFFE6D9C2, c(h, Stats.DEATHS), 0),
+                new Tile("Мобов побеждено", icon(StatIcon.Kind.KILLS), 0xFFFF8B99, c(h, Stats.MOB_KILLS), 0),
+                new Tile("Побед над игроками", icon(StatIcon.Kind.PVP), 0xFFFFD38A, c(h, Stats.PLAYER_KILLS), 0),
+                new Tile("Блоков добыто", icon(StatIcon.Kind.BLOCKS), 0xFFFF7A88, mined, 0),
+                new Tile("Предметов создано", icon(StatIcon.Kind.CRAFTED), 0xFFE0A878, crafted, 0),
+                new Tile("Урона нанесено", icon(StatIcon.Kind.DEALT), 0xFFFF5A6E, c(h, Stats.DAMAGE_DEALT), 3),
+                new Tile("Урона получено", icon(StatIcon.Kind.TAKEN), 0xFF6FB0FF, c(h, Stats.DAMAGE_TAKEN), 3),
+                new Tile("Рыбы поймано", icon(StatIcon.Kind.FISH), 0xFFFFB45A, c(h, Stats.FISH_CAUGHT), 0),
+                new Tile("Сделок с жителями", icon(StatIcon.Kind.TRADES), 0xFF5FD08A, c(h, Stats.TRADED_WITH_VILLAGER), 0)
         );
         lastRead = System.currentTimeMillis();
+    }
+
+    private StatIcon icon(StatIcon.Kind kind) {
+        return icons[kind.ordinal()];
     }
 
     private static long c(StatHandler h, Identifier id) {
@@ -295,9 +303,7 @@ public class ArbuzStatsScreen extends Screen {
             ui.glow(x + 54, y + 54, 110, 80, Colors.alpha(tile.color, 0.10f + 0.10f * hv));
             // иконка в плитке
             ui.panel(x + 22, y + 22, 60, 60, 18, Colors.lerp(0xFF221B30, 0xFF2E2440, hv), Colors.alpha(tile.color, 0.35f), 1.5f);
-            float bounce = (float) Math.sin(hv * Math.PI) * -4;
-            float is = 52 + 4 * hv;
-            ui.image(tile.icon, x + 52 - is / 2, y + 52 - is / 2 + bounce, is, is, 0xFFFFFFFF);
+            tile.icon.draw(ui, x + 52, y + 52, 52 + 4 * hv, hv, animated());
             // число набегает
             double v = animated() ? counters[i].get(tile.value) : tile.value;
             String[] val = format(tile.kind, v);

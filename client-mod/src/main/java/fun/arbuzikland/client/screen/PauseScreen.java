@@ -9,6 +9,7 @@ import fun.arbuzikland.client.hud.HudEditorScreen;
 import fun.arbuzikland.client.ui.Anim;
 import fun.arbuzikland.client.ui.Colors;
 import fun.arbuzikland.client.ui.Theme;
+import fun.arbuzikland.client.ui.StatIcon;
 import fun.arbuzikland.client.ui.Ui;
 import fun.arbuzikland.client.ui.Ui.Font;
 import net.minecraft.client.gui.Click;
@@ -112,6 +113,8 @@ public class PauseScreen extends GameMenuScreen {
 
     // ----------------------------------------------------------------- состояние
     private double openedAt = -1;
+    private final StatIcon[] sessionIcons = {new StatIcon(StatIcon.Kind.KILLS, 0), new StatIcon(StatIcon.Kind.DEATHS, 0.7),
+            new StatIcon(StatIcon.Kind.BLOCKS, 1.4), new StatIcon(StatIcon.Kind.DISTANCE, 2.1)};
     private double closingAt = -1;
     private Runnable afterClose;
     private boolean exitOpen;
@@ -1055,7 +1058,6 @@ public class PauseScreen extends GameMenuScreen {
             double m = cDist.get(ss.distanceCm() / 100.0);
             vals[3] = m >= 1000 ? String.format("%.1f км", m / 1000.0).replace('.', ',') : Math.round(m) + " м";
         }
-        Identifier[] sic = {Ui.stat("kills"), Ui.stat("deaths"), Ui.stat("blocks"), Ui.stat("distance")};
         String[] slab = {"Убийства", "Смерти", "Добыто блоков", "Пройдено"};
         int[] scol = {Colors.MELON, Colors.MUTED, Colors.FROST, Colors.RIND};
         float stw = (RW - 48 - 12) / 2f, sth = 50;
@@ -1066,7 +1068,7 @@ public class PauseScreen extends GameMenuScreen {
             ui.roundV(stx, sty, stw, sth, 14, Colors.lerp(0xF0231B30, Colors.lerp(0xFF231B30, scol[i], 0.18f), hv), 0xF0181220);
             ui.outline(stx, sty, stw, sth, 14, 1.2f, Colors.alpha(scol[i], 0.2f + 0.5f * hv));
             ui.round(stx + 7, sty + 6, 38, 38, 10, Colors.lerp(0xFF1A1424, scol[i], 0.22f));
-            ui.image(sic[i], stx + 8 - hv * 1.5f, sty + 7 - hv * 1.5f, 36 + 3 * hv, 36 + 3 * hv, 0xFFFFFFFF);
+            sessionIcons[i].draw(ui, stx + 26, sty + 25, 36 + 3 * hv, hv, animated());
             ui.text(vals[i], stx + 54, sty + 18, Font.DISPLAY, 20, Colors.SNOW, 0);
             ui.text(slab[i], stx + 54, sty + 38, Font.TEXT, 14, Colors.MUTED, 0);
             hit(ui, sid, stx, sty, stw, sth, 0, null);
