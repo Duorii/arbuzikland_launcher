@@ -1,0 +1,155 @@
+{
+  "providers": [
+    {
+      "type": "space",
+      "advances": {
+        "\uf000": -1,
+        "\uf001": -223
+      }
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/holo/online_0.png",
+      "height": 103,
+      "ascent": 7,
+      "chars": [
+        "\ue000"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/holo/online_1.png",
+      "height": 103,
+      "ascent": 7,
+      "chars": [
+        "\ue001"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/holo/online_2.png",
+      "height": 103,
+      "ascent": -96,
+      "chars": [
+        "\ue002"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/holo/online_3.png",
+      "height": 103,
+      "ascent": -96,
+      "chars": [
+        "\ue003"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/holo/kills_0.png",
+      "height": 103,
+      "ascent": 7,
+      "chars": [
+        "\ue004"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/holo/kills_1.png",
+      "height": 103,
+      "ascent": 7,
+      "chars": [
+        "\ue005"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/holo/kills_2.png",
+      "height": 103,
+      "ascent": -96,
+      "chars": [
+        "\ue006"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/holo/kills_3.png",
+      "height": 103,
+      "ascent": -96,
+      "chars": [
+        "\ue007"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/holo/fishing_0.png",
+      "height": 103,
+      "ascent": 7,
+      "chars": [
+        "\ue008"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/holo/fishing_1.png",
+      "height": 103,
+      "ascent": 7,
+      "chars": [
+        "\ue009"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/holo/fishing_2.png",
+      "height": 103,
+      "ascent": -96,
+      "chars": [
+        "\ue00a"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/holo/fishing_3.png",
+      "height": 103,
+      "ascent": -96,
+      "chars": [
+        "\ue00b"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/holo/tournament_0.png",
+      "height": 93,
+      "ascent": 7,
+      "chars": [
+        "\ue00c"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/holo/tournament_1.png",
+      "height": 93,
+      "ascent": 7,
+      "chars": [
+        "\ue00d"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/holo/tournament_2.png",
+      "height": 93,
+      "ascent": -86,
+      "chars": [
+        "\ue00e"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/holo/tournament_3.png",
+      "height": 93,
+      "ascent": -86,
+      "chars": [
+        "\ue00f"
+      ]
+    }
+  ]
+}
