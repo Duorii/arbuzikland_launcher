@@ -23,6 +23,7 @@ class GameService {
   private state: PlayState = { phase: 'idle' };
   private listeners = new Set<Listener>();
   private busy = false;
+  private starting = false;
   private child: ChildProcess | null = null;
   private manifest: Manifest | null = null;
   onLaunched: (() => void) | null = null;
@@ -45,6 +46,11 @@ class GameService {
 
   isRunning(): boolean {
     return this.child !== null;
+  }
+
+  /** «Играть» уже нажали, но игра ещё не открылась: менять аккаунт в этот момент нельзя. */
+  isStarting(): boolean {
+    return this.starting;
   }
 
   /** Только проверка (без загрузки): итог — «Играть» или «Обновить». */
@@ -103,7 +109,7 @@ class GameService {
 
   async play(full = false): Promise<PlayState> {
     if (this.busy || this.child) return this.state;
-    this.busy = true;
+    this.busy = this.starting = true;
     try {
       if (CONFIG.demoMode) return await this.localPlay(full);
       const token = await accessToken();
@@ -136,7 +142,7 @@ class GameService {
       log.error('Запуск игры', e);
       return this.set({ phase: 'error', message: e?.message ?? String(e) });
     } finally {
-      this.busy = false;
+      this.busy = this.starting = false;
     }
   }
 

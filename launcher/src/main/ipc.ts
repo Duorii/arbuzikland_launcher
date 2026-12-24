@@ -2,7 +2,7 @@ import { BrowserWindow, app, clipboard, ipcMain, shell, type IpcMainInvokeEvent 
 import fs from 'node:fs';
 import path from 'node:path';
 import { CONFIG } from '../shared/config';
-import type { AppInfo, InvokeChannel, WindowState } from '../shared/ipc';
+import type { AppInfo, AuthResult, InvokeChannel, WindowState } from '../shared/ipc';
 import { INVOKE_CHANNELS, WIPE_VOTES } from '../shared/ipc';
 import * as account from './auth/account';
 import { backend } from './auth/account';
@@ -91,11 +91,17 @@ export function registerIpc(win: BrowserWindow): void {
   handle('app:copyText', (text) => clipboard.writeText(str(text, 200)));
 
   // ---- аккаунт ----
+  // Игра берёт аккаунт в самом конце запуска, поэтому до её открытия он не меняется.
+  const whenIdle = (fn: () => Promise<AuthResult>): AuthResult | Promise<AuthResult> =>
+    gameService.isStarting() ? { ok: false, error: 'Игра запускается — смените аккаунт, когда она откроется' } : fn();
   handle('auth:current', () => account.currentAccount());
+  handle('auth:accounts', () => account.listAccounts());
+  handle('auth:switch', (name) => whenIdle(() => account.switchAccount(name)));
+  handle('auth:remove', (name) => account.removeAccount(name));
   handle('auth:nickFree', (name) => account.nickFree(name));
-  handle('auth:login', (name, password) => account.login(name, password));
-  handle('auth:register', (name, password, email) => account.register(name, password, email));
-  handle('auth:loginMicrosoft', () => account.loginMicrosoft());
+  handle('auth:login', (name, password) => whenIdle(() => account.login(name, password)));
+  handle('auth:register', (name, password, email) => whenIdle(() => account.register(name, password, email)));
+  handle('auth:loginMicrosoft', () => whenIdle(() => account.loginMicrosoft()));
   handle('auth:linkMicrosoft', () => account.linkMicrosoft());
   handle('auth:unlinkMicrosoft', () => account.unlinkMicrosoft());
   handle('auth:logout', () => account.logout());
@@ -121,7 +127,9 @@ export function registerIpc(win: BrowserWindow): void {
     account.authed(async (t) => {
       const p = await backend.profile(t);
       if (!p.game) return p;
-      return { ...p, character: await loadCharacter(p.game, getSettings().lang) };
+      const character = await loadCharacter(p.game, getSettings().lang);
+      account.rememberLook(p.name, character.skin, p.game.rank, p.game.rankColor);
+      return { ...p, character };
     }),
   );
   handle('data:redeemPromo', (code) => {

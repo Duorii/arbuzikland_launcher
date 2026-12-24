@@ -37,10 +37,21 @@ export interface Account {
   rankColor?: string;
 }
 
+/** Аккаунт из списка сохранённых на этом компьютере. */
+export interface SavedAccountInfo extends Account {
+  /** Скин (data:image/png), если лаунчер его уже видел. */
+  skin?: string;
+  active: boolean;
+  /** Вход устарел: чтобы переключиться, нужен пароль. */
+  expired: boolean;
+}
+
 export interface AuthResult {
   ok: boolean;
   account?: Account;
   error?: string;
+  /** Переключиться без пароля нельзя: вход устарел. */
+  expired?: boolean;
 }
 
 export interface ServerStatus {
@@ -249,6 +260,11 @@ export interface ArbuzikApi {
   };
   auth: {
     current(): Promise<Account | null>;
+    /** Аккаунты, сохранённые в этом окне лаунчера. */
+    accounts(): Promise<SavedAccountInfo[]>;
+    switchTo(name: string): Promise<AuthResult>;
+    /** Убрать аккаунт с этого компьютера; на сервере он остаётся. */
+    remove(name: string): Promise<void>;
     /** Свободен ли ник для регистрации; null — узнать не получилось. */
     nickFree(name: string): Promise<boolean | null>;
     login(name: string, password: string): Promise<AuthResult>;
@@ -301,6 +317,9 @@ export const INVOKE_CHANNELS = [
   'app:openExternal',
   'app:copyText',
   'auth:current',
+  'auth:accounts',
+  'auth:switch',
+  'auth:remove',
   'auth:nickFree',
   'auth:login',
   'auth:register',
