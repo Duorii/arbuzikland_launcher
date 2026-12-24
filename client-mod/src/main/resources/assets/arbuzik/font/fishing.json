@@ -202,6 +202,96 @@
       "chars": [
         "\ue02b"
       ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/tree_l.png",
+      "height": 126,
+      "ascent": 13,
+      "chars": [
+        "\ue02c"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/tree_r.png",
+      "height": 126,
+      "ascent": 13,
+      "chars": [
+        "\ue02d"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/sprout_0.png",
+      "height": 18,
+      "ascent": -58,
+      "chars": [
+        "\ue030"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/sprout_0.png",
+      "height": 18,
+      "ascent": -22,
+      "chars": [
+        "\ue031"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/sprout_1.png",
+      "height": 18,
+      "ascent": -58,
+      "chars": [
+        "\ue032"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/sprout_1.png",
+      "height": 18,
+      "ascent": -22,
+      "chars": [
+        "\ue033"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/sprout_2.png",
+      "height": 18,
+      "ascent": -40,
+      "chars": [
+        "\ue034"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/sprout_2.png",
+      "height": 18,
+      "ascent": -4,
+      "chars": [
+        "\ue035"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/sprout_3.png",
+      "height": 18,
+      "ascent": -40,
+      "chars": [
+        "\ue036"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/sprout_3.png",
+      "height": 18,
+      "ascent": -4,
+      "chars": [
+        "\ue037"
+      ]
     }
   ]
 }

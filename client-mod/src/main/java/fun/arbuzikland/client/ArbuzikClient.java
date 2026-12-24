@@ -11,6 +11,7 @@ import fun.arbuzikland.client.net.ChatGlyphsPayload;
 import fun.arbuzikland.client.net.CafeActionPayload;
 import fun.arbuzikland.client.net.CafeGlyphsPayload;
 import fun.arbuzikland.client.net.CafeStatePayload;
+import fun.arbuzikland.client.net.FishingTreeGlyphsPayload;
 import fun.arbuzikland.client.net.HelpGlyphsPayload;
 import fun.arbuzikland.client.net.MusicGlyphsPayload;
 import fun.arbuzikland.client.net.MenuStatePayload;
@@ -63,6 +64,9 @@ public final class ArbuzikClient implements ClientModInitializer {
         // метка для плагина рыбалки: есть рисунки рыбного кафе (см. CafeGlyphsPayload)
         PayloadTypeRegistry.playS2C().register(CafeGlyphsPayload.ID, CafeGlyphsPayload.CODEC);
         ClientPlayNetworking.registerGlobalReceiver(CafeGlyphsPayload.ID, (payload, context) -> { });
+        // ещё одна метка рыбалки: есть рисунки древа навыков (см. FishingTreeGlyphsPayload)
+        PayloadTypeRegistry.playS2C().register(FishingTreeGlyphsPayload.ID, FishingTreeGlyphsPayload.CODEC);
+        ClientPlayNetworking.registerGlobalReceiver(FishingTreeGlyphsPayload.ID, (payload, context) -> { });
         // само кафе: сервер присылает заказы, мод рисует окно и сообщает о нажатиях (см. CafeScreen)
         PayloadTypeRegistry.playS2C().register(CafeStatePayload.ID, CafeStatePayload.CODEC);
         PayloadTypeRegistry.playC2S().register(CafeActionPayload.ID, CafeActionPayload.CODEC);
