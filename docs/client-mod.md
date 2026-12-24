@@ -128,13 +128,16 @@ Plugin channel `arbuzik:menu_state`, полезная нагрузка — од�
 `ChatScreenshots` подключается к серверу, сообщения пишет внешний скрипт; JVM-свойство
 `fabric.client.gametest.disableNetworkSynchronizer=true` обязательно).
 
-### Окна /help и /recept (плагин ArbuzikLand_Menu)
+### Окна /menu, /help и /recept (плагин ArbuzikLand_Menu)
 
 Фоны и кнопки — `font/menu.json` и `item/menu/`, подписи внутри окна — шрифты `font/menu_line0…9.json` (буквы Minecraft,
 опущенные на нужную строчку). Файлы генерирует плагин: `tools/gen_art.py` и `tools/gen_text_fonts.py` в
 arbuzikland-plugins/ArbuzikLand_Menu. Мод регистрирует пустой канал `arbuzik:help` — по нему плагин понимает, что эти
 рисунки у игрока есть; остальным показывает обычный сундук.
-Скриншоты на настоящем сервере: `ARBUZIK_HELP_SERVER=localhost:25566 ./gradlew runClientGameTest` (с тем же JVM-свойством).
+Окно /menu (Menu 1.2.0) — карточки `textures/font/menu/nav*.png` и подписи `font/menu_label0…3.json`, у них своя метка
+`arbuzik:nav`. Прежний фон `main` оставлен для серверов со старым плагином.
+Скриншоты на настоящем сервере: `ARBUZIK_HELP_SERVER=localhost:25566 ./gradlew runClientGameTest` (с тем же JVM-свойством),
+только /menu — ещё и `ARBUZIK_MENU_ONLY=1`.
 
 ### Рыбное кафе (плагин ArbuzikLand_Fishing)
 

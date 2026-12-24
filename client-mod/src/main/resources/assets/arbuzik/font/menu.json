@@ -206,6 +206,42 @@
       "chars": [
         "\ue015"
       ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/menu/nav_l.png",
+      "height": 126,
+      "ascent": 13,
+      "chars": [
+        "\ue016"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/menu/nav_r.png",
+      "height": 126,
+      "ascent": 13,
+      "chars": [
+        "\ue017"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/menu/nav_strip_l.png",
+      "height": 126,
+      "ascent": 13,
+      "chars": [
+        "\ue018"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/menu/nav_strip_r.png",
+      "height": 126,
+      "ascent": 13,
+      "chars": [
+        "\ue019"
+      ]
     }
   ]
 }
