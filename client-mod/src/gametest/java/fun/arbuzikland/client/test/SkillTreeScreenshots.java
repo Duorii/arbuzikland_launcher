@@ -13,13 +13,17 @@ import net.minecraft.text.Text;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * Древо навыков рыбака на настоящем сервере с плагином ArbuzikLand_Fishing (ARBUZIK_TREE_SERVER=адрес): скриншоты
- * окна и проверка правил древа. Опыт и монеты тест выдаёт командами админа, поэтому игроку при входе нужен op,
- * а рыбацкий профиль должен быть пустым.
+ * Окна рыбалки на настоящем сервере с плагином ArbuzikLand_Fishing (ARBUZIK_TREE_SERVER=адрес): скриншоты меню,
+ * водоёмов и древа и проверка правил древа. Опыт, рыбу и монеты тест выдаёт командами админа, поэтому игроку при входе
+ * нужен op, а рыбацкий профиль должен быть пустым.
  */
 public class SkillTreeScreenshots implements FabricClientGameTest {
-    /** Корень, две стороны развилки, ствол… веток «Удача» и «Подсечка»: ячейки окна. */
-    private static final int ROOT = 37, LEFT = 27, RIGHT = 29, TRUNK = 19, LEFT2 = 9, RIGHT2 = 11, CROWN = 1, NEXT = 3;
+    /** Ступени ветки идут слева направо: ствол в третьем ряду, развилки над ним и под ним. */
+    private static final int TRUNK = 18, UPPER = 9, LOWER = 27, TIERS = 9;
+    /** Очков за уровень и уровней на каждой ступени. */
+    private static final int[] COST = {1, 1, 1, 1, 1, 1, 1, 2, 5}, MAX = {3, 3, 3, 3, 3, 3, 3, 2, 1};
+    private static final int BRANCH_POINTS = 30, BRANCH_XP = 182025, RESET_COST = 10000;
+    private static final int BACK = 45, NEXT_PAGE = 51, RESET = 53;
 
     private ClientGameTestContext ctx;
 
@@ -42,74 +46,107 @@ public class SkillTreeScreenshots implements FabricClientGameTest {
         sleep(4);
         String me = ctx.computeOnClient(mc -> mc.player.getGameProfile().name());
 
-        // без очков ничего не купить
-        open();
-        shot("new", ROOT);
-        click(ROOT);
-        check(!lore(ROOT).contains("1/3"), "навык куплен без очков");
-
-        // на первую ветку: 16 очков = 182 050 опыта
+        // главное меню, водоёмы и рыба одного водоёма
+        for (String fish : new String[]{"pike", "wild_carp", "loach", "perch", "trout", "bream", "sterlet", "taimen", "roach", "zander"}) {
+            command("fishing admin fish " + me + " " + fish);
+        }
+        open("fishing", "Рыбалка");
+        shot("main", -1);
         close();
-        command("fishing admin xp " + me + " 182050");
-        open();
-        check(title().contains("очков: 16"), "за 182 050 опыта должно быть 16 очков, а в окне: " + title());
-        click(LEFT);
-        check(lore(LEFT).contains("0/3"), "развилка открылась раньше корня");
-        buy(ROOT, 3);
-        check(title().contains("очков: 13"), "корень стоит 3 очка: " + title());
-        click(ROOT);
-        check(title().contains("очков: 13"), "навык поднялся выше предела");
+        open("fishing collection", "Водоёмы");
+        shot("waters", -1);
+        click(0);
+        waitTitle("Река");
+        shot("river", 38);
+        click(NEXT_PAGE);
+        waitTitle("Озеро");
+        shot("lake", -1);
+        close();
+
+        // без очков ничего не купить
+        open("fishing skills", "Древо");
+        shot("seed", -1);
+        branch(0, "Удача");
+        shot("branch-new", -1);
+        click(TRUNK);
+        check(!lore(TRUNK).contains("1/3"), "навык куплен без очков");
+
+        // опыта ровно на одну ветку
+        close();
+        command("fishing admin xp " + me + " " + BRANCH_XP);
+        open("fishing skills", "Древо");
+        check(title().contains("очков: " + BRANCH_POINTS), "за " + BRANCH_XP + " опыта должно быть 30 очков, а в окне: " + title());
+        branch(0, "Удача");
+        click(UPPER + 1);
+        check(lore(UPPER + 1).contains("0/3"), "развилка открылась раньше корня");
+        buy(TRUNK, 3);
+        check(title().contains("очков: 27"), "корень стоит 3 очка: " + title());
+        click(TRUNK);
+        check(title().contains("очков: 27"), "навык поднялся выше предела");
 
         // развилка: первый клик только спрашивает
-        click(LEFT);
-        check(lore(LEFT).contains("0/3") && lore(LEFT).contains("ЛКМ ещё раз"), "развилка выбрана без подтверждения");
-        shot("choice", LEFT);
-        click(LEFT);
-        check(lore(LEFT).contains("1/3"), "второй клик не выбрал навык");
-        click(RIGHT);
-        click(RIGHT);
-        check(lore(RIGHT).contains("0/3"), "на развилке взяты оба навыка");
-        shot("closed", RIGHT);
-        click(TRUNK);
-        check(lore(TRUNK).contains("0/3"), "ствол открылся до конца развилки");
-        buy(LEFT, 2);
-        buy(TRUNK, 3);
-        shot("half", TRUNK);
-        click(RIGHT2);
-        buy(RIGHT2, 2);
-        check(title().contains("очков: 3"), "перед вершиной должно остаться 3 очка: " + title());
-        buy(CROWN, 1);
-        check(!title().contains("очков"), "ветка целиком должна стоить 16 очков: " + title());
-        shot("branch", CROWN);
+        click(UPPER + 1);
+        check(lore(UPPER + 1).contains("0/3") && lore(UPPER + 1).contains("ЛКМ ещё раз"), "развилка выбрана без подтверждения");
+        shot("choice", UPPER + 1);
+        click(UPPER + 1);
+        check(lore(UPPER + 1).contains("1/3"), "второй клик не выбрал навык");
+        click(LOWER + 1);
+        click(LOWER + 1);
+        check(lore(LOWER + 1).contains("0/3"), "на развилке взяты оба навыка");
+        click(TRUNK + 2);
+        check(lore(TRUNK + 2).contains("0/3"), "ствол открылся до конца развилки");
+        buy(UPPER + 1, 2);
+        grow(2, 5);
+        shot("half", -1);
+        grow(5, TIERS);
+        check(!title().contains("очков"), "ветка целиком должна стоить 30 очков: " + title());
+        check(lore(TRUNK + 8).contains("+10 %"), "вершина удачи должна давать +10 %: " + lore(TRUNK + 8));
+        shot("branch-full", -1);
+        shot("legend", TRUNK + 8);
 
-        // всё древо: 48 очков
+        // остальные ветки
         close();
         command("fishing admin xp " + me + " 9000000");
-        open();
-        check(title().contains("очков: 32"), "на всё древо нужно 48 очков: " + title());
-        buy(ROOT + NEXT, 3);
-        click(RIGHT + NEXT);
-        buy(RIGHT + NEXT, 3);
-        buy(TRUNK + NEXT, 3);
-        shot("two", 49);
-        click(LEFT2 + NEXT);
-        buy(LEFT2 + NEXT, 2);
-        buy(CROWN + NEXT, 1);
-        buy(ROOT + 2 * NEXT, 2);
-        shot("main", -1);
+        open("fishing skills", "Древо");
+        check(title().contains("очков: 60"), "на всё древо нужно 90 очков: " + title());
+        branch(1, "Подсечка");
+        grow(0, 7);
+        shot("fight", -1);
+        click(NEXT_PAGE);
+        waitTitle("Добыча");
+        grow(0, 4);
+        shot("trade", -1);
+        click(BACK);
+        waitTitle("Древо");
+        shot("garden", -1);
 
         // сброс: два клика и монеты
         close();
-        command("essentials:eco set " + me + " 1500");
-        open();
-        click(53);
-        check(lore(ROOT).contains("3/3"), "сброс без подтверждения");
-        click(53);
-        check(title().contains("очков: 48"), "сброс не вернул очки: " + title());
-        buy(ROOT, 1);
-        click(53);
-        click(53);
-        check(lore(ROOT).contains("1/3"), "сброс без денег");
+        command("essentials:eco set " + me + " " + (RESET_COST + 5000));
+        open("fishing skills", "Древо");
+        click(RESET);
+        check(!title().contains("очков: 90"), "сброс без подтверждения");
+        shot("reset", RESET);
+        click(RESET);
+        check(title().contains("очков: 90"), "сброс не вернул очки: " + title());
+        branch(0, "Удача");
+        buy(TRUNK, 1);
+        click(BACK);
+        waitTitle("Древо");
+        click(RESET);
+        click(RESET);
+        check(title().contains("очков: 89"), "сброс без денег: " + title());
+        close();
+
+        // остальные окна в том же стиле
+        for (String[] w : new String[][]{{"shop", "Лавка"}, {"sell", "Скупщик"}, {"top", "Рекорды"}, {"tournament", "Турнир"}}) {
+            open("fishing " + w[0], w[1]);
+            shot(w[0], -1);
+            close();
+        }
+        command("minecraft:item replace entity " + me + " weapon.mainhand with fishing_rod");
+        open("fishing rod", "дочк");
+        shot("rod", -1);
         close();
 
         ctx.runOnClient(mc -> {
@@ -123,9 +160,29 @@ public class SkillTreeScreenshots implements FabricClientGameTest {
         for (int i = 0; i < times; i++) click(slot);
     }
 
-    private void open() {
-        ctx.runOnClient(mc -> mc.player.networkHandler.sendChatCommand("fishing skills"));
-        ctx.waitFor(mc -> mc.currentScreen instanceof HandledScreen<?> && title(mc).contains("Древо"), 20 * 10);
+    /** Прокачать ступени ветки до конца; на развилках чередуем верхний и нижний навык. */
+    private void grow(int from, int to) {
+        for (int tier = from; tier < to; tier++) {
+            boolean fork = tier % 2 == 1;
+            int slot = tier + (!fork ? TRUNK : tier % 4 == 1 ? LOWER : UPPER);
+            if (fork) click(slot);
+            buy(slot, MAX[tier]);
+            check(lore(slot).contains(MAX[tier] + "/" + MAX[tier]), "ступень " + tier + " не прокачана (цена " + COST[tier] + "): " + lore(slot));
+        }
+    }
+
+    private void branch(int index, String name) {
+        click(19 + index * 3);
+        waitTitle(name);
+    }
+
+    private void open(String command, String part) {
+        ctx.runOnClient(mc -> mc.player.networkHandler.sendChatCommand(command));
+        waitTitle(part);
+    }
+
+    private void waitTitle(String part) {
+        ctx.waitFor(mc -> mc.currentScreen instanceof HandledScreen<?> && title(mc).contains(part), 20 * 10);
         sleep(0.3);
     }
 
@@ -176,7 +233,7 @@ public class SkillTreeScreenshots implements FabricClientGameTest {
         });
         move(slot);
         sleep(0.5);
-        ctx.takeScreenshot("tree-" + name);
+        ctx.takeScreenshot("fishing-" + name);
     }
 
     /** Навести мышь на ячейку окна 9×6; -1 — убрать мышь в угол. */

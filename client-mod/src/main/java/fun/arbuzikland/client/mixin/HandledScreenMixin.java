@@ -1,11 +1,17 @@
 package fun.arbuzikland.client.mixin;
 
+import com.llamalad7.mixinextras.injector.v2.WrapWithCondition;
 import fun.arbuzikland.client.ui.Colors;
+import fun.arbuzikland.client.ui.GlassWindow;
 import fun.arbuzikland.client.ui.Ui;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.ingame.HandledScreen;
+import net.minecraft.entity.player.PlayerInventory;
+import net.minecraft.screen.ScreenHandler;
+import net.minecraft.text.Text;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -13,6 +19,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /**
  * Окна с ячейками (инвентарь, верстак, печь, наковальня, чары, камнерез, сундуки…):
  * мягкая тень и тёплое свечение под окном, сверху — арбузная полоска.
+ * Полупрозрачные окна ({@link GlassWindow}) рисуют себя сами: под ними только слегка темнеет мир.
  * Сами окна перекрашены текстурами (assets/minecraft/textures/gui, tools/recolor_gui.py).
  */
 @Mixin(HandledScreen.class)
@@ -29,9 +36,24 @@ public abstract class HandledScreenMixin {
     @Shadow
     protected int backgroundHeight;
 
+    @Unique
+    private boolean arbuzik$glass;
+
+    @Inject(method = "<init>", at = @At("TAIL"))
+    private void arbuzik$checkTitle(ScreenHandler handler, PlayerInventory inventory, Text title, CallbackInfo ci) {
+        arbuzik$glass = GlassWindow.is(title);
+    }
+
+    @WrapWithCondition(method = "renderBackground", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/gui/screen/ingame/HandledScreen;drawBackground(Lnet/minecraft/client/gui/DrawContext;FII)V"))
+    private boolean arbuzik$noPanelUnderGlass(HandledScreen<?> screen, DrawContext context, float deltaTicks, int mouseX, int mouseY) {
+        return !arbuzik$glass;
+    }
+
     @Inject(method = "renderBackground", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/gui/screen/ingame/HandledScreen;drawBackground(Lnet/minecraft/client/gui/DrawContext;FII)V"))
     private void arbuzik$beforePanel(DrawContext context, int mouseX, int mouseY, float deltaTicks, CallbackInfo ci) {
+        if (arbuzik$glass) return;
         Ui ui = Ui.gui(context);
         ui.begin();
         // мир позади приглушаем сильнее, чтобы окно читалось
@@ -47,6 +69,7 @@ public abstract class HandledScreenMixin {
 
     @Inject(method = "renderBackground", at = @At("TAIL"))
     private void arbuzik$afterPanel(DrawContext context, int mouseX, int mouseY, float deltaTicks, CallbackInfo ci) {
+        if (arbuzik$glass) return;
         Ui ui = Ui.gui(context);
         ui.begin();
         // арбузная полоска по верхнему краю окна

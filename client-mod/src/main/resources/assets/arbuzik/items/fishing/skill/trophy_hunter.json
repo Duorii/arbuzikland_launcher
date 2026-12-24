@@ -30,27 +30,34 @@
             "threshold": 0,
             "model": {
               "type": "minecraft:model",
-              "model": "arbuzik:item/fishing/skill/level_0_2"
+              "model": "arbuzik:item/fishing/skill/level_0_3"
             }
           },
           {
             "threshold": 1,
             "model": {
               "type": "minecraft:model",
-              "model": "arbuzik:item/fishing/skill/level_1_2"
+              "model": "arbuzik:item/fishing/skill/level_1_3"
             }
           },
           {
             "threshold": 2,
             "model": {
               "type": "minecraft:model",
-              "model": "arbuzik:item/fishing/skill/level_2_2"
+              "model": "arbuzik:item/fishing/skill/level_2_3"
+            }
+          },
+          {
+            "threshold": 3,
+            "model": {
+              "type": "minecraft:model",
+              "model": "arbuzik:item/fishing/skill/level_3_3"
             }
           }
         ],
         "fallback": {
           "type": "minecraft:model",
-          "model": "arbuzik:item/fishing/skill/level_0_2"
+          "model": "arbuzik:item/fishing/skill/level_0_3"
         }
       }
     ]

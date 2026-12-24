@@ -174,6 +174,18 @@ arbuzikland-plugins/ArbuzikLand_Menu. Мод регистрирует пусто
 Проверка и скриншоты на настоящем сервере (игроку нужен op при входе, на сервере — мирная сложность):
 `ARBUZIK_CAFE_SERVER=localhost:25566 ./gradlew runClientGameTest` (с тем же JVM-свойством).
 
+### Окна рыбалки (плагин ArbuzikLand_Fishing)
+
+Окна `/fishing` полупрозрачные: фон, рамка и ячейки инвентаря целиком нарисованы буквами шрифта `font/fishing.json`
+(U+E100–E15F) в заголовке сундука. Увидев такую букву в заголовке, мод (`ui/GlassWindow`, `HandledScreenMixin`) не рисует
+под окном обычную панель сундука. Растения, побеги и цветы древа навыков — буквы U+E160–E1FF того же шрифта.
+Что мод это умеет, плагин понимает по пустому каналу `arbuzik:fishing_menu`; без него игрок видит обычный сундук со значками.
+Рисунки генерирует `tools/gen_art.py` плагина: `python3 tools/gen_art.py <…>/client-mod/src/main/resources`.
+
+Проверка древа, водоёмов и остальных окон со скриншотами на настоящем сервере (игроку нужен op при входе, на сервере —
+Vault, EssentialsX и пустая `fishing.db`): `ARBUZIK_TREE_SERVER=localhost:25566 ./gradlew runClientGameTest`
+(с тем же JVM-свойством).
+
 ### Задания (плагин ArbuzikLand_Quests)
 
 Окно `screen/QuestsScreen`: слева Дед Арбузыч в своём дворике, справа вкладки и карточки с картинками. Прогресс и награды

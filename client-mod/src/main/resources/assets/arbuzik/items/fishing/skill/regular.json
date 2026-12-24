@@ -1,0 +1,65 @@
+{
+  "model": {
+    "type": "minecraft:composite",
+    "models": [
+      {
+        "type": "minecraft:condition",
+        "property": "minecraft:custom_model_data",
+        "index": 0,
+        "on_true": {
+          "type": "minecraft:model",
+          "model": "arbuzik:item/fishing/skill/regular"
+        },
+        "on_false": {
+          "type": "minecraft:model",
+          "model": "arbuzik:item/fishing/skill/regular",
+          "tints": [
+            {
+              "type": "minecraft:constant",
+              "value": 5919334
+            }
+          ]
+        }
+      },
+      {
+        "type": "minecraft:range_dispatch",
+        "property": "minecraft:custom_model_data",
+        "index": 0,
+        "entries": [
+          {
+            "threshold": 0,
+            "model": {
+              "type": "minecraft:model",
+              "model": "arbuzik:item/fishing/skill/level_0_3"
+            }
+          },
+          {
+            "threshold": 1,
+            "model": {
+              "type": "minecraft:model",
+              "model": "arbuzik:item/fishing/skill/level_1_3"
+            }
+          },
+          {
+            "threshold": 2,
+            "model": {
+              "type": "minecraft:model",
+              "model": "arbuzik:item/fishing/skill/level_2_3"
+            }
+          },
+          {
+            "threshold": 3,
+            "model": {
+              "type": "minecraft:model",
+              "model": "arbuzik:item/fishing/skill/level_3_3"
+            }
+          }
+        ],
+        "fallback": {
+          "type": "minecraft:model",
+          "model": "arbuzik:item/fishing/skill/level_0_3"
+        }
+      }
+    ]
+  }
+}
