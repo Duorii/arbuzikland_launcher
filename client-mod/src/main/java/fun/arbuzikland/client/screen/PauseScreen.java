@@ -502,7 +502,7 @@ public class PauseScreen extends GameMenuScreen {
     }
 
     /** Арбузные блоки медленно плавают и крутятся, как в примере. */
-    private void drawFloatingMelons(Ui ui, double t, float px, float py) {
+    static void drawFloatingMelons(Ui ui, double t, float px, float py) {
         float[][] spots = {{60, 560, 64}, {700, 120, 42}, {1340, 900, 48}, {700, 960, 36}, {1880, 520, 56}, {1300, 70, 30}};
         for (int i = 0; i < spots.length; i++) {
             float[] s = spots[i];
@@ -519,7 +519,7 @@ public class PauseScreen extends GameMenuScreen {
      * Снегопад: хлопья падают с разной скоростью и глубиной, покачиваются и сдвигаются за мышкой (параллакс).
      * minDepth..maxDepth — диапазон глубины (дальние — мелкие и медленные, ближние — крупные).
      */
-    private void drawSnow(Ui ui, float x0, float y0, float w, float h, double t, float px, float py, int count, float minDepth, float maxDepth) {
+    static void drawSnow(Ui ui, float x0, float y0, float w, float h, double t, float px, float py, int count, float minDepth, float maxDepth) {
         for (int i = 0; i < count; i++) {
             float r1 = hash(i * 5 + 900), r2 = hash(i * 5 + 901), r3 = hash(i * 5 + 902);
             float depth = minDepth + (maxDepth - minDepth) * r3;

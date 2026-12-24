@@ -76,6 +76,18 @@ Plugin channel `arbuzik:menu_state`, полезная нагрузка — од�
 `friendRequests` [ник], `players` {ник: {rank, rankColor, order, friend}}, а также `rank`, `subscription`,
 `wipeAt`, `season_no` (идут и в меню Esc). Клиент → сервер: `{"action":"friend_add|friend_accept|friend_deny|friend_remove","name":"Ник"}`.
 
+### Игра из нашего лаунчера: только наш сервер
+
+Лаунчер передаёт игре адрес сервера в переменной окружения `ARBUZIK_ONLY_SERVER` (`launch.ts`, `localGame.ts`).
+Если она есть (`data/LauncherMode`), главного меню, одиночной игры, Realms, списка серверов и ванильного экрана
+«Соединение потеряно» в игре нет: вместо них `screen/ServerScreen` с причиной отключения и одной кнопкой
+«Подключиться к серверу». Подключение к другому адресу отклоняет `ConnectScreenMixin` (перевод игрока самим
+сервером, `/transfer`, работает). В других лаунчерах переменной нет, и мод ничего не ограничивает.
+Это удобство, а не защита: свой набор модов игрок по-прежнему может запустить где угодно.
+
+Проверка на настоящем сервере, который кикает игрока через несколько секунд после первого входа (это делает скрипт
+снаружи): `ARBUZIK_LOCK_TEST_SERVER=localhost:25566 ./gradlew runProtectedClientTest`.
+
 ### Пакет `arbuzik:restart` (сервер → клиент) — тост о перезагрузке
 
 Шлёт плагин ArbuzikLand_Restart (репозиторий arbuzikland-plugins, README плагина). VarInt + UTF-8 JSON:

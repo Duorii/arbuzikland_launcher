@@ -461,6 +461,8 @@ export function launchLocal(o: {
   env.ARBUZIK_GUARD_KEY = o.session.guardKey;
   env.ARBUZIK_LAUNCHER_VERSION = app.getVersion();
   env.ARBUZIK_SERVER_ADDRESS = o.server;
+  // Мод arbuzik-client уберёт главное меню, одиночную игру и чужие серверы (в других лаунчерах мод их не трогает).
+  env.ARBUZIK_ONLY_SERVER = o.server;
 
   const logFile = gameLogFile();
   fs.mkdirSync(path.dirname(logFile), { recursive: true });
