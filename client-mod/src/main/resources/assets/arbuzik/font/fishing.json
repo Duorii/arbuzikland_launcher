@@ -97,200 +97,875 @@
     },
     {
       "type": "bitmap",
-      "file": "arbuzik:font/fishing/main_l.png",
-      "height": 126,
-      "ascent": 13,
+      "file": "arbuzik:font/fishing/main_0.png",
+      "height": 80,
+      "ascent": 23,
       "chars": [
-        "\ue020"
+        "\ue100"
       ]
     },
     {
       "type": "bitmap",
-      "file": "arbuzik:font/fishing/main_r.png",
-      "height": 126,
-      "ascent": 13,
+      "file": "arbuzik:font/fishing/main_1.png",
+      "height": 80,
+      "ascent": 23,
       "chars": [
-        "\ue021"
+        "\ue101"
       ]
     },
     {
       "type": "bitmap",
-      "file": "arbuzik:font/fishing/rod_l.png",
-      "height": 126,
-      "ascent": 13,
+      "file": "arbuzik:font/fishing/main_2.png",
+      "height": 80,
+      "ascent": -57,
       "chars": [
-        "\ue022"
+        "\ue102"
       ]
     },
     {
       "type": "bitmap",
-      "file": "arbuzik:font/fishing/rod_r.png",
-      "height": 126,
-      "ascent": 13,
+      "file": "arbuzik:font/fishing/main_3.png",
+      "height": 80,
+      "ascent": -57,
       "chars": [
-        "\ue023"
+        "\ue103"
       ]
     },
     {
       "type": "bitmap",
-      "file": "arbuzik:font/fishing/grid_l.png",
-      "height": 126,
-      "ascent": 13,
+      "file": "arbuzik:font/fishing/main_4.png",
+      "height": 80,
+      "ascent": -137,
       "chars": [
-        "\ue024"
+        "\ue104"
       ]
     },
     {
       "type": "bitmap",
-      "file": "arbuzik:font/fishing/grid_r.png",
-      "height": 126,
-      "ascent": 13,
+      "file": "arbuzik:font/fishing/main_5.png",
+      "height": 80,
+      "ascent": -137,
       "chars": [
-        "\ue025"
+        "\ue105"
       ]
     },
     {
       "type": "bitmap",
-      "file": "arbuzik:font/fishing/skills_l.png",
-      "height": 126,
-      "ascent": 13,
+      "file": "arbuzik:font/fishing/rod_0.png",
+      "height": 80,
+      "ascent": 23,
       "chars": [
-        "\ue026"
+        "\ue106"
       ]
     },
     {
       "type": "bitmap",
-      "file": "arbuzik:font/fishing/skills_r.png",
-      "height": 126,
-      "ascent": 13,
+      "file": "arbuzik:font/fishing/rod_1.png",
+      "height": 80,
+      "ascent": 23,
       "chars": [
-        "\ue027"
+        "\ue107"
       ]
     },
     {
       "type": "bitmap",
-      "file": "arbuzik:font/fishing/collection_l.png",
-      "height": 126,
-      "ascent": 13,
+      "file": "arbuzik:font/fishing/rod_2.png",
+      "height": 80,
+      "ascent": -57,
       "chars": [
-        "\ue028"
+        "\ue108"
       ]
     },
     {
       "type": "bitmap",
-      "file": "arbuzik:font/fishing/collection_r.png",
-      "height": 126,
-      "ascent": 13,
+      "file": "arbuzik:font/fishing/rod_3.png",
+      "height": 80,
+      "ascent": -57,
       "chars": [
-        "\ue029"
+        "\ue109"
       ]
     },
     {
       "type": "bitmap",
-      "file": "arbuzik:font/fishing/cafe_l.png",
-      "height": 126,
-      "ascent": 13,
+      "file": "arbuzik:font/fishing/rod_4.png",
+      "height": 80,
+      "ascent": -137,
       "chars": [
-        "\ue02a"
+        "\ue10a"
       ]
     },
     {
       "type": "bitmap",
-      "file": "arbuzik:font/fishing/cafe_r.png",
-      "height": 126,
-      "ascent": 13,
+      "file": "arbuzik:font/fishing/rod_5.png",
+      "height": 80,
+      "ascent": -137,
       "chars": [
-        "\ue02b"
+        "\ue10b"
       ]
     },
     {
       "type": "bitmap",
-      "file": "arbuzik:font/fishing/tree_l.png",
-      "height": 126,
-      "ascent": 13,
+      "file": "arbuzik:font/fishing/grid_0.png",
+      "height": 80,
+      "ascent": 23,
       "chars": [
-        "\ue02c"
+        "\ue10c"
       ]
     },
     {
       "type": "bitmap",
-      "file": "arbuzik:font/fishing/tree_r.png",
-      "height": 126,
-      "ascent": 13,
+      "file": "arbuzik:font/fishing/grid_1.png",
+      "height": 80,
+      "ascent": 23,
       "chars": [
-        "\ue02d"
+        "\ue10d"
       ]
     },
     {
       "type": "bitmap",
-      "file": "arbuzik:font/fishing/sprout_0.png",
-      "height": 18,
-      "ascent": -58,
+      "file": "arbuzik:font/fishing/grid_2.png",
+      "height": 80,
+      "ascent": -57,
       "chars": [
-        "\ue030"
+        "\ue10e"
       ]
     },
     {
       "type": "bitmap",
-      "file": "arbuzik:font/fishing/sprout_0.png",
-      "height": 18,
-      "ascent": -22,
+      "file": "arbuzik:font/fishing/grid_3.png",
+      "height": 80,
+      "ascent": -57,
       "chars": [
-        "\ue031"
+        "\ue10f"
       ]
     },
     {
       "type": "bitmap",
-      "file": "arbuzik:font/fishing/sprout_1.png",
-      "height": 18,
-      "ascent": -58,
+      "file": "arbuzik:font/fishing/grid_4.png",
+      "height": 80,
+      "ascent": -137,
       "chars": [
-        "\ue032"
+        "\ue110"
       ]
     },
     {
       "type": "bitmap",
-      "file": "arbuzik:font/fishing/sprout_1.png",
-      "height": 18,
-      "ascent": -22,
+      "file": "arbuzik:font/fishing/grid_5.png",
+      "height": 80,
+      "ascent": -137,
       "chars": [
-        "\ue033"
+        "\ue111"
       ]
     },
     {
       "type": "bitmap",
-      "file": "arbuzik:font/fishing/sprout_2.png",
+      "file": "arbuzik:font/fishing/skills_0.png",
+      "height": 80,
+      "ascent": 23,
+      "chars": [
+        "\ue112"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/skills_1.png",
+      "height": 80,
+      "ascent": 23,
+      "chars": [
+        "\ue113"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/skills_2.png",
+      "height": 80,
+      "ascent": -57,
+      "chars": [
+        "\ue114"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/skills_3.png",
+      "height": 80,
+      "ascent": -57,
+      "chars": [
+        "\ue115"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/skills_4.png",
+      "height": 80,
+      "ascent": -137,
+      "chars": [
+        "\ue116"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/skills_5.png",
+      "height": 80,
+      "ascent": -137,
+      "chars": [
+        "\ue117"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/luck_0.png",
+      "height": 80,
+      "ascent": 23,
+      "chars": [
+        "\ue118"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/luck_1.png",
+      "height": 80,
+      "ascent": 23,
+      "chars": [
+        "\ue119"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/luck_2.png",
+      "height": 80,
+      "ascent": -57,
+      "chars": [
+        "\ue11a"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/luck_3.png",
+      "height": 80,
+      "ascent": -57,
+      "chars": [
+        "\ue11b"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/luck_4.png",
+      "height": 80,
+      "ascent": -137,
+      "chars": [
+        "\ue11c"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/luck_5.png",
+      "height": 80,
+      "ascent": -137,
+      "chars": [
+        "\ue11d"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/fight_0.png",
+      "height": 80,
+      "ascent": 23,
+      "chars": [
+        "\ue11e"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/fight_1.png",
+      "height": 80,
+      "ascent": 23,
+      "chars": [
+        "\ue11f"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/fight_2.png",
+      "height": 80,
+      "ascent": -57,
+      "chars": [
+        "\ue120"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/fight_3.png",
+      "height": 80,
+      "ascent": -57,
+      "chars": [
+        "\ue121"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/fight_4.png",
+      "height": 80,
+      "ascent": -137,
+      "chars": [
+        "\ue122"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/fight_5.png",
+      "height": 80,
+      "ascent": -137,
+      "chars": [
+        "\ue123"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/trade_0.png",
+      "height": 80,
+      "ascent": 23,
+      "chars": [
+        "\ue124"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/trade_1.png",
+      "height": 80,
+      "ascent": 23,
+      "chars": [
+        "\ue125"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/trade_2.png",
+      "height": 80,
+      "ascent": -57,
+      "chars": [
+        "\ue126"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/trade_3.png",
+      "height": 80,
+      "ascent": -57,
+      "chars": [
+        "\ue127"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/trade_4.png",
+      "height": 80,
+      "ascent": -137,
+      "chars": [
+        "\ue128"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/trade_5.png",
+      "height": 80,
+      "ascent": -137,
+      "chars": [
+        "\ue129"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/waters_0.png",
+      "height": 80,
+      "ascent": 23,
+      "chars": [
+        "\ue12a"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/waters_1.png",
+      "height": 80,
+      "ascent": 23,
+      "chars": [
+        "\ue12b"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/waters_2.png",
+      "height": 80,
+      "ascent": -57,
+      "chars": [
+        "\ue12c"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/waters_3.png",
+      "height": 80,
+      "ascent": -57,
+      "chars": [
+        "\ue12d"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/waters_4.png",
+      "height": 80,
+      "ascent": -137,
+      "chars": [
+        "\ue12e"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/waters_5.png",
+      "height": 80,
+      "ascent": -137,
+      "chars": [
+        "\ue12f"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/water_0.png",
+      "height": 80,
+      "ascent": 23,
+      "chars": [
+        "\ue130"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/water_1.png",
+      "height": 80,
+      "ascent": 23,
+      "chars": [
+        "\ue131"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/water_2.png",
+      "height": 80,
+      "ascent": -57,
+      "chars": [
+        "\ue132"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/water_3.png",
+      "height": 80,
+      "ascent": -57,
+      "chars": [
+        "\ue133"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/water_4.png",
+      "height": 80,
+      "ascent": -137,
+      "chars": [
+        "\ue134"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/water_5.png",
+      "height": 80,
+      "ascent": -137,
+      "chars": [
+        "\ue135"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/top_0.png",
+      "height": 80,
+      "ascent": 23,
+      "chars": [
+        "\ue136"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/top_1.png",
+      "height": 80,
+      "ascent": 23,
+      "chars": [
+        "\ue137"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/top_2.png",
+      "height": 80,
+      "ascent": -57,
+      "chars": [
+        "\ue138"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/top_3.png",
+      "height": 80,
+      "ascent": -57,
+      "chars": [
+        "\ue139"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/top_4.png",
+      "height": 80,
+      "ascent": -137,
+      "chars": [
+        "\ue13a"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/top_5.png",
+      "height": 80,
+      "ascent": -137,
+      "chars": [
+        "\ue13b"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/tournament_0.png",
+      "height": 80,
+      "ascent": 23,
+      "chars": [
+        "\ue13c"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/tournament_1.png",
+      "height": 80,
+      "ascent": 23,
+      "chars": [
+        "\ue13d"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/tournament_2.png",
+      "height": 80,
+      "ascent": -57,
+      "chars": [
+        "\ue13e"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/tournament_3.png",
+      "height": 80,
+      "ascent": -57,
+      "chars": [
+        "\ue13f"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/tournament_4.png",
+      "height": 80,
+      "ascent": -137,
+      "chars": [
+        "\ue140"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/tournament_5.png",
+      "height": 80,
+      "ascent": -137,
+      "chars": [
+        "\ue141"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/cafe_0.png",
+      "height": 80,
+      "ascent": 23,
+      "chars": [
+        "\ue142"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/cafe_1.png",
+      "height": 80,
+      "ascent": 23,
+      "chars": [
+        "\ue143"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/cafe_2.png",
+      "height": 80,
+      "ascent": -57,
+      "chars": [
+        "\ue144"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/cafe_3.png",
+      "height": 80,
+      "ascent": -57,
+      "chars": [
+        "\ue145"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/cafe_4.png",
+      "height": 80,
+      "ascent": -137,
+      "chars": [
+        "\ue146"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/cafe_5.png",
+      "height": 80,
+      "ascent": -137,
+      "chars": [
+        "\ue147"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/vine_0.png",
       "height": 18,
       "ascent": -40,
       "chars": [
-        "\ue034"
+        "\ue160"
       ]
     },
     {
       "type": "bitmap",
-      "file": "arbuzik:font/fishing/sprout_2.png",
-      "height": 18,
-      "ascent": -4,
-      "chars": [
-        "\ue035"
-      ]
-    },
-    {
-      "type": "bitmap",
-      "file": "arbuzik:font/fishing/sprout_3.png",
+      "file": "arbuzik:font/fishing/vine_1.png",
       "height": 18,
       "ascent": -40,
       "chars": [
-        "\ue036"
+        "\ue161"
       ]
     },
     {
       "type": "bitmap",
-      "file": "arbuzik:font/fishing/sprout_3.png",
+      "file": "arbuzik:font/fishing/vine_2.png",
       "height": 18,
+      "ascent": -22,
+      "chars": [
+        "\ue162"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/vine_3.png",
+      "height": 18,
+      "ascent": -58,
+      "chars": [
+        "\ue163"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/bloom_0_0.png",
+      "height": 36,
       "ascent": -4,
       "chars": [
-        "\ue037"
+        "\ue170"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/bloom_0_1.png",
+      "height": 36,
+      "ascent": -58,
+      "chars": [
+        "\ue171"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/plant_0_0.png",
+      "height": 72,
+      "ascent": -4,
+      "chars": [
+        "\ue180"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/plant_0_1.png",
+      "height": 72,
+      "ascent": -4,
+      "chars": [
+        "\ue181"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/plant_0_2.png",
+      "height": 72,
+      "ascent": -4,
+      "chars": [
+        "\ue182"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/plant_0_3.png",
+      "height": 72,
+      "ascent": -4,
+      "chars": [
+        "\ue183"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/plant_0_4.png",
+      "height": 72,
+      "ascent": -4,
+      "chars": [
+        "\ue184"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/bloom_1_0.png",
+      "height": 36,
+      "ascent": -4,
+      "chars": [
+        "\ue172"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/bloom_1_1.png",
+      "height": 36,
+      "ascent": -58,
+      "chars": [
+        "\ue173"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/plant_1_0.png",
+      "height": 72,
+      "ascent": -4,
+      "chars": [
+        "\ue188"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/plant_1_1.png",
+      "height": 72,
+      "ascent": -4,
+      "chars": [
+        "\ue189"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/plant_1_2.png",
+      "height": 72,
+      "ascent": -4,
+      "chars": [
+        "\ue18a"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/plant_1_3.png",
+      "height": 72,
+      "ascent": -4,
+      "chars": [
+        "\ue18b"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/plant_1_4.png",
+      "height": 72,
+      "ascent": -4,
+      "chars": [
+        "\ue18c"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/bloom_2_0.png",
+      "height": 36,
+      "ascent": -4,
+      "chars": [
+        "\ue174"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/bloom_2_1.png",
+      "height": 36,
+      "ascent": -58,
+      "chars": [
+        "\ue175"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/plant_2_0.png",
+      "height": 72,
+      "ascent": -4,
+      "chars": [
+        "\ue190"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/plant_2_1.png",
+      "height": 72,
+      "ascent": -4,
+      "chars": [
+        "\ue191"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/plant_2_2.png",
+      "height": 72,
+      "ascent": -4,
+      "chars": [
+        "\ue192"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/plant_2_3.png",
+      "height": 72,
+      "ascent": -4,
+      "chars": [
+        "\ue193"
+      ]
+    },
+    {
+      "type": "bitmap",
+      "file": "arbuzik:font/fishing/plant_2_4.png",
+      "height": 72,
+      "ascent": -4,
+      "chars": [
+        "\ue194"
       ]
     }
   ]
