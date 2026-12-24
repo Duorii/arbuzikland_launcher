@@ -12,6 +12,7 @@ import fun.arbuzikland.client.net.CafeActionPayload;
 import fun.arbuzikland.client.net.CafeGlyphsPayload;
 import fun.arbuzikland.client.net.CafeStatePayload;
 import fun.arbuzikland.client.net.HelpGlyphsPayload;
+import fun.arbuzikland.client.net.NavGlyphsPayload;
 import fun.arbuzikland.client.net.MusicGlyphsPayload;
 import fun.arbuzikland.client.net.MenuStatePayload;
 import fun.arbuzikland.client.net.RestartPayload;
@@ -60,6 +61,9 @@ public final class ArbuzikClient implements ClientModInitializer {
         // метка для плагина меню: есть рисунки окон /help и /recept (см. HelpGlyphsPayload)
         PayloadTypeRegistry.playS2C().register(HelpGlyphsPayload.ID, HelpGlyphsPayload.CODEC);
         ClientPlayNetworking.registerGlobalReceiver(HelpGlyphsPayload.ID, (payload, context) -> { });
+        // и ещё одна: есть карточки нового окна /menu (см. NavGlyphsPayload)
+        PayloadTypeRegistry.playS2C().register(NavGlyphsPayload.ID, NavGlyphsPayload.CODEC);
+        ClientPlayNetworking.registerGlobalReceiver(NavGlyphsPayload.ID, (payload, context) -> { });
         // метка для плагина рыбалки: есть рисунки рыбного кафе (см. CafeGlyphsPayload)
         PayloadTypeRegistry.playS2C().register(CafeGlyphsPayload.ID, CafeGlyphsPayload.CODEC);
         ClientPlayNetworking.registerGlobalReceiver(CafeGlyphsPayload.ID, (payload, context) -> { });

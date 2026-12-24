@@ -11,7 +11,8 @@ import net.minecraft.text.Text;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * Скриншоты окон /help и /recept плагина ArbuzikLand_Menu на настоящем сервере (ARBUZIK_HELP_SERVER=адрес).
+ * Скриншоты окон /menu, /help и /recept плагина ArbuzikLand_Menu на настоящем сервере (ARBUZIK_HELP_SERVER=адрес).
+ * ARBUZIK_MENU_ONLY=1 — снять только /menu.
  * Заодно проверяет, что сервер открыл именно наши окна, а клики по вкладкам и стрелкам работают.
  */
 public class HelpScreenshots implements FabricClientGameTest {
@@ -43,6 +44,29 @@ public class HelpScreenshots implements FabricClientGameTest {
         });
         sleep(4);
 
+        menu();
+        if (System.getenv("ARBUZIK_MENU_ONLY") == null) help();
+        ctx.runOnClient(mc -> {
+            mc.world.disconnect(Text.literal("Готово"));
+            mc.disconnect(new TitleScreen(), false);
+        });
+        ctx.waitFor(mc -> mc.world == null);
+    }
+
+    private void menu() {
+        command("menu", "Навигация");
+        shot("menu", -1);
+        shot("menu-hover", 13);
+        shot("menu-hover-label", 40);
+        // карточка нажимается целиком: щёлкаем по подписи, а не по значку
+        click(40);
+        ctx.waitFor(mc -> !(mc.currentScreen instanceof HandledScreen<?> s && plain(s.getTitle()).contains("Навигация")), 20 * 5);
+        command("menu", "Навигация");
+        click(49);
+        ctx.waitFor(mc -> mc.currentScreen == null, 20 * 5);
+    }
+
+    private void help() {
         command("help", "Помощь · Главное");
         shot("main", -1);
         shot("main-hover", 11);
@@ -61,13 +85,6 @@ public class HelpScreenshots implements FabricClientGameTest {
         shot("recept-result", 15);
         shot("recept-ingredient", 1);
         shot("recept-pick", 39);
-        command("menu", "Навигация");
-        shot("menu", -1);
-        ctx.runOnClient(mc -> {
-            mc.world.disconnect(Text.literal("Готово"));
-            mc.disconnect(new TitleScreen(), false);
-        });
-        ctx.waitFor(mc -> mc.world == null);
     }
 
     private void command(String cmd, String title) {
