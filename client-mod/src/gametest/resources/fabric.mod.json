@@ -5,7 +5,7 @@
   "name": "Arbuzik Land Client — скриншот-тесты",
   "environment": "client",
   "entrypoints": {
-    "fabric-client-gametest": ["fun.arbuzikland.client.test.PauseMenuScreenshots", "fun.arbuzikland.client.test.ChatScreenshots", "fun.arbuzikland.client.test.AuctionScreenshots", "fun.arbuzikland.client.test.FishingVideo", "fun.arbuzikland.client.test.PvpScreenshots", "fun.arbuzikland.client.test.ExchangeScreenshots", "fun.arbuzikland.client.test.ModerationScreenshots", "fun.arbuzikland.client.test.WelcomeScreenshots", "fun.arbuzikland.client.test.HelpScreenshots", "fun.arbuzikland.client.test.CafeScreenshots", "fun.arbuzikland.client.test.SkillTreeScreenshots", "fun.arbuzikland.client.test.QuestsScreenshots", "fun.arbuzikland.client.test.MusicScreenshots", "fun.arbuzikland.client.test.FishingScreenshots", "fun.arbuzikland.client.test.FriendsScreenshots", "fun.arbuzikland.client.test.LauncherModeTest"]
+    "fabric-client-gametest": ["fun.arbuzikland.client.test.PauseMenuScreenshots", "fun.arbuzikland.client.test.ChatScreenshots", "fun.arbuzikland.client.test.AuctionScreenshots", "fun.arbuzikland.client.test.FishingVideo", "fun.arbuzikland.client.test.PvpScreenshots", "fun.arbuzikland.client.test.ExchangeScreenshots", "fun.arbuzikland.client.test.ModerationScreenshots", "fun.arbuzikland.client.test.WelcomeScreenshots", "fun.arbuzikland.client.test.HelpScreenshots", "fun.arbuzikland.client.test.CafeScreenshots", "fun.arbuzikland.client.test.SkillTreeScreenshots", "fun.arbuzikland.client.test.QuestsScreenshots", "fun.arbuzikland.client.test.MusicScreenshots", "fun.arbuzikland.client.test.FriendsScreenshots", "fun.arbuzikland.client.test.LauncherModeTest"]
   },
   "depends": { "arbuzik-client": "*", "fabric-client-gametest-api-v1": "*" }
 }
