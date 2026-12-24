@@ -27,6 +27,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.text.Text;
+import net.minecraft.util.DyeColor;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
@@ -38,7 +39,7 @@ import java.util.Map;
 
 /**
  * Окно друзей (Esc → «Друзья» или /friends): заявки, друзья, приглашение по нику и из списка игроков, выключатель
- * подсветки брони. Списки приходят в arbuzik:hud, нажатия уходят в arbuzik:hud_action, решает всё сервер.
+ * и цвет кожаной брони друзей. Списки приходят в arbuzik:hud, нажатия уходят в arbuzik:hud_action, решает всё сервер.
  * Координаты — дизайн-пиксели макета 1920×1080.
  */
 public class FriendsScreen extends Screen {
@@ -47,6 +48,8 @@ public class FriendsScreen extends Screen {
     private static final float LEFT = 380, LEFT_W = 640, LEFT_H = 548;
     private static final float RIGHT = 1056, RIGHT_W = 484, INVITE_H = 64, ONLINE_Y = 408, ONLINE_H = 412;
     private static final float ARMOR_Y = 846, ARMOR_H = 92;
+    /** Кружки цветов: центр первого и шаг. */
+    private static final float DYE_X = 1118, DYE_STEP = 38;
 
     private static final int DARK = 0xFF120C1D, EDGE = 0xFF4B3A68, CARD = 0xFF2A1E3E, CREAM = 0xFFFFF1E2, SOFT = 0xFFB8A6CC;
     private static final int RED = 0xFFD93450, GREEN = 0xFF2F9A5B, AMBER = 0xFFFFC46B;
@@ -281,15 +284,16 @@ public class FriendsScreen extends Screen {
         bar(ui, RIGHT + RIGHT_W + 6, ONLINE_Y, ONLINE_H, onlineScroll, onlineMax);
     }
 
+    /** Внизу: броня друзей кожаная или своя, и каким цветом её красить. */
     private void armor(Ui ui) {
         boolean on = ClientConfig.get().friendArmor;
+        DyeColor color = FriendArmor.color();
         float w = W - 80;
         boolean hot = inside(LEFT, ARMOR_Y, w, ARMOR_H);
-        ui.panel(LEFT, ARMOR_Y, w, ARMOR_H, 20, hot ? 0xFF33254B : CARD, on ? Colors.alpha(FriendArmor.COLOR, 0.8f) : EDGE, 2);
-        if (on) ui.glow(LEFT + 54, ARMOR_Y + ARMOR_H / 2, 46, 40, Colors.alpha(FriendArmor.COLOR, 0.45f));
-        ui.item(new ItemStack(Items.IRON_CHESTPLATE), LEFT + 26, ARMOR_Y + 18, 56);
-        ui.text("Подсветка брони друзей", LEFT + 108, ARMOR_Y + 34, Font.TEXT, 25, CREAM, 0);
-        ui.text("Броня друзей светится зелёным, чтобы не задеть своих. Видишь только ты", LEFT + 108, ARMOR_Y + 63, Font.TEXT, 19, SOFT, 0);
+        ui.panel(LEFT, ARMOR_Y, w, ARMOR_H, 20, hot ? 0xFF33254B : CARD, on ? Colors.lerp(0xFF000000 | color.getEntityColor(), 0xFFFFFFFF, 0.15f) : EDGE, 2);
+        ui.item(on ? FriendArmor.leather(false) : new ItemStack(Items.IRON_CHESTPLATE), LEFT + 26, ARMOR_Y + 18, 56);
+        ui.text("Друзья в кожаной броне", LEFT + 108, ARMOR_Y + 34, Font.TEXT, 25, CREAM, 0);
+        ui.text("Броня друзей видна тебе кожаной, цвет выбери справа", LEFT + 108, ARMOR_Y + 63, Font.TEXT, 19, SOFT, 0);
         float p = spring("armor", on ? 1 : 0), sx = LEFT + w - 26 - 76, sy = ARMOR_Y + ARMOR_H / 2;
         ui.round(sx, sy - 20, 76, 40, 20, Colors.lerp(0xFF4B3A68, Colors.RIND_DEEP, p));
         ui.circle(sx + 20 + 36 * p, sy, 15, CREAM);
@@ -297,6 +301,21 @@ public class FriendsScreen extends Screen {
             ClientConfig.get().friendArmor = !on;
             ClientConfig.save();
         }));
+        // выбор цвета заодно включает подмену: иначе непонятно, почему ничего не поменялось
+        DyeColor[] dyes = DyeColor.values();
+        for (int i = 0; i < dyes.length; i++) {
+            DyeColor dye = dyes[i];
+            float cx = DYE_X + i % 8 * DYE_STEP, cy = sy + (i / 8 == 0 ? -19 : 19);
+            boolean picked = on && dye == color, over = inside(cx - 19, cy - 19, DYE_STEP, DYE_STEP);
+            if (picked || over) ui.circle(cx, cy, 17, picked ? CREAM : 0x80FFF1E2);
+            ui.circle(cx, cy, 14, CARD);
+            ui.circle(cx, cy, picked ? 12.5f : 13.5f, Colors.alpha(0xFF000000 | dye.getEntityColor(), on || over ? 1 : 0.45f));
+            hits.add(new Hit(cx - 19, cy - 19, DYE_STEP, DYE_STEP, () -> {
+                ClientConfig.get().friendArmor = true;
+                ClientConfig.get().friendArmorColor = dye.getId();
+                ClientConfig.save();
+            }));
+        }
     }
 
     // ------------------------------------------------------------------ детали
