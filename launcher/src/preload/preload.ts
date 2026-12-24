@@ -34,6 +34,9 @@ const api: ArbuzikApi = {
   },
   auth: {
     current: () => invoke('auth:current'),
+    accounts: () => invoke('auth:accounts'),
+    switchTo: (n) => invoke('auth:switch', n),
+    remove: (n) => invoke('auth:remove', n),
     nickFree: (n) => invoke('auth:nickFree', n),
     login: (n, p) => invoke('auth:login', n, p),
     register: (n, p, e) => invoke('auth:register', n, p, e),

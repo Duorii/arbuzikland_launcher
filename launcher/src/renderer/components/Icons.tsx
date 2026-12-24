@@ -19,6 +19,8 @@ export const IconGear = I(<><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.
 export const IconHeart = I(<path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8Z" />);
 export const IconMin = I(<path d="M5 12h14" />);
 export const IconClose = I(<path d="M6 6l12 12M18 6 6 18" />);
+export const IconPlus = I(<path d="M12 5v14M5 12h14" />);
+export const IconChevrons = I(<path d="m8 10 4-4 4 4M8 14l4 4 4-4" />);
 export const IconPlay = I(<path d="M7 4.5v15a1 1 0 0 0 1.5.9l12-7.5a1 1 0 0 0 0-1.8l-12-7.5A1 1 0 0 0 7 4.5Z" fill="currentColor" stroke="none" />);
 export const IconRefresh = I(<><path d="M21 12a9 9 0 1 1-2.6-6.4L21 8" /><path d="M21 3v5h-5" /></>);
 export const IconDownload = I(<><path d="M12 3v12M7 10l5 5 5-5" /><path d="M5 21h14" /></>);

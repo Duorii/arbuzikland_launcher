@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ApiResult } from '../../shared/ipc';
 
 export function useApi<T>(fn: () => Promise<ApiResult<T>>, deps: unknown[] = [], refreshMs = 0) {
@@ -6,9 +6,13 @@ export function useApi<T>(fn: () => Promise<ApiResult<T>>, deps: unknown[] = [],
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
+  const last = useRef(0);
+
   const load = useCallback(async () => {
+    const id = ++last.current;
     setLoading(true);
     const r = await fn().catch(() => ({ ok: false, error: 'IPC error' }) as ApiResult<T>);
+    if (id !== last.current) return; // уже ушёл более новый запрос, например для другого аккаунта
     if (r.ok) {
       setData(r.data ?? null);
       setError(null);

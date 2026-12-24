@@ -96,7 +96,7 @@ button { font: inherit; color: inherit; }
 .winbtn svg { width: 14px; height: 14px; }
 
 /* ---------- сайдбар ---------- */
-.sidebar { display: flex; flex-direction: column; gap: 14px; padding: 12px 14px 18px 14px; min-height: 0; }
+.sidebar { position: relative; z-index: 2; display: flex; flex-direction: column; gap: 14px; padding: 12px 14px 18px 14px; min-height: 0; }
 .nav { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 8px; border-radius: var(--r-xl); background: var(--glass); border: 1px solid var(--glass-border); backdrop-filter: blur(18px) saturate(140%); box-shadow: var(--shadow); }
 .nav__pill {
   position: absolute; left: 8px; right: 8px; top: 0; height: 48px; border-radius: var(--r-lg);
@@ -122,6 +122,42 @@ button { font: inherit; color: inherit; }
 .mini-profile__avatar { width: 36px; height: 36px; border-radius: 11px; background: linear-gradient(135deg, var(--rind), #2e8a57); display: grid; place-items: center; font-family: var(--font-head); font-size: 15px; color: #10261a; image-rendering: pixelated; overflow: hidden; }
 .mini-profile__name { font-weight: 800; font-size: 14px; line-height: 1.2; }
 .mini-profile__rank { font-size: 12px; color: var(--muted); }
+.mini-profile__name, .mini-profile__rank { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mini-profile > svg { width: 18px; height: 18px; flex: none; color: var(--muted); }
+.mini-profile:hover > svg, .mini-profile[aria-expanded='true'] > svg { color: var(--text); }
+
+/* Меню аккаунтов: открывается над карточкой и шире панели, чтобы длинный ник помещался. */
+.accounts { position: relative; }
+.accounts__menu {
+  position: absolute; left: 0; bottom: calc(100% + 8px); width: 292px; padding: 8px;
+  border-radius: var(--r-md); background: #1f1829; border: 1px solid var(--glass-border); box-shadow: 0 24px 60px -16px rgba(8, 4, 16, 0.9);
+  transform-origin: 40px 100%; animation: accounts-in 0.18s var(--ease) both;
+}
+@keyframes accounts-in { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: none; } }
+.accounts__title { padding: 6px 10px 8px; font-size: 13px; font-weight: 700; color: var(--muted); }
+.accounts__list { display: flex; flex-direction: column; gap: 2px; max-height: 288px; overflow-y: auto; }
+.accounts__row { display: flex; align-items: center; border-radius: var(--r-md); }
+.accounts__row:hover, .accounts__row:focus-within { background: rgba(255, 246, 236, 0.07); }
+.accounts__pick, .accounts__add {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 0; border-radius: var(--r-md);
+  background: transparent; text-align: left; cursor: pointer;
+}
+.accounts__pick:disabled { cursor: default; }
+.accounts__pick > svg { width: 18px; height: 18px; flex: none; color: var(--rind); }
+.accounts__pick .mini-profile__avatar, .mini-profile .mini-profile__avatar { flex: none; }
+.accounts__row--busy { opacity: 0.55; }
+.accounts__remove { width: 32px; height: 32px; margin-right: 8px; flex: none; border: 0; border-radius: 10px; background: transparent; color: var(--muted); display: grid; place-items: center; cursor: pointer; }
+.accounts__remove:hover { background: rgba(255, 90, 110, 0.16); color: #ff8b99; }
+.accounts__remove svg { width: 14px; height: 14px; }
+.accounts__ask { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: var(--r-md); background: rgba(255, 90, 110, 0.1); font-size: 13px; }
+.accounts__ask b { font-size: 14px; overflow-wrap: anywhere; }
+.accounts__ask .row { gap: 8px; }
+.accounts__ask .btn { flex: 1; }
+.accounts__add { width: 100%; margin-top: 6px; font-weight: 800; }
+.accounts__add:hover { background: rgba(255, 246, 236, 0.07); }
+.accounts__add span { width: 36px; height: 36px; flex: none; border-radius: 11px; border: 1px dashed rgba(255, 246, 236, 0.28); display: grid; place-items: center; color: var(--lantern-2); }
+.accounts__add svg { width: 18px; height: 18px; }
+.accounts .form-error { margin: 6px 0 0; font-size: 13px; }
 
 /* ---------- кнопки ---------- */
 .btn {

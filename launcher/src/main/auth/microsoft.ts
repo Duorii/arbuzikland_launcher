@@ -4,7 +4,6 @@ import type { AddressInfo } from 'node:net';
 import { net, shell } from 'electron';
 import { CONFIG } from '../../shared/config';
 import { HttpError } from './http';
-import { clearMicrosoftToken, getMicrosoftToken, setMicrosoftToken } from './tokenStore';
 
 /**
  * Вход владельца лицензии: Microsoft → Xbox Live → Minecraft.
@@ -126,17 +125,16 @@ export async function signIn(): Promise<{ session: MinecraftSession; refresh: st
   return { session: await minecraftSession(t.access), refresh: t.refresh };
 }
 
-/** Тихий вход перед запуском игры. null — лицензия на этом компьютере не подключена или отозвана. */
-export async function savedSession(): Promise<MinecraftSession | null> {
-  const refresh = getMicrosoftToken();
-  if (!refresh || !CONFIG.microsoftClientId) return null;
+/** Тихий вход перед запуском игры. null — лицензия отозвана. keep сохраняет новый токен вместо использованного. */
+export async function savedSession(refresh: string, keep: (token: string | null) => void): Promise<MinecraftSession | null> {
+  if (!CONFIG.microsoftClientId) return null;
   try {
     const t = await exchange({ grant_type: 'refresh_token', refresh_token: refresh });
-    setMicrosoftToken(t.refresh);
+    keep(t.refresh);
     return await minecraftSession(t.access);
   } catch (e) {
     if (e instanceof HttpError && e.code === 'microsoft_rejected') {
-      clearMicrosoftToken();
+      keep(null);
       return null;
     }
     throw e;

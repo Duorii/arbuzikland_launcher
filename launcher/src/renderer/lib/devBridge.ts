@@ -1,11 +1,10 @@
-import type { ArbuzikApi, NewsItem, PlayState, Settings, UpdateState, WipeInfo } from '../../shared/ipc';
+import type { Account, ArbuzikApi, NewsItem, PlayState, Settings, UpdateState, WipeInfo } from '../../shared/ipc';
 
 /** Мок моста для разработки интерфейса в браузере (без Electron). В прод-сборку не попадает. */
 export function createDevBridge(): ArbuzikApi {
   const wait = (ms = 250) => new Promise((r) => setTimeout(r, ms));
   const days = (n: number) => new Date(Date.now() + n * 86400000).toISOString();
   let licence = false;
-  let logged = new URLSearchParams(location.search).get('auth') !== '0';
   let settings: Settings = { memoryMb: 4096, width: 1280, height: 720, fullscreen: false, animatedBackground: true, motion: true, lang: 'ru', closeOnLaunch: false, closeToTray: true };
   let play: PlayState = { phase: 'idle' };
   const listeners = new Set<(s: PlayState) => void>();
@@ -30,7 +29,22 @@ export function createDevBridge(): ArbuzikApi {
     { id: 'n4', kind: 'news', title: 'Кастомная рыбалка: 40 новых рыб', date: days(-12), body: 'Ловите редкую **ледяную форель** в замёрзших озёрах.' },
   ];
   const ok = <T,>(data: T) => ({ ok: true, data });
-  const account = { name: 'Arbuzik', uuid: '0f5e2b6c7d8e4f00a1b2c3d4e5f60718', rank: 'Арбузный лорд', rankColor: '#ff5a6e' };
+  const demo: Account = { name: 'Arbuzik', uuid: '0f5e2b6c7d8e4f00a1b2c3d4e5f60718', rank: 'Арбузный лорд', rankColor: '#ff5a6e' };
+  // ?auth=0 — никто не вошёл; ?accounts=1 — один аккаунт в списке, иначе несколько (у последнего вход устарел).
+  const q = new URLSearchParams(location.search);
+  let saved: (Account & { expired: boolean })[] =
+    q.get('auth') === '0' ? [] : [demo, { ...demo, name: 'Morozny_Fermer', rank: 'Рыцарь', rankColor: '#9ad7ff' }, { ...demo, name: 'Vika', rank: 'Крестьянин', rankColor: '#5fd08a', expired: true }].slice(0, q.get('accounts') === '1' ? 1 : 3).map((a) => ({ expired: false, ...a }));
+  let active: string | undefined = saved[0]?.name;
+  const current = () => saved.find((a) => a.name === active) ?? null;
+  const enter = (name: string) => {
+    saved = [...saved.filter((a) => a.name !== name), { ...demo, name, expired: false }];
+    active = name;
+    return { ok: true, account: current()! };
+  };
+  const remove = (name: string | undefined) => {
+    saved = saved.filter((a) => a.name !== name);
+    if (active === name) active = undefined;
+  };
   let fs = false;
   // ?update=downloading | ready — посмотреть окно обновления.
   const upd = new URLSearchParams(location.search).get('update');
@@ -53,17 +67,24 @@ export function createDevBridge(): ArbuzikApi {
       copyText: async (t) => console.info('copy', t),
     },
     auth: {
-      current: async () => (logged ? account : null),
+      current: async () => current(),
+      accounts: async () => saved.map((a) => ({ ...a, active: a.name === active })),
+      switchTo: async (n) => {
+        await wait(300);
+        const a = saved.find((x) => x.name === n);
+        if (!a || a.expired) return { ok: false, error: 'Вход устарел — введите пароль ещё раз', expired: true };
+        active = n;
+        return { ok: true, account: a };
+      },
+      remove: async (n) => remove(n),
       nickFree: async (n) => (await wait(200), n.toLowerCase() !== 'arbuzik'),
-      login: async (n) => (await wait(400), (logged = true), { ok: true, account: { ...account, name: n } }),
-      register: async (n) => (await wait(400), (logged = true), { ok: true, account: { ...account, name: n } }),
-      loginMicrosoft: async () => (await wait(400), (logged = true), { ok: true, account }),
+      login: async (n) => (await wait(400), enter(n)),
+      register: async (n) => (await wait(400), enter(n)),
+      loginMicrosoft: async () => (await wait(400), enter(demo.name)),
       linkMicrosoft: async () => (await wait(400), (licence = true), ok(null)),
       unlinkMicrosoft: async () => ((licence = false), ok(null)),
-      logout: async () => {
-        logged = false;
-      },
-      logoutAll: async () => ((logged = false), ok(null)),
+      logout: async () => remove(active),
+      logoutAll: async () => (remove(active), ok(null)),
       sessions: async () => ok([
         { id: 's1', device: 'Windows 11 · Arbuzik Land Client', ip: '91.***.***.12', lastSeen: days(0), current: true },
         { id: 's2', device: 'Сайт · Chrome', ip: '91.***.***.12', lastSeen: days(-1), current: false },
@@ -83,9 +104,9 @@ export function createDevBridge(): ArbuzikApi {
         return ok(wipe);
       },
       profile: async () => (await wait(300), ok({
-        name: account.name, licence, createdAt: '2023-06-14T12:00:00Z',
+        name: active ?? '', licence, createdAt: '2023-06-14T12:00:00Z',
         game: {
-          name: account.name, uuid: account.uuid, online: true, updatedAt: Date.now(), rank: 'Чародей', rankColor: '#ffd38a', rankIcon: 'rune', coins: 18450, slices: 1280, claims: 3,
+          name: active ?? '', uuid: demo.uuid, online: true, updatedAt: Date.now(), rank: 'Чародей', rankColor: '#ffd38a', rankIcon: 'rune', coins: 18450, slices: 1280, claims: 3,
           stats: { playtime: 22464000, distance: 48210000, jumps: 81200, deaths: 42, mobKills: 3120, playerKills: 17, mined: 128400, crafted: 9100, damageDealt: 482000, damageTaken: 96000, fish: 1204, trades: 310 },
         },
         links: [{ id: 'telegram', title: 'Telegram', linked: true, handle: '@arbuzik' }, { id: 'discord', title: 'Discord', linked: false }, { id: 'email', title: 'E-mail', linked: true, handle: 'a***@mail.ru' }],

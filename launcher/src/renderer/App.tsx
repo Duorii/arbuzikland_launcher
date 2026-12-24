@@ -1,8 +1,9 @@
 import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
-import type { Account, AppInfo, PlayState, Profile as ProfileData, Settings as S, UpdateState } from '../shared/ipc';
+import type { Account, AppInfo, PlayState, Profile as ProfileData, SavedAccountInfo, Settings as S, UpdateState } from '../shared/ipc';
 import { bridge } from './lib/bridge';
 import { I18nProvider } from './lib/i18n';
 import { useApi } from './lib/useApi';
+import { AccountMenu } from './components/AccountMenu';
 import { Background } from './components/Background';
 import { Sidebar, type Tab } from './components/Sidebar';
 import { TitleBar } from './components/TitleBar';
@@ -23,7 +24,12 @@ export function App({ info, initialSettings }: { info: AppInfo; initialSettings:
   const [tab, setTab] = useState<Tab>('home');
   const [settings, setSettings] = useState<S>(initialSettings);
   const [account, setAccount] = useState<Account | null>(null);
-  const [authOpen, setAuthOpen] = useState(false);
+  const [saved, setSaved] = useState<SavedAccountInfo[]>([]);
+  /** Вход при запуске ещё проверяется: показываем сохранённый аккаунт, а не «Войти». */
+  const [booting, setBooting] = useState(true);
+  const [menuOpen, setMenuOpen] = useState(false);
+  /** Окно входа: null — закрыто, строка — ник, который подставить. */
+  const [authNick, setAuthNick] = useState<string | null>(null);
   const [play, setPlay] = useState<PlayState>({ phase: 'idle' });
   const [update, setUpdate] = useState<UpdateState>({ status: 'idle' });
   const [afterLogin, setAfterLogin] = useState<(() => void) | null>(null);
@@ -42,11 +48,19 @@ export function App({ info, initialSettings }: { info: AppInfo; initialSettings:
   // После смены аккаунта на миг остаются данные прежнего — их не показываем.
   const mine = profile.data?.name.toLowerCase() === account?.name.toLowerCase() ? profile.data : null;
 
+  const reloadSaved = useCallback(async () => {
+    const list = await bridge().auth.accounts();
+    setSaved(list);
+    if (!list.some((a) => a.active)) setAccount(null); // вход мог устареть, пока лаунчер был открыт
+  }, []);
+  // Профиль приносит скин и ранг: обновляем список и после него.
+  useEffect(() => void reloadSaved(), [reloadSaved, account, profile.data, menuOpen]);
+
   useEffect(() => {
     const offGame = bridge().game.onState(setPlay);
     const offUpd = bridge().updater.onState(setUpdate);
     void bridge().updater.state().then(setUpdate);
-    void bridge().auth.current().then(setAccount);
+    void bridge().auth.current().then(setAccount).finally(() => setBooting(false));
     // При старте — тихая проверка файлов: кнопка покажет «Играть» или «Обновить».
     void bridge().game.state().then((s) => (s.phase === 'idle' ? bridge().game.check() : s)).then(setPlay);
     return () => {
@@ -74,7 +88,23 @@ export function App({ info, initialSettings }: { info: AppInfo; initialSettings:
   const requireLogin = (then: () => void) => {
     if (account) return then();
     setAfterLogin(() => then);
-    setAuthOpen(true);
+    if (saved.length) setMenuOpen(true);
+    else setAuthNick('');
+  };
+  const closeMenu = () => {
+    setMenuOpen(false);
+    setAfterLogin(null);
+  };
+  const enter = (a: Account) => {
+    setAccount(a);
+    setAuthNick(null);
+    setMenuOpen(false);
+    afterLogin?.();
+    setAfterLogin(null);
+  };
+  const loggedOut = () => {
+    setAccount(null);
+    setTab((x) => (x === 'profile' ? 'home' : x));
   };
 
   const onPlay = () => requireLogin(() => void bridge().game.play().then(setPlay));
@@ -87,7 +117,25 @@ export function App({ info, initialSettings }: { info: AppInfo; initialSettings:
         <div className="app">
           <TitleBar instance={info.instance} />
           <div className="app__body">
-            <Sidebar tab={tab} onTab={onTab} account={account} profile={mine} onLogin={() => setAuthOpen(true)} />
+            <Sidebar tab={tab} onTab={onTab}>
+              <AccountMenu
+                account={account ?? (booting ? (saved.find((a) => a.active) ?? null) : null)}
+                profile={mine}
+                saved={saved}
+                open={menuOpen}
+                onOpen={() => setMenuOpen(true)}
+                onClose={closeMenu}
+                onEnter={enter}
+                onSignIn={(nick) => {
+                  setMenuOpen(false); // afterLogin остаётся: «Играть» сработает и после ввода пароля
+                  setAuthNick(nick);
+                }}
+                onRemoved={(name) => {
+                  if (name === account?.name) loggedOut();
+                  void reloadSaved();
+                }}
+              />
+            </Sidebar>
             <main className="content">
               {featuresSeen && <Features active={tab === 'features'} />}
               <div className="content__page" key={tab}>
@@ -96,12 +144,10 @@ export function App({ info, initialSettings }: { info: AppInfo; initialSettings:
               {tab === 'profile' && account && (
                 <Suspense fallback={null}>
                 <Profile
+                  key={account.name}
                   account={account}
                   profile={{ ...profile, data: mine }}
-                  onLoggedOut={() => {
-                    setAccount(null);
-                    setTab('home');
-                  }}
+                  onLoggedOut={loggedOut}
                 />
                 </Suspense>
               )}
@@ -111,18 +157,14 @@ export function App({ info, initialSettings }: { info: AppInfo; initialSettings:
             </main>
           </div>
         </div>
-        {authOpen && (
+        {authNick !== null && (
           <AuthModal
+            nick={authNick}
             onClose={() => {
-              setAuthOpen(false);
+              setAuthNick(null);
               setAfterLogin(null);
             }}
-            onDone={(a) => {
-              setAccount(a);
-              setAuthOpen(false);
-              afterLogin?.();
-              setAfterLogin(null);
-            }}
+            onDone={enter}
           />
         )}
         <UpdateModal update={update} gameRunning={play.phase === 'running'} />

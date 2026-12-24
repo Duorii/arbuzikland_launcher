@@ -7,10 +7,10 @@ import { useI18n } from '../lib/i18n';
 import { Modal } from '../components/Modal';
 import { MicrosoftLogo, Watermelon } from '../components/Icons';
 
-export function AuthModal({ onClose, onDone }: { onClose: () => void; onDone: (a: Account) => void }) {
+export function AuthModal({ nick = '', onClose, onDone }: { /** Ник, для которого нужен только пароль. */ nick?: string; onClose: () => void; onDone: (a: Account) => void }) {
   const { t } = useI18n();
   const [mode, setMode] = useState<'login' | 'register'>('login');
-  const [name, setName] = useState('');
+  const [name, setName] = useState(nick);
   const [password, setPassword] = useState('');
   const [password2, setPassword2] = useState('');
   const [email, setEmail] = useState('');
@@ -85,7 +85,7 @@ export function AuthModal({ onClose, onDone }: { onClose: () => void; onDone: (a
         </div>
         <div className="field">
           <label htmlFor="name">{t('auth.name')}</label>
-          <input id="name" className="input" autoFocus autoComplete="username" maxLength={16} value={name} aria-invalid={name.length > 0 && !nameOk} onChange={(e) => setName(e.target.value.trim())} />
+          <input id="name" className="input" autoFocus={!nick} autoComplete="username" maxLength={16} value={name} aria-invalid={name.length > 0 && !nameOk} onChange={(e) => setName(e.target.value.trim())} />
           {mode === 'register' && (
             <span className={`hint${free === null ? '' : free ? ' hint--ok' : ' hint--no'}`} role="status">
               {t(free === null ? 'auth.hint.name' : free ? 'auth.nick.free' : 'auth.nick.taken')}
@@ -94,7 +94,7 @@ export function AuthModal({ onClose, onDone }: { onClose: () => void; onDone: (a
         </div>
         <div className="field">
           <label htmlFor="pw">{t('auth.password')}</label>
-          <input id="pw" className="input" type="password" autoComplete={mode === 'login' ? 'current-password' : 'new-password'} maxLength={128} value={password} onChange={(e) => setPassword(e.target.value)} />
+          <input id="pw" className="input" type="password" autoFocus={!!nick} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} maxLength={128} value={password} onChange={(e) => setPassword(e.target.value)} />
           {mode === 'register' && <span className="hint">{t('auth.hint.password')}</span>}
         </div>
         {mode === 'register' && (
