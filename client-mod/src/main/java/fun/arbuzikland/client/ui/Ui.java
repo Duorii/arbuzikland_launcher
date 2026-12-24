@@ -62,6 +62,11 @@ public final class Ui {
         return tex("pix/i_" + name);
     }
 
+    /** Слой цветной иконки статистики 64×64 из textures/gui/stat/ (нарезает tools/gen_stat_icons.py). */
+    public static Identifier stat(String name) {
+        return tex("stat/" + name);
+    }
+
     /** Значки рангов и ролей (их рисует плагин рангов, лежат в textures/item/ranks/). */
     private static final java.util.Set<String> RANK_ICONS = java.util.Set.of("sprout", "sword", "shield", "scroll", "rune",
             "youtube", "tiktok", "twitch", "admin", "moder", "helper");
