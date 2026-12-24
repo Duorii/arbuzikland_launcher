@@ -24,8 +24,10 @@ public final class ClientConfig {
     /** Автокачество: при низком FPS меню само уменьшает снег и частицы. */
     public boolean fxAuto = true;
 
-    /** Подсвечивать броню друзей (выключатель в окне друзей). */
+    /** Показывать броню друзей кожаной (выключатель в окне друзей). */
     public boolean friendArmor = true;
+    /** Каким красителем покрашена эта кожа: имя из игры, например lime или light_blue. */
+    public String friendArmorColor = "lime";
 
     /** Тема меню паузы: arbuz, lamp или rind (см. ui.Theme). */
     public String menuTheme = "arbuz";

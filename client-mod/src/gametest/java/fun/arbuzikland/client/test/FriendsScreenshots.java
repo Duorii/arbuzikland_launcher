@@ -19,7 +19,7 @@ import org.lwjgl.glfw.GLFW;
 import java.util.function.Predicate;
 
 /**
- * Окно друзей и подсветка брони на настоящем сервере с плагином ArbuzikLand_Hud (ARBUZIK_FRIENDS_SERVER=адрес).
+ * Окно друзей и их кожаная броня на настоящем сервере с плагином ArbuzikLand_Hud (ARBUZIK_FRIENDS_SERVER=адрес).
  * Кроме игрока там должны быть боты: Arbuzinka (в броне, сама принимает заявки), Alex (в такой же броне, заявки
  * не принимает) и Kotik (зовёт вошедшего игрока в друзья); Lunar раньше заходил, но сейчас не в игре.
  */
@@ -45,6 +45,10 @@ public class FriendsScreenshots implements FabricClientGameTest {
                 new ServerInfo("Arbuzik Land", addr, ServerInfo.ServerType.OTHER), false, null));
         ctx.waitFor(mc -> mc.world != null && mc.player != null && mc.currentScreen == null, 20 * 90);
         resize(1920, 1080);
+        ctx.runOnClient(mc -> { // настройки могли остаться от прошлого прогона
+            ClientConfig.get().friendArmor = true;
+            ClientConfig.get().friendArmorColor = "lime";
+        });
         wait(mc -> HudState.friendRequests.contains("Kotik"));
         shot("armor-before");
 
@@ -74,14 +78,18 @@ public class FriendsScreenshots implements FabricClientGameTest {
 
         ctx.setScreen(() -> null);
         shot("armor-on");
-        ctx.runOnClient(mc -> mc.reloadResources());
-        sleep(8);
-        shot("armor-after-reload");
 
         command("friends");
         wait(mc -> mc.currentScreen instanceof FriendsScreen);
+        click(1118 + 38 * 6, 911); // второй ряд, седьмой: красный
+        check(ctx.computeOnClient(mc -> ClientConfig.get().friendArmorColor).equals("red"), "цвет не выбрался");
+        shot("color");
+        ctx.setScreen(() -> null);
+        shot("armor-red");
+        command("friends");
+        wait(mc -> mc.currentScreen instanceof FriendsScreen);
         click(900, 892);
-        check(!ctx.computeOnClient(mc -> ClientConfig.get().friendArmor), "подсветка не выключилась");
+        check(!ctx.computeOnClient(mc -> ClientConfig.get().friendArmor), "кожаная броня не выключилась");
         shot("armor-switch-off");
         ctx.setScreen(() -> null);
         shot("armor-off");
