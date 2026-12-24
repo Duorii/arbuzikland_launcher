@@ -205,6 +205,13 @@ arbuzikland-plugins/ArbuzikLand_Menu. Мод регистрирует пусто
 Скриншоты на настоящем сервере: `ARBUZIK_MUSIC_SERVER=localhost:25566 ARBUZIK_MUSIC_URL=<ссылка на короткий трек>
 ./gradlew runClientGameTest` (с тем же JVM-свойством).
 
+### Рамки голограмм (плагин ArbuzikLand_Core)
+
+Рамки вокруг топов (`online`, `kills`, `fishing`, `tournament`) — шрифт `font/holo.json`, по 4 куска на рамку в
+`textures/font/holo/`. Их собирает `python3 tools/gen_holo_frames.py` из картинок `tools/holo_frames/`: там же цвет и
+прозрачность фона (`FRAMES`, `ALPHA`). Мод регистрирует пустой канал `arbuzik:holo`; игроки без него видят только текст.
+Размеры рамки (`TOP`, `PAD_TOP`, число строк) продублированы в `HologramFrame` ядра, менять их надо вместе.
+
 ### Что ещё меняет мод (этап 2)
 
 - Esc: без «Игроков онлайн» и без выхода в главное меню (на сервере — «Переподключиться» / «Остаться» / «Закрыть игру»).
