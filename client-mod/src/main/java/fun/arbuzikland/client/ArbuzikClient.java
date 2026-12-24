@@ -19,7 +19,10 @@ import fun.arbuzikland.client.net.RestartPayload;
 import fun.arbuzikland.client.hud.RestartToast;
 import fun.arbuzikland.client.hud.CombatHud;
 import fun.arbuzikland.client.net.PvpPayload;
+import fun.arbuzikland.client.net.QuestsActionPayload;
+import fun.arbuzikland.client.net.QuestsStatePayload;
 import fun.arbuzikland.client.screen.CafeScreen;
+import fun.arbuzikland.client.screen.QuestsScreen;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -71,6 +74,10 @@ public final class ArbuzikClient implements ClientModInitializer {
         PayloadTypeRegistry.playS2C().register(CafeStatePayload.ID, CafeStatePayload.CODEC);
         PayloadTypeRegistry.playC2S().register(CafeActionPayload.ID, CafeActionPayload.CODEC);
         ClientPlayNetworking.registerGlobalReceiver(CafeStatePayload.ID, (payload, context) -> CafeScreen.apply(payload.json()));
+        // задания Деда Арбузыча (ArbuzikLand_Quests): окно с картинками (см. QuestsScreen)
+        PayloadTypeRegistry.playS2C().register(QuestsStatePayload.ID, QuestsStatePayload.CODEC);
+        PayloadTypeRegistry.playC2S().register(QuestsActionPayload.ID, QuestsActionPayload.CODEC);
+        ClientPlayNetworking.registerGlobalReceiver(QuestsStatePayload.ID, (payload, context) -> QuestsScreen.apply(payload.json()));
         // метка для плагина музыки: есть рисунки окна /music (см. MusicGlyphsPayload)
         PayloadTypeRegistry.playS2C().register(MusicGlyphsPayload.ID, MusicGlyphsPayload.CODEC);
         ClientPlayNetworking.registerGlobalReceiver(MusicGlyphsPayload.ID, (payload, context) -> { });

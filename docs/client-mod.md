@@ -169,6 +169,34 @@ arbuzikland-plugins/ArbuzikLand_Menu. Мод регистрирует пусто
 Проверка и скриншоты на настоящем сервере (игроку нужен op при входе, на сервере — мирная сложность):
 `ARBUZIK_CAFE_SERVER=localhost:25566 ./gradlew runClientGameTest` (с тем же JVM-свойством).
 
+### Задания (плагин ArbuzikLand_Quests)
+
+Окно `screen/QuestsScreen`: слева Дед Арбузыч в своём дворике, справа вкладки и карточки с картинками. Прогресс и награды
+считает плагин, мод только рисует присланное и сообщает о нажатиях. Оба канала несут одну строку (VarInt длина + JSON в UTF-8).
+
+- `arbuzik:quests_state` (S2C), разбор в `data/QuestsState`:
+
+  | Поле | Что значит |
+  |---|---|
+  | `near`, `npc` | игрок рядом с Дедом и может отдать предметы; id Деда в мире (нет, если открыли командой) |
+  | `coins`, `slices` | кошелёк игрока |
+  | `bonus` | подарок дня: `coins, state` |
+  | `quests[]` | `key, kind (daily, weekly, special), name, text, scene, icon, amount, done, state, coins, slices, carried, until` |
+  | `left` | миллисекунд до новых заданий: `daily, weekly` |
+  | `open`, `note` | открыть окно (без него пакет только обновляет открытое); реплика Деда |
+
+  `state`: 0 — в процессе, 1 — готово, 2 — награда получена. `icon`: `item:…`, `entity:…` или `fish:…`. `carried` есть только
+  у заданий «принеси». `{"close": true}` закрывает окно.
+- `arbuzik:quests_action` (C2S, до 512 символов): `{"action": "claim", "key": …}`, `{"action": "deliver", "key": …}`,
+  `{"action": "bonus"}`, `{"action": "close"}`.
+
+Фоны карточек (`scene` — имя файла) лежат в `textures/gui/quests/`, их рисует `tools/gen_quest_scenes.py`. Кроме них можно
+указать любой предмет или моба игры, поэтому для новых заданий в `quests.yml` обновлять мод не нужно. У кого канала
+`arbuzik:quests_state` нет, тому плагин открывает сундук.
+
+Проверка и скриншоты на настоящем сервере (op при входе, мирная сложность, пустая база заданий):
+`ARBUZIK_QUESTS_SERVER=localhost:25566 ./gradlew runClientGameTest` (с тем же JVM-свойством).
+
 ### Студия пластинок (плагин ArbuzikLand_Music)
 
 Фон и кнопки окна `/music` — `font/music.json` и `item/music/`, подписи — шрифты `font/menu_line0…9.json`. Файлы
