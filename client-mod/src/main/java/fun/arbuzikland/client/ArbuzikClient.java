@@ -13,13 +13,17 @@ import fun.arbuzikland.client.net.CafeGlyphsPayload;
 import fun.arbuzikland.client.net.CafeStatePayload;
 import fun.arbuzikland.client.net.FishingTreeGlyphsPayload;
 import fun.arbuzikland.client.net.HelpGlyphsPayload;
+import fun.arbuzikland.client.net.NavGlyphsPayload;
 import fun.arbuzikland.client.net.MusicGlyphsPayload;
 import fun.arbuzikland.client.net.MenuStatePayload;
 import fun.arbuzikland.client.net.RestartPayload;
 import fun.arbuzikland.client.hud.RestartToast;
 import fun.arbuzikland.client.hud.CombatHud;
 import fun.arbuzikland.client.net.PvpPayload;
+import fun.arbuzikland.client.net.QuestsActionPayload;
+import fun.arbuzikland.client.net.QuestsStatePayload;
 import fun.arbuzikland.client.screen.CafeScreen;
+import fun.arbuzikland.client.screen.QuestsScreen;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -61,6 +65,9 @@ public final class ArbuzikClient implements ClientModInitializer {
         // метка для плагина меню: есть рисунки окон /help и /recept (см. HelpGlyphsPayload)
         PayloadTypeRegistry.playS2C().register(HelpGlyphsPayload.ID, HelpGlyphsPayload.CODEC);
         ClientPlayNetworking.registerGlobalReceiver(HelpGlyphsPayload.ID, (payload, context) -> { });
+        // и ещё одна: есть карточки нового окна /menu (см. NavGlyphsPayload)
+        PayloadTypeRegistry.playS2C().register(NavGlyphsPayload.ID, NavGlyphsPayload.CODEC);
+        ClientPlayNetworking.registerGlobalReceiver(NavGlyphsPayload.ID, (payload, context) -> { });
         // метка для плагина рыбалки: есть рисунки рыбного кафе (см. CafeGlyphsPayload)
         PayloadTypeRegistry.playS2C().register(CafeGlyphsPayload.ID, CafeGlyphsPayload.CODEC);
         ClientPlayNetworking.registerGlobalReceiver(CafeGlyphsPayload.ID, (payload, context) -> { });
@@ -71,6 +78,10 @@ public final class ArbuzikClient implements ClientModInitializer {
         PayloadTypeRegistry.playS2C().register(CafeStatePayload.ID, CafeStatePayload.CODEC);
         PayloadTypeRegistry.playC2S().register(CafeActionPayload.ID, CafeActionPayload.CODEC);
         ClientPlayNetworking.registerGlobalReceiver(CafeStatePayload.ID, (payload, context) -> CafeScreen.apply(payload.json()));
+        // задания Деда Арбузыча (ArbuzikLand_Quests): окно с картинками (см. QuestsScreen)
+        PayloadTypeRegistry.playS2C().register(QuestsStatePayload.ID, QuestsStatePayload.CODEC);
+        PayloadTypeRegistry.playC2S().register(QuestsActionPayload.ID, QuestsActionPayload.CODEC);
+        ClientPlayNetworking.registerGlobalReceiver(QuestsStatePayload.ID, (payload, context) -> QuestsScreen.apply(payload.json()));
         // метка для плагина музыки: есть рисунки окна /music (см. MusicGlyphsPayload)
         PayloadTypeRegistry.playS2C().register(MusicGlyphsPayload.ID, MusicGlyphsPayload.CODEC);
         ClientPlayNetworking.registerGlobalReceiver(MusicGlyphsPayload.ID, (payload, context) -> { });

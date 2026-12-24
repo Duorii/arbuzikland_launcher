@@ -216,6 +216,11 @@ public class PauseMenuScreenshots implements FabricClientGameTest {
             waitReal(ctx, 2.0);
             ctx.takeScreenshot("stats");
 
+            if (System.getenv("ARBUZIK_STATS_VIDEO") != null) {
+                recordStats(ctx);
+                return;
+            }
+
             // 5. Настройки и графика (ванильные экраны в арбузной коже)
             ctx.getInput().setCursorPos(960, 300);
             ctx.runOnClient(mc -> mc.setScreen(new OptionsScreen(null, mc.options)));
@@ -469,6 +474,28 @@ public class PauseMenuScreenshots implements FabricClientGameTest {
         frames(ctx, 0.6);
         ctx.getInput().pressKey(GLFW.GLFW_KEY_ESCAPE);      // вернуться в игру
         frames(ctx, 0.4);
+        Anim.fakeClock = -1;
+    }
+
+    /** Иконки статистики: сначала в покое, потом мышка обходит все 12 плиток. */
+    private static void recordStats(ClientGameTestContext ctx) {
+        ctx.getInput().setCursorPos(1210, 60);
+        Anim.fakeClock = 100;
+        ctx.setScreen(() -> new ArbuzStatsScreen(null));
+        ctx.waitForScreen(ArbuzStatsScreen.class);
+        frames(ctx, 2.2);
+        for (int i = 0; i < 12; i++) {
+            ctx.getInput().setCursorPos(80 + (i % 4) * 280 + 131, 150 + (i / 4) * 214 + 98);
+            frames(ctx, 0.9);
+        }
+        ctx.setScreen(() -> new GameMenuScreen(true));
+        ctx.waitForScreen(PauseScreen.class);
+        frames(ctx, 1.0);
+        int[][] tiles = {{1554, 339}, {1746, 339}, {1554, 399}, {1746, 399}};
+        for (int[] t : tiles) {
+            ctx.getInput().setCursorPos(t[0], t[1]);
+            frames(ctx, 0.8);
+        }
         Anim.fakeClock = -1;
     }
 
