@@ -14,7 +14,7 @@ import fun.arbuzikland.client.net.CafeStatePayload;
 import fun.arbuzikland.client.net.FishingTreeGlyphsPayload;
 import fun.arbuzikland.client.net.HelpGlyphsPayload;
 import fun.arbuzikland.client.net.NavGlyphsPayload;
-import fun.arbuzikland.client.net.HoloGlyphsPayload;
+import fun.arbuzikland.client.net.HoloNeonPayload;
 import fun.arbuzikland.client.net.MusicGlyphsPayload;
 import fun.arbuzikland.client.net.MenuStatePayload;
 import fun.arbuzikland.client.net.RestartPayload;
@@ -86,9 +86,9 @@ public final class ArbuzikClient implements ClientModInitializer {
         // метка для плагина музыки: есть рисунки окна /music (см. MusicGlyphsPayload)
         PayloadTypeRegistry.playS2C().register(MusicGlyphsPayload.ID, MusicGlyphsPayload.CODEC);
         ClientPlayNetworking.registerGlobalReceiver(MusicGlyphsPayload.ID, (payload, context) -> { });
-        // метка для ядра: есть рамки голограмм (см. HoloGlyphsPayload)
-        PayloadTypeRegistry.playS2C().register(HoloGlyphsPayload.ID, HoloGlyphsPayload.CODEC);
-        ClientPlayNetworking.registerGlobalReceiver(HoloGlyphsPayload.ID, (payload, context) -> { });
+        // метка для ядра: есть рамки голограмм (см. HoloNeonPayload)
+        PayloadTypeRegistry.playS2C().register(HoloNeonPayload.ID, HoloNeonPayload.CODEC);
+        ClientPlayNetworking.registerGlobalReceiver(HoloNeonPayload.ID, (payload, context) -> { });
 
         PayloadTypeRegistry.playS2C().register(RestartPayload.ID, RestartPayload.CODEC);
         ClientPlayNetworking.registerGlobalReceiver(RestartPayload.ID, (payload, context) -> RestartToast.apply(payload.json()));

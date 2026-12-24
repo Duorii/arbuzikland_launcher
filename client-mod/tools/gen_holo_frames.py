@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
-"""Рамки голограмм с топами (ArbuzikLand_Core, /голограмма), шрифт arbuzik:holo.
+"""Неоновые рамки голограмм (ArbuzikLand_Core, /голограмма), шрифт arbuzik:holo.
 
-Рисунок — по картинке-примеру пользователя: tools/holo_frames/*.png это её доски, выпрямленные в прямоугольник.
-Здесь из них берутся детали (уголки, планки, верхнее украшение, камень снизу) и собираются рамки нужной высоты,
-симметричные и без текста. Два пикселя картинки = один пиксель текста голограммы.
+Сама рамка (ступенчатые уголки, светящаяся линия, полупрозрачное поле) рисуется здесь, значки и украшения
+лежат в tools/holo_parts/ — вырезаны с картинки-примера. Два пикселя картинки = один пиксель текста.
 
-Глиф не больше 256×256, поэтому рамка разрезана на четыре; строку из них собирает HologramFrame в ArbuzikLand_Core,
-размеры (WIDTH, TOP, PAD_TOP, строки) повторены там же.
+Глиф не больше 256×256, поэтому рамка разрезана на четыре; строку из них собирает HologramFrame в ArbuzikLand_Core.
+Числа TOP + PAD_TOP, LINES и коды символов повторены там же, менять вместе.
 Запуск: python3 client-mod/tools/gen_holo_frames.py [предпросмотр.png]
 """
 import json
@@ -14,189 +13,141 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 
 HERE = Path(__file__).resolve().parent
 ASSETS = HERE.parent / "src/main/resources/assets/arbuzik"
 
-SRC_X, SRC_Y = 24, 90       # угол планки на выпрямленных картинках
-ALPHA = 0x70                # фон внутри: заметно прозрачный, но текст читается и на небе, и на снегу
+WIDTH, HEIGHT = 420, 330    # по внешнему краю светящейся линии
+SIDE = 12                   # поля вокруг: контур, свечение, искры
+TOP, BOTTOM = 22, 16
+PAD_TOP = 24                # от линии до верха текста
+STEP, STEPS = 10, 3         # ступеньки уголка
+RAIL, OUTLINE = 4, 6
+ALPHA = 0x78                # поле: мир сквозь него виден, а текст читается и на небе, и на снегу
+DARK = (0x12, 0x10, 0x22)
 
-WIDTH = 420                 # планка снаружи
-SIDE = 12                   # уголки выступают за планку
-TOP = 84                    # место под украшение
-BOTTOM = 16
-PAD_TOP, PAD_BOTTOM = 24, 28  # от края планки до текста
-LINE = 20
-
-CORNER = 66
-RAIL = 20                   # планка с контуром
-
-# имя, исходник, строк текста, украшение (x0, x1 на исходнике), первый символ, фон в тон рамке
+# имя, первый символ, цвет линии, цвет поля, детали: (файл, x, y от угла линии)
 FRAMES = [
-    ("online", "online", 13, (118, 338), 0xE000, (0x3A, 0x24, 0x10)),
-    ("kills", "kills", 13, (118, 340), 0xE004, (0x40, 0x0C, 0x18)),
-    ("fishing", "fishing", 13, (118, 340), 0xE008, (0x06, 0x34, 0x44)),
-    ("tournament", "fishing", 11, (118, 340), 0xE00C, (0x06, 0x34, 0x44)),
+    ("online", 0xE010, (0xBE, 0x62, 0xFF), (0x1C, 0x14, 0x38), [("hourglass", 34, 13), ("crystals", 177, 294)]),
+    ("kills", 0xE014, (0xFF, 0x44, 0x68), (0x2C, 0x0E, 0x20), [("skull_red", 34, 13), ("heart", 119, 296)]),
+    ("fishing", 0xE018, (0x46, 0xF0, 0xC0), (0x08, 0x26, 0x30), [("hook", 32, 11), ("waves", 136, 294)]),
+    ("tournament", 0xE01C, (0x4F, 0xE3, 0xF2), (0x0A, 0x20, 0x34),
+     [("hook_cup", 17, 13), ("medal1", 26, 91), ("medal2", 26, 151), ("medal3", 26, 211), ("waves_line", 70, 264)]),
+    ("deaths", 0xE020, (0xFF, 0x58, 0x92), (0x26, 0x10, 0x26), [("skull", 58, 13), ("grave", 89, 290)]),
+    ("slices", 0xE024, (0x5C, 0xF0, 0x8C), (0x0A, 0x28, 0x22), [("slice", 40, 15), ("melons", 77, 292)]),
 ]
 
-
-# камень снизу у примера стоит не ровно посередине
-GEM_SHIFT = {"online": 4, "kills": 0, "fishing": -5}
-
-LEFTOVERS = {
-    "online": [(53, 338, 90, 374), (264, 105, 283, 112)],
-    "kills": [(62, 338, 90, 372), (68, 338, 90, 374), (251, 106, 266, 112)],
-    "fishing": [(54, 338, 92, 370), (76, 338, 92, 372)],
-}
+W, H = WIDTH + 2 * SIDE, TOP + HEIGHT + BOTTOM
+CX = W // 2
 
 
-def is_fill(a):
-    """Тёмно-синее поле доски, на котором у примера написан текст."""
-    r, g, b = (a[..., i].astype(int) for i in range(3))
-    return (abs(r - 50) < 16) & (abs(g - 58) < 16) & (abs(b - 90) < 20) & (b - r > 22)
+def board(grow):
+    """Поле со ступенчатыми уголками, раздутое наружу (или сжатое внутрь) на grow пикселей."""
+    m = np.zeros((H, W), bool)
+    for i in range(STEPS + 1):
+        dx, dy = i * STEP, (STEPS - i) * STEP
+        m[max(0, TOP + dy - grow):TOP + HEIGHT - dy + grow, max(0, SIDE + dx - grow):SIDE + WIDTH - dx + grow] = True
+    return m
 
 
-def components(mask):
-    """Связные куски маски (8 соседей): списки индексов (ys, xs)."""
-    seen = ~mask
-    h, w = mask.shape
-    for y0, x0 in zip(*np.nonzero(mask)):
-        if seen[y0, x0]:
-            continue
-        seen[y0, x0] = True
-        q = [(y0, x0)]
-        for y, x in q:
-            for v in range(max(0, y - 1), min(h, y + 2)):
-                for u in range(max(0, x - 1), min(w, x + 2)):
-                    if not seen[v, u]:
-                        seen[v, u] = True
-                        q.append((v, u))
-        yield tuple(np.array(q).T)
+def gaps():
+    """Разрывы линии посередине каждой стороны: точка, чёрточка, просвет под украшение."""
+    m = np.zeros((H, W), bool)
+    for y0, y1, inner in ((0, TOP + 40, 14), (TOP + HEIGHT - 40, H, 66)):
+        for sign in (-1, 1):
+            for a, b in ((0, inner), (inner + 14, inner + 20), (inner + 26, inner + 32)):
+                xs = sorted((CX + sign * a, CX + sign * b))
+                m[y0:y1, xs[0]:xs[1]] = True
+    cy = TOP + HEIGHT // 2
+    for a, b in ((-18, -12), (-6, 6), (12, 18)):
+        m[cy + a:cy + b, :SIDE + 20] = m[cy + a:cy + b, W - SIDE - 20:] = True
+    return m
 
 
-def load(name):
-    """Доска с примера, но поле внутри чистое: без текста и без тёмной полосы от травы за ней."""
-    s = np.array(Image.open(HERE / f"holo_frames/{name}.png").convert("RGBA"))
-    sw, sh = s.shape[1] - 48, s.shape[0] - 110
-    flat = (50, 58, 90, 255)
-    # полоса над нижней планкой: там сквозь доску видна трава
-    y0, y1 = SRC_Y + sh - 40, SRC_Y + sh - 17
-    band = s[y0:y1, SRC_X + 44:SRC_X + sw - 44]
-    dark = (band[..., :3].max(axis=2) < 74) & (band[..., 3] > 0)
-    band[dark] = flat
-    # буквы не касаются рамки
-    for c in components((s[..., 3] > 0) & ~is_fill(s)):
-        if c[0].min() > SRC_Y + 12 and c[0].max() < SRC_Y + sh - 14 and c[1].min() > SRC_X + 16 and c[1].max() < SRC_X + sw - 16:
-            s[c] = flat
-    # цифры «10» у нижнего уголка и точки над «й» в заголовке прилипли к рамке
-    for x0, y0, x1, y1 in LEFTOVERS[name]:
-        s[y0:y1, x0:x1] = flat
-    # обрывки соседних досок и горизонта снаружи
-    s[SRC_Y + 20:, :SRC_X - 7] = 0
-    s[SRC_Y + 20:, SRC_X + sw + 7:] = 0
-    # контур рамки тёмный: светлые пиксели снаружи от него — остатки неба и травы
-    for _ in range(3):
-        empty = np.pad(s[..., 3] == 0, 1, constant_values=True)
-        edge = empty[:-2, 1:-1] | empty[2:, 1:-1] | empty[1:-1, :-2] | empty[1:-1, 2:]
-        light = edge & (s[..., :3].max(axis=2) > 76)
-        light[:SRC_Y + 20] = False
-        s[light] = 0
-    for c in components(s[..., 3] > 0):
-        if len(c[0]) < 400 and c[0].max() > SRC_Y + 30:
-            s[c] = 0
-    return s
+def over(dst, rgb, alpha):
+    """Положить цвет поверх рисунка; dst — RGBA в float, непредумноженный."""
+    a = alpha[..., None]
+    out = a + dst[..., 3:] * (1 - a)
+    dst[..., :3] = (np.asarray(rgb, float) * a + dst[..., :3] * dst[..., 3:] * (1 - a)) / np.maximum(out, 1e-6)
+    dst[..., 3:] = out
 
 
-def clean(part, fill):
-    out = part.copy()
-    out[is_fill(part) & (part[..., 3] > 0)] = fill
-    return out
+def blur(mask, radius):
+    return np.asarray(Image.fromarray((mask * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(radius)), float) / 255
 
 
-def paste(dst, part, x, y):
-    h, w = part.shape[:2]
-    view = dst[y:y + h, x:x + w]
-    m = part[..., 3] > 0
-    view[m] = part[m]
+def build(neon, tint, parts):
+    neon = np.array(neon, float)
+    light = neon + (255 - neon) * 0.3
+    img = np.zeros((H, W, 4))
+    inside = board(-RAIL)
 
+    line = board(0) & ~inside & ~gaps()
+    # ромб из четырёх огоньков сверху
+    yy, xx = np.mgrid[:H, :W]
+    top = TOP + 1
+    gem = np.zeros((H, W), bool)
+    for dx, dy in ((-9, 0), (8, 0), (0, -8), (0, 9)):
+        ax, ay = np.abs(xx - CX - dx + .5), np.abs(yy - top - dy + .5)
+        gem |= (ax < 4) & (ay < 2) | (ax < 2) & (ay < 4)
+    # искры у уголков
+    sparks = np.zeros((H, W), bool)
+    for x, y, s in ((-2, -4, 8), (3, 9, 7)):
+        for fx in (False, True):
+            for fy in (False, True):
+                x0 = W - SIDE - x - s if fx else SIDE + x
+                y0 = TOP + HEIGHT - y - s if fy else TOP + y
+                sparks[y0:y0 + s, x0:x0 + s] = True
 
-def profile(strip, axis):
-    """Планка без случайных пятен: медиана вдоль неё."""
-    med = np.median(strip, axis=axis).astype(np.uint8)
-    med[..., 3] = np.where(med[..., 3] > 127, 255, 0)
-    return med
+    # свечение снаружи, тёмный контур, поле, свечение внутрь
+    glow = np.clip(blur(line | gem | sparks, 5) * 1.3, 0, 1)
+    over(img, neon, glow * 0.45)
+    dark = board(OUTLINE) & ~inside
+    dark |= (np.abs(xx - CX + .5) + np.abs(yy - top + .5) < 23) & ~inside
+    img[inside] = 0
+    over(img, tint, inside * (ALPHA / 255))
+    over(img, DARK, dark * 0.92)
+    over(img, neon, np.clip(blur(line | gem, 7) * 1.2, 0, 1) * (inside | dark) * 0.5)
+    over(img, neon, (line | gem) * 1.0)
+    core = board(-1) & ~board(-RAIL + 1) & ~gaps()
+    over(img, light, (core | gem) * 1.0)
+    over(img, light, sparks * 1.0)
 
-
-def build(src, lines, orn, tint):
-    fill = tint + (ALPHA,)
-    s = load(src)
-    sw, sh = s.shape[1] - 48, s.shape[0] - 110
-    h = PAD_TOP + lines * LINE + PAD_BOTTOM
-    dst = np.zeros((TOP + h + BOTTOM, WIDTH + 2 * SIDE, 4), np.uint8)
-    X, Y = SIDE, TOP
-    dst[Y + 6:Y + h - 6, X + 6:X + WIDTH - 6] = fill
-
-    o = 4                                                  # планки брать с запасом наружу
-    top = clean(profile(s[SRC_Y - o:SRC_Y + RAIL, 92:112], 1)[:, None], fill)
-    bot = clean(profile(s[SRC_Y + sh - RAIL:SRC_Y + sh + o, 100:160], 1)[:, None], fill)
-    left = clean(profile(s[170:320, SRC_X - o:SRC_X + RAIL], 0)[None], fill)
-    paste(dst, np.repeat(top, WIDTH - 40, 1), X + 20, Y - o)
-    paste(dst, np.repeat(bot, WIDTH - 40, 1), X + 20, Y + h - RAIL)
-    paste(dst, np.repeat(left, h - 40, 0), X - o, Y + 20)
-    paste(dst, np.repeat(left[:, ::-1], h - 40, 0), X + WIDTH - RAIL, Y + 20)
-
-    e = 10                                                 # выступ уголков
-    tl = clean(s[SRC_Y - e:SRC_Y + CORNER - 14, SRC_X - e:SRC_X + CORNER - 4], fill)
-    bl = clean(s[SRC_Y + sh - CORNER + 14:SRC_Y + sh + e, SRC_X - e:SRC_X + (90 if src == "fishing" else CORNER - 4)], fill)
-    for part, y in ((tl, Y - e), (bl, Y + h - CORNER + 14)):
-        # под уголком могла остаться планка: сначала вырезать угол
-        for flip in (False, True):
-            p = part[:, ::-1] if flip else part
-            x = X + WIDTH + e - p.shape[1] if flip else X - e
-            dst[y:y + p.shape[0], x:x + p.shape[1]] = 0
-            paste(dst, p, x, y)
-
-    x0, x1 = orn
-    cx = (X + WIDTH // 2) - (x1 - x0) // 2
-    part = clean(s[SRC_Y - 82:SRC_Y + RAIL, x0:x1], fill)
-    # низ планки ровный: оттуда у примера берём только середину украшения
-    part[82 + 15:, :(x1 - x0) // 2 - 21] = 0
-    part[82 + 15:, (x1 - x0) // 2 + 21:] = 0
-    paste(dst, part, cx, Y - 82)
-    gx = SRC_X + sw // 2 + GEM_SHIFT[src]
-    gem = clean(s[SRC_Y + sh - 26:SRC_Y + sh + 12, gx - 22:gx + 22], fill)
-    paste(dst, gem, X + WIDTH // 2 - 22, Y + h - 26)
-    return Image.fromarray(dst, "RGBA")
+    out = np.clip(np.dstack([img[..., :3], img[..., 3] * 255]) + .5, 0, 255).astype(np.uint8)
+    # меньше 0.1 непрозрачности игра всё равно не рисует
+    out[out[..., 3] < 26] = 0
+    res = Image.fromarray(out, "RGBA")
+    for name, x, y in parts:
+        res.alpha_composite(Image.open(HERE / f"holo_parts/{name}.png").convert("RGBA"), (SIDE + x, TOP + y))
+    return res
 
 
 def main():
     out = ASSETS / "textures/font/holo"
     out.mkdir(parents=True, exist_ok=True)
-    providers = [{"type": "space", "advances": {"\uf000": -1, "\uf001": -(WIDTH + 2 * SIDE) // 2 - 1}}]
+    assert W % 4 == 0 and H % 4 == 0 and W <= 512 and H <= 512, (W, H)
+    providers = [{"type": "space", "advances": {"\uf000": -1, "\uf001": -W // 2 - 1}}]
     made = []
-    for name, src, lines, orn, code, tint in FRAMES:
-        img = build(src, lines, orn, tint)
-        w, h = img.size
-        assert w % 4 == 0 and h % 4 == 0 and w <= 512 and h <= 512, (w, h)
+    for name, code, neon, tint, parts in FRAMES:
+        img = build(neon, tint, parts)
         made.append(img)
         for i in range(4):
-            x, y = (i % 2) * w // 2, (i // 2) * h // 2
-            tile = img.crop((x, y, x + w // 2, y + h // 2))
+            x, y = (i % 2) * W // 2, (i // 2) * H // 2
+            tile = img.crop((x, y, x + W // 2, y + H // 2))
             # ширину глифа игра считает до последнего непустого столбца; альфа 1 — непусто, но не видно
             if not tile.getpixel((tile.width - 1, 0))[3]:
                 tile.putpixel((tile.width - 1, 0), (0, 0, 0, 1))
             tile.save(out / f"{name}_{i}.png", optimize=True)
             providers.append({"type": "bitmap", "file": f"arbuzik:font/holo/{name}_{i}.png",
-                              "height": h // 4, "ascent": 7 - (i // 2) * h // 4, "chars": [chr(code + i)]})
-        print(name, w, h)
+                              "height": H // 4, "ascent": 7 - (i // 2) * H // 4, "chars": [chr(code + i)]})
     (ASSETS / "font/holo.json").write_text(json.dumps({"providers": providers}, indent=2, ensure_ascii=True) + "\n")
+    print(W, H, "верх текста:", TOP + PAD_TOP)
     if len(sys.argv) > 1:
-        w, h = made[0].size
-        sheet = Image.new("RGBA", (w * 2, h * 2), (130, 170, 255, 255))
+        sheet = Image.new("RGBA", (W * 3, H * 2), (130, 170, 255, 255))
         for i, m in enumerate(made):
-            sheet.alpha_composite(m, (w * (i % 2), h * (i // 2)))
-        sheet.resize((sheet.width * 2, sheet.height * 2), Image.NEAREST).convert("RGB").save(sys.argv[1])
+            sheet.alpha_composite(m, (W * (i % 3), H * (i // 3)))
+        sheet.convert("RGB").save(sys.argv[1])
 
 
 if __name__ == "__main__":
