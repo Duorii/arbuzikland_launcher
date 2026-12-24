@@ -311,7 +311,10 @@ public class PauseScreen extends GameMenuScreen {
             case "adv" -> () -> open(new AdvancementsScreen(client.player.networkHandler.getAdvancementHandler(), this));
             case "stats" -> () -> open(new ArbuzStatsScreen(this));
             case "exit" -> () -> setExit(true);
-            case "q_friends" -> () -> command("friends");
+            case "q_friends" -> () -> {
+                if (FriendsScreen.available()) open(new FriendsScreen(this));
+                else command("friends");
+            };
             case "q_slices" -> () -> command("slices");
             case "q_menu" -> () -> command("menu");
             case "q_hud" -> () -> open(new HudEditorScreen(this));

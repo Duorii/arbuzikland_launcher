@@ -76,6 +76,11 @@ Plugin channel `arbuzik:menu_state`, полезная нагрузка — од�
 `friendRequests` [ник], `players` {ник: {rank, rankColor, order, friend}}, а также `rank`, `subscription`,
 `wipeAt`, `season_no` (идут и в меню Esc). Клиент → сервер: `{"action":"friend_add|friend_accept|friend_deny|friend_remove","name":"Ник"}`.
 
+Окно друзей (`FriendsScreen`, Esc → «Друзья» или `/friends`) показывает эти списки и шлёт эти действия. Канал
+`arbuzik:friends` (сервер → клиент) открывает его (`{"open":true}`) и приносит ответы (`{"note":"…"}`).
+Броню игроков с `"friend": true` мод подсвечивает зелёным (`render/FriendArmor`): слой рисуется вместе с бронёй,
+сквозь стены не виден, выключатель — в окне друзей (`friendArmor` в конфиге).
+
 ### Игра из нашего лаунчера: только наш сервер
 
 Лаунчер передаёт игре адрес сервера в переменной окружения `ARBUZIK_ONLY_SERVER` (`launch.ts`, `localGame.ts`).
@@ -219,10 +224,10 @@ Vault, EssentialsX и пустая `fishing.db`): `ARBUZIK_TREE_SERVER=localhost
 
 ### Рамки голограмм (плагин ArbuzikLand_Core)
 
-Рамки вокруг топов (`online`, `kills`, `fishing`, `tournament`) — шрифт `font/holo.json`, по 4 куска на рамку в
-`textures/font/holo/`. Их собирает `python3 tools/gen_holo_frames.py` из картинок `tools/holo_frames/`: там же цвет и
-прозрачность фона (`FRAMES`, `ALPHA`). Мод регистрирует пустой канал `arbuzik:holo`; игроки без него видят только текст.
-Размеры рамки (`TOP`, `PAD_TOP`, число строк) продублированы в `HologramFrame` ядра, менять их надо вместе.
+Неоновые рамки (`online`, `kills`, `fishing`, `tournament`, `deaths`, `slices`) — шрифт `font/holo.json`, по 4 куска на
+рамку в `textures/font/holo/`. Их рисует `python3 tools/gen_holo_frames.py`: там цвета и прозрачность (`FRAMES`, `ALPHA`),
+значки и украшения лежат в `tools/holo_parts/`. Мод регистрирует пустой канал `arbuzik:holo_neon`; игроки без него видят
+только текст. Отступ сверху, число строк и символы повторены в `HologramFrame` ядра, менять их надо вместе.
 
 ### Что ещё меняет мод (этап 2)
 

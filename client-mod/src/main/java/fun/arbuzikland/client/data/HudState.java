@@ -21,7 +21,7 @@ public final class HudState {
 
     public record Danger(String name, int kills) {}
     public record Friend(String name, boolean online, String rank, int rankColor) {}
-    public record PlayerInfo(String rank, int rankColor, int order, boolean friend, String rankIcon) {}
+    public record PlayerInfo(String rank, int rankColor, int order, boolean friend, boolean requested, String rankIcon) {}
 
     public static volatile boolean received = false;
     public static volatile Long coins = null, slices = null;
@@ -80,7 +80,8 @@ public final class HudState {
                 for (Map.Entry<String, JsonElement> e : o.getAsJsonObject("players").entrySet()) {
                     JsonObject p = e.getValue().getAsJsonObject();
                     m.put(e.getKey().toLowerCase(), new PlayerInfo(s(p, "rank", null), color(s(p, "rankColor", null), 0xFF7BD389),
-                            i(p, "order"), p.has("friend") && p.get("friend").getAsBoolean(), s(p, "rankIcon", null)));
+                            i(p, "order"), p.has("friend") && p.get("friend").getAsBoolean(),
+                            p.has("requested") && p.get("requested").getAsBoolean(), s(p, "rankIcon", null)));
                 }
                 players = Map.copyOf(m);
             }
