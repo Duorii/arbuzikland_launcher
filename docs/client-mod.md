@@ -76,6 +76,11 @@ Plugin channel `arbuzik:menu_state`, полезная нагрузка — од�
 `friendRequests` [ник], `players` {ник: {rank, rankColor, order, friend}}, а также `rank`, `subscription`,
 `wipeAt`, `season_no` (идут и в меню Esc). Клиент → сервер: `{"action":"friend_add|friend_accept|friend_deny|friend_remove","name":"Ник"}`.
 
+Окно друзей (`FriendsScreen`, Esc → «Друзья» или `/friends`) показывает эти списки и шлёт эти действия. Канал
+`arbuzik:friends` (сервер → клиент) открывает его (`{"open":true}`) и приносит ответы (`{"note":"…"}`).
+Броню игроков с `"friend": true` мод подсвечивает зелёным (`render/FriendArmor`): слой рисуется вместе с бронёй,
+сквозь стены не виден, выключатель — в окне друзей (`friendArmor` в конфиге).
+
 ### Игра из нашего лаунчера: только наш сервер
 
 Лаунчер передаёт игре адрес сервера в переменной окружения `ARBUZIK_ONLY_SERVER` (`launch.ts`, `localGame.ts`).

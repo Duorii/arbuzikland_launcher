@@ -5,6 +5,7 @@ import fun.arbuzikland.client.data.ServerState;
 import fun.arbuzikland.client.data.SessionStats;
 import fun.arbuzikland.client.data.HudState;
 import fun.arbuzikland.client.hud.ArbuzHud;
+import fun.arbuzikland.client.net.FriendsPayload;
 import fun.arbuzikland.client.net.HudActionPayload;
 import fun.arbuzikland.client.net.HudPayload;
 import fun.arbuzikland.client.net.ChatGlyphsPayload;
@@ -24,12 +25,18 @@ import fun.arbuzikland.client.net.PvpPayload;
 import fun.arbuzikland.client.net.QuestsActionPayload;
 import fun.arbuzikland.client.net.QuestsStatePayload;
 import fun.arbuzikland.client.screen.CafeScreen;
+import fun.arbuzikland.client.render.FriendArmor;
+import fun.arbuzikland.client.screen.FriendsScreen;
 import fun.arbuzikland.client.screen.QuestsScreen;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.resource.v1.ResourceLoader;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.resource.ResourceType;
+import net.minecraft.resource.SynchronousResourceReloader;
+import net.minecraft.util.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -57,6 +64,10 @@ public final class ArbuzikClient implements ClientModInitializer {
         PayloadTypeRegistry.playS2C().register(HudPayload.ID, HudPayload.CODEC);
         PayloadTypeRegistry.playC2S().register(HudActionPayload.ID, HudActionPayload.CODEC);
         ClientPlayNetworking.registerGlobalReceiver(HudPayload.ID, (payload, context) -> HudState.apply(payload.json()));
+        PayloadTypeRegistry.playS2C().register(FriendsPayload.ID, FriendsPayload.CODEC);
+        ClientPlayNetworking.registerGlobalReceiver(FriendsPayload.ID, (payload, context) -> FriendsScreen.apply(payload.json()));
+        ResourceLoader.get(ResourceType.CLIENT_RESOURCES).registerReloader(Identifier.of(MOD_ID, "friend_armor"),
+                (SynchronousResourceReloader) manager -> FriendArmor.clear());
         ArbuzHud.register();
 
         // метка для плагина чата: у клиента есть глифы arbuzik-client:chat (см. ChatGlyphsPayload)

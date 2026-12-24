@@ -9,8 +9,10 @@
     "ConnectScreenMixin",
     "DisconnectedScreenAccessor",
     "DrawContextMixin",
+    "EquipmentRendererMixin",
     "HandledScreenMixin",
     "MinecraftClientMixin",
+    "PlayerEntityRendererMixin",
     "PressableWidgetMixin",
     "ScreenMixin",
     "SliderWidgetMixin"
