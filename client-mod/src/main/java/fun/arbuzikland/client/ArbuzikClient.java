@@ -9,6 +9,7 @@ import fun.arbuzikland.client.net.FriendsPayload;
 import fun.arbuzikland.client.net.HudActionPayload;
 import fun.arbuzikland.client.net.HudPayload;
 import fun.arbuzikland.client.net.ChatGlyphsPayload;
+import fun.arbuzikland.client.net.BarmanGlyphsPayload;
 import fun.arbuzikland.client.net.CafeActionPayload;
 import fun.arbuzikland.client.net.CafeGlyphsPayload;
 import fun.arbuzikland.client.net.CafeStatePayload;
@@ -90,6 +91,9 @@ public final class ArbuzikClient implements ClientModInitializer {
         // метка для плагина музыки: есть рисунки окна /music (см. MusicGlyphsPayload)
         PayloadTypeRegistry.playS2C().register(MusicGlyphsPayload.ID, MusicGlyphsPayload.CODEC);
         ClientPlayNetworking.registerGlobalReceiver(MusicGlyphsPayload.ID, (payload, context) -> { });
+        // метка для плагина бармена: есть рисунки стойки (см. BarmanGlyphsPayload)
+        PayloadTypeRegistry.playS2C().register(BarmanGlyphsPayload.ID, BarmanGlyphsPayload.CODEC);
+        ClientPlayNetworking.registerGlobalReceiver(BarmanGlyphsPayload.ID, (payload, context) -> { });
         // метка для ядра: есть рамки голограмм (см. HoloNeonPayload)
         PayloadTypeRegistry.playS2C().register(HoloNeonPayload.ID, HoloNeonPayload.CODEC);
         ClientPlayNetworking.registerGlobalReceiver(HoloNeonPayload.ID, (payload, context) -> { });
