@@ -184,6 +184,19 @@ FastLogin, ProtocolLib и authlib-injector не нужны. За Velocity/Bungee
 В `site/js/config.js` репозитория сайта поставьте `demoMode: false` и
 `statusUrl: "https://api.arbuzikland.fun/api/site/status"`. До этого кабинет показывает примерные данные и аккаунтов не создаёт.
 
+### Проверка игрока перед оплатой доната
+
+Чтобы магазин не продавал ранги на несуществующие ники, ранг ниже нынешнего и разбан, который нельзя снять:
+
+1. `openssl rand -hex 32` — это секрет.
+2. `plugins/ArbuzikLand_Core/config.yml` → `shop-check`: `enabled: true`, `secret: "…"`, затем `/arbuzik перезагрузить`.
+   Нужны ArbuzikLand_Core 1.3.0+, ArbuzikLand_Ranks 1.6.0+ и ArbuzikLand_Moderation 1.2.0+.
+3. Блок `/shop/check` уже есть в `deploy/nginx/arbuzikland.conf`: обновите файл на VPS и перезагрузите nginx.
+4. Vercel → Settings → Environment Variables (Production): `SHOP_CHECK_URL` = `https://api.arbuzikland.fun/shop/check`,
+   `SHOP_CHECK_SECRET` = тот же секрет. Разверните сайт заново.
+
+После этого, пока сервер выключен или перезагружается, оплата на сайте закрыта. Удалите обе переменные — проверка отключится.
+
 ## Проверка всей цепочки
 
 1. На сайте: кабинет → «Регистрация» → новый ник. Тот же ник в лаунчере и на сервере числится занятым.
