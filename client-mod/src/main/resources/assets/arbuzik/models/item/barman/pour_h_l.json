@@ -1,0 +1,16 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "arbuzik:item/barman/pour_h_l",
+    "layer1": "arbuzik:item/barman/pour_h_l_shine"
+  },
+  "display": {
+    "gui": {
+      "scale": [
+        1.125,
+        1.125,
+        1
+      ]
+    }
+  }
+}

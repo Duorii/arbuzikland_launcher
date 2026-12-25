@@ -223,6 +223,10 @@ Vault, EssentialsX и пустая `fishing.db`): `ARBUZIK_TREE_SERVER=localhost
 Скриншоты на настоящем сервере: `ARBUZIK_MUSIC_SERVER=localhost:25566 ARBUZIK_MUSIC_URL=<ссылка на короткий трек>
 ./gradlew runClientGameTest` (с тем же JVM-свойством).
 
+Стойка бармена (ArbuzikLand_Barman): окно — буквы U+E100… шрифта `arbuzik:barman`, полупрозрачное, как рыбалка (`ui/GlassWindow`);
+струи в трубках — предметы `barman/pour_*`, их красит цвет зелья (`custom_model_data`). Рисует `tools/gen_art.py` плагина, метка —
+канал `arbuzik:barman`. Проверка: gametest `BarmanScreenshots`, env `ARBUZIK_BARMAN_SERVER`, op при входе.
+
 ### Рамки голограмм (плагин ArbuzikLand_Core)
 
 Неоновые рамки (`online`, `kills`, `fishing`, `tournament`, `deaths`, `slices`) — шрифт `font/holo.json`, по 4 куска на
