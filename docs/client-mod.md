@@ -227,6 +227,10 @@ Vault, EssentialsX и пустая `fishing.db`): `ARBUZIK_TREE_SERVER=localhost
 струи в трубках — предметы `barman/pour_*`, их красит цвет зелья (`custom_model_data`). Рисует `tools/gen_art.py` плагина, метка —
 канал `arbuzik:barman`. Проверка: gametest `BarmanScreenshots`, env `ARBUZIK_BARMAN_SERVER`, op при входе.
 
+Случайный телепорт (ArbuzikLand_Rtp): окно с двумя порталами — буквы U+E100… шрифта `arbuzik:rtp`, стекло как у рыбалки;
+блик по ободу — анимированный предмет `rtp/ring_*`. Рисует `tools/gen_art.py` плагина, метка — канал `arbuzik:rtp`.
+Проверка: gametest `RtpScreenshots`, env `ARBUZIK_RTP_SERVER`, op при входе (на сервере нужны BetterRTP и LuckPerms).
+
 ### Рамки голограмм (плагин ArbuzikLand_Core)
 
 Неоновые рамки (`online`, `kills`, `fishing`, `tournament`, `deaths`, `slices`) — шрифт `font/holo.json`, по 4 куска на

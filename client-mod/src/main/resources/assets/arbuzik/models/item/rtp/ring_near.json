@@ -1,0 +1,15 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "arbuzik:item/rtp/ring_near"
+  },
+  "display": {
+    "gui": {
+      "scale": [
+        3.0,
+        3.0,
+        1
+      ]
+    }
+  }
+}
