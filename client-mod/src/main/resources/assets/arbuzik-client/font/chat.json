@@ -415,6 +415,69 @@
    ]
   },
   {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/chat/panel_gifts_0.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue300\ue301\ue302\ue303\ue304"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/chat/panel_gifts_1.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue308\ue309\ue30a\ue30b\ue30c"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/chat/panel_gifts_2.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue310\ue311\ue312\ue313\ue314"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/chat/panel_gifts_3.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue318\ue319\ue31a\ue31b\ue31c"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/chat/panel_gifts_4.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue320\ue321\ue322\ue323\ue324"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/chat/panel_gifts_5.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue328\ue329\ue32a\ue32b\ue32c"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/chat/panel_gifts_6.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue330\ue331\ue332\ue333\ue334"
+   ]
+  },
+  {
    "type": "space",
    "advances": {
     "\uf801": -301,

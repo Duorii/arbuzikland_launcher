@@ -1,4 +1,4 @@
-"""Плашки-панели чата (шрифт arbuzik-client:chat): приветствие при входе и карточки PvP.
+"""Плашки-панели чата (шрифт arbuzik-client:chat): приветствие при входе, карточки PvP и «Ищи подарки».
 
 Вызывается из gen_chat_glyphs.py (build() возвращает провайдеры шрифта). Отдельно:
   python3 tools/gen_chat_panels.py  → только картинки-превью в /tmp/panel_*.png
@@ -12,6 +12,7 @@
 Коды и число полос шапки должны совпадать с плагинами (Glyphs.java в ArbuzikLand_Chat, Cards.java в ArbuzikLand_PvP).
 """
 import json
+import math
 import os
 import random
 
@@ -168,10 +169,12 @@ THEMES = {
                     sparks=["#7dff9a", "#bfffd9", "#8fe6ff"]),
     "newbie": dict(bg0="#0e1730", bg1="#1b2f57", edge0="#6fb8ff", edge1="#7dffc4", accent="#7dd3ff",
                    sparks=["#9fd4ff", "#c9fff0", "#ffd36b"]),
+    "gifts": dict(bg0="#1a1230", bg1="#2b2a63", edge0="#ffc46b", edge1="#5fd08a", accent="#ffc46b",
+                  sparks=["#ffd36b", "#fff1b8", "#7dff9a", "#ff9ac0"]),
 }
 
 # имя, тема, полос в шапке
-PANELS = [("welcome", 5), ("pvp_on", 2), ("pvp_off", 2), ("newbie", 2)]
+PANELS = [("welcome", 5), ("pvp_on", 2), ("pvp_off", 2), ("newbie", 2), ("gifts", 4)]
 
 
 def background(theme, W, H, S):
@@ -272,11 +275,134 @@ def header_card(title, icon_fn, title_top, title_bottom, glow):
     return draw
 
 
+# ------------------------------------------------------------------ «Ищи подарки»: сугробы, ёлки и коробки
+
+ART = 2  # пикселей текстуры на один пиксель рисунка
+
+# коробка: цвет бумаги и ленты; первая — арбузная, как голова-подарок «arbuz» на спавне
+BOXES = {
+    "arbuz": ((58, 178, 88), (240, 60, 80)),
+    "pink": ((255, 96, 160), (255, 226, 130)),
+    "gold": ((255, 190, 60), (214, 52, 84)),
+    "blue": ((84, 150, 245), (246, 242, 255)),
+}
+
+
+def gift_box(half, kind):
+    """Коробка с лентой в изометрии: half — ширина одной боковой грани в пикселях рисунка."""
+    paper, ribbon = BOXES[kind]
+    side, bow = half + 1, half // 2 + 2
+    w, h = 2 * half + 2, half + side + bow + 2
+    img = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    px = img.load()
+    tone = lambda c, k: g.shade(c, k)
+    band = max(1, half // 5)
+    for x in range(2 * half):
+        left = x < half
+        edge = (half - 1 - x if left else x - half) // 2       # верхняя кромка крышки в этом столбце
+        front = half - 1 - edge                                # где крышка переходит в боковую грань
+        u = x if left else x - half
+        on_band = abs(u - (half - 1) / 2) <= band / 2 + 0.5
+        for y in range(edge, front):
+            # на крышке координаты граней: две диагонали ромба
+            a = (x - half) / 2 + y
+            b = y - (x - half) / 2
+            mid = (half - 1) / 2
+            cross = abs(a - mid) <= band * 0.75 or abs(b - mid) <= band * 0.75
+            px[x + 1, y + bow + 1] = tone(ribbon if cross else paper, 0.3)
+        for y in range(front, front + side):
+            lid = y - front < max(2, side // 4)
+            k = (0.02 if left else -0.28) + (0.1 if lid else 0)
+            c = tone(ribbon if on_band else paper, k)
+            if y - front == max(2, side // 4):
+                c = tone(c, -0.3)                              # тень под крышкой
+            px[x + 1, y + bow + 1] = c
+    # бант
+    d = ImageDraw.Draw(img)
+    cx, cy = half + 1, bow + half // 2
+    r = max(2, half // 3)
+    for sx in (-1, 1):
+        d.polygon([(cx, cy), (cx + sx * r, cy - r - 1), (cx + sx * (2 * r - 1), cy - r + 1), (cx + sx * (2 * r - 1), cy - 1)],
+                  fill=tone(ribbon, 0.12 if sx < 0 else -0.12))
+        d.point((cx + sx * r, cy - r + 1), fill=tone(ribbon, -0.4))
+    d.rectangle([cx - 1, cy - 2, cx, cy], fill=tone(ribbon, 0.45))
+    # тёмная обводка, как у иконок
+    out = Image.new("RGBA", (w + 2, h + 2), (0, 0, 0, 0))
+    m = img.getchannel("A")
+    for dx, dy in ((0, 1), (2, 1), (1, 0), (1, 2)):
+        paste_mask(out, m, dx, dy, g.OUTLINE)
+    out.alpha_composite(img, (1, 1))
+    return out
+
+
+def fir(height, body, snow=(236, 240, 255, 255)):
+    """Пиксельная ёлка со снегом на ярусах."""
+    w = height * 2 // 3 | 1
+    img = Image.new("RGBA", (w, height), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    c, tiers, trunk = w // 2, 3, max(2, height // 9)
+    th = (height - trunk) / tiers
+    d.rectangle([c - 1, height - trunk, c + 1, height], fill=(78, 48, 52, 255))
+    for i in reversed(range(tiers)):
+        top, reach = int(i * th * 0.86), (w // 2) * (i + 2) / (tiers + 1)
+        n = int(th * 1.28)
+        for y in range(n):
+            half = int(reach * (y + 1) / n)
+            yy = min(height - trunk, top + y)
+            d.line([(c - half, yy), (c + half, yy)], fill=body)
+            d.line([(c + max(1, half // 3), yy), (c + half, yy)], fill=g.shade(body, -0.25))
+            if y < n * 0.42:
+                d.line([(c - half, yy), (c + half // 3, yy)], fill=snow)
+    return img
+
+
+def header_gifts(img, theme, S, rnd, W, HH):
+    aw, ah = W // ART, HH // ART
+    ground = lambda x, base, amp, k, ph: int(base - amp * (math.sin(x / k + ph) + 1) / 2)
+    ramp = lambda x: min(1.0, max(0.0, (x / aw - 0.34) / 0.2))  # слева, под надписью, снег сходит на нет
+
+    # сияние за коробками
+    glow = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    ImageDraw.Draw(glow).ellipse([0.56 * W, 0.12 * HH, 0.94 * W, 1.05 * HH], fill=(255, 180, 90, 95))
+    glow = glow.filter(ImageFilter.GaussianBlur(9 * S))
+    glow.paste((0, 0, 0, 0), (0, HH, W, img.height))
+    img.alpha_composite(glow)
+
+    art = Image.new("RGBA", (aw, ah), (0, 0, 0, 0))
+    d = ImageDraw.Draw(art)
+    put = lambda im, cx, bottom: art.alpha_composite(im, (int(cx - im.width / 2), max(0, int(bottom - im.height))))
+
+    def drift(base, amp, k, ph, top, body):
+        for x in range(4, aw - 2):
+            y = int(ah - (ah - ground(x, base, amp, k, ph)) * ramp(x))
+            if y < ah:
+                d.line([(x, y), (x, ah)], fill=body)
+                d.line([(x, y), (x, min(ah, y + 1))], fill=top)
+
+    # дальний план: сугроб, ёлки и подарок, который выглядывает из-за ёлки
+    drift(ah - 13, 7, 23, 0.4, (176, 178, 226, 255), (128, 128, 190, 255))
+    for x, h in ((346, 40), (368, 52), (566, 54), (586, 42)):
+        put(fir(h, (38, 92, 88, 255)), x, ah - 12)
+    put(gift_box(15, "blue"), 548, ah - 9)
+    put(fir(46, (46, 116, 92, 255)), 527, ah - 5)
+    # ближний план: снег и три коробки, утонувшие в нём
+    put(gift_box(16, "pink"), 399, ah - 2)
+    put(gift_box(25, "arbuz"), 448, ah - 1)
+    put(gift_box(17, "gold"), 495, ah - 1)
+    drift(ah - 4, 5, 17, 2.2, (255, 255, 255, 255), (222, 226, 250, 255))
+    img.alpha_composite(art.resize((aw * ART, ah * ART), Image.NEAREST))
+
+    sparkle(img, theme, rnd, W, 3 * S, HH * 0.55, 0.62, 7, S)
+    pixel_title(img, "Ищи подарки", TEXT_X * S, 4 * S, 6, "#fff6ec", "#ffd98a", glow="#ffb04d", S=S)
+    pixel_title(img, "на спавне!", TEXT_X * S, 18 * S, 6, "#a6ffb8", "#3ed46a", glow="#4fff86", S=S)
+
+
 HEADERS = {
     "welcome": header_welcome,
     "pvp_on": header_card("PvP ON", icon_swords, "#ffd0d6", "#ff5a6e", "#ff4f6a"),
     "pvp_off": header_card("PvP OFF", icon_shield, "#d6ffe4", "#5fe08a", "#3ed46a"),
     "newbie": header_card("Защита новичка", icon_sprout, "#e2f3ff", "#7dc4ff", "#5fa8ff"),
+    "gifts": header_gifts,
 }
 
 
@@ -288,7 +414,7 @@ def panel(name, header_rows, S, plain=False):
     HH = header_rows * ROW * S
     if not plain:
         HEADERS[name](img, theme, S, random.Random(11 + len(name)), W, HH)
-    frame(img, theme, W, H, r, S, HH)
+    frame(img, theme, W, H, r, S, 0 if name == "gifts" else HH)  # у подарков шапку отделяет снег
     return img
 
 
