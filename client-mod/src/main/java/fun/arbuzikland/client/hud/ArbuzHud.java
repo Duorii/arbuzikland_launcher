@@ -89,7 +89,9 @@ public final class ArbuzHud {
         float x0 = cx - 91, y = sh - 21;
         // подложка
         ui.shadow(x0 - 1, y + 1, 184, 21, 8, 0x77060210);
-        ui.panel(x0 - 1.5f, y - 1.5f, 185, 23, 6, 0xC0130F1A, Colors.alpha(0xFFB58CD8, 0.22f), 0.75f);
+        // радиус 6.5 = радиус ячейки 4.5 + отступ 2: швы 9-slice подложки и ячеек совпадают,
+        // иначе между ними остаётся тёмная линия через все ячейки
+        ui.panel(x0 - 1.5f, y - 1.5f, 185, 23, 6.5f, 0xC0130F1A, Colors.alpha(0xFFB58CD8, 0.22f), 0.75f);
         for (int i = 0; i < 9; i++) {
             float sx = x0 + i * 20 + 0.5f;
             boolean filled = !player.getInventory().getStack(i).isEmpty();
@@ -101,7 +103,6 @@ public final class ArbuzHud {
         ui.shadow(selX, y + 0.5f, 19, 19, 7, Colors.alpha(Colors.MELON, 0.55f));
         ui.round(selX - 1, y - 0.5f, 21, 21, 5.5f, Colors.MELON);
         ui.round(selX + 0.25f, y + 0.75f, 18.5f, 18.5f, 4.5f, 0xFF2E2140);
-        ui.gradientRound(selX + 0.25f, y + 0.75f, 18.5f, 9, 4.5f, Colors.alpha(Colors.LAMP, 0.22f), Colors.alpha(Colors.LAMP, 0f));
         ui.text(Integer.toString(sel + 1), selX + 2.2f, y + 4, Font.TEXT, 4.6f, Colors.LAMP_SOFT, 0);
         ui.end();
 
