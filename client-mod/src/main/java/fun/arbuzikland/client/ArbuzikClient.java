@@ -6,6 +6,7 @@ import fun.arbuzikland.client.data.SessionStats;
 import fun.arbuzikland.client.data.HudState;
 import fun.arbuzikland.client.hud.ArbuzHud;
 import fun.arbuzikland.client.net.FriendsPayload;
+import fun.arbuzikland.client.net.GiftsPanelPayload;
 import fun.arbuzikland.client.net.HudActionPayload;
 import fun.arbuzikland.client.net.HudPayload;
 import fun.arbuzikland.client.net.ChatGlyphsPayload;
@@ -68,6 +69,9 @@ public final class ArbuzikClient implements ClientModInitializer {
         // метка для плагина чата: у клиента есть глифы arbuzik-client:chat (см. ChatGlyphsPayload)
         PayloadTypeRegistry.playS2C().register(ChatGlyphsPayload.ID, ChatGlyphsPayload.CODEC);
         ClientPlayNetworking.registerGlobalReceiver(ChatGlyphsPayload.ID, (payload, context) -> { });
+        // и ещё одна: в шрифте чата есть плашка про подарки на спавне (см. GiftsPanelPayload)
+        PayloadTypeRegistry.playS2C().register(GiftsPanelPayload.ID, GiftsPanelPayload.CODEC);
+        ClientPlayNetworking.registerGlobalReceiver(GiftsPanelPayload.ID, (payload, context) -> { });
 
         // метка для плагина меню: есть рисунки окон /help и /recept (см. HelpGlyphsPayload)
         PayloadTypeRegistry.playS2C().register(HelpGlyphsPayload.ID, HelpGlyphsPayload.CODEC);
