@@ -53,6 +53,22 @@ def _load_font():
                 cell = [[img.getpixel((rx * cw + x, ry * ch + y))[3] > 0 for x in range(cw)] for y in range(ch)]
                 w = max((x for y in range(ch) for x in range(cw) if cell[y][x]), default=-1) + 1
                 _glyphs[c] = (cell, w)
+    _title_glyphs()
+
+
+def _wide(rows):
+    """«Ш/Щ» пошире: в жирной надписи промежутки между палочками обычной буквы (1 пиксель) слипаются."""
+    stems, base = "#...#...#..", "#########.."
+    return [["#" == c for c in r] for r in [" " * 11] * (7 - rows) + [stems] * (rows - 1) + [base]]
+
+
+def _title_glyphs():
+    for sha, shcha, rows in (("Ш", "Щ", 7), ("ш", "щ", 5)):
+        cell = _wide(rows) + [[False] * 11]
+        _glyphs[sha] = (cell, 9)
+        tail = [list(r) for r in cell]
+        tail[6][9] = tail[6][10] = tail[7][10] = True   # перекладина уходит вправо, под ней хвостик
+        _glyphs[shcha] = (tail, 11)
 
 
 def text_mask(s, px, bold=True):
