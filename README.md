@@ -160,19 +160,19 @@ npm test                    # сквозной тест: аккаунты, ро�
 | Поле | Что это |
 | --- | --- |
 | `site`, `donateUrl`, `supportUrl` | ссылки сайта; донат открывается в браузере, в лаунчере платежей нет. Регистрация — прямо в лаунчере |
-| `BACKEND_HOST` | поддомен бэкенда (`api.arbuzikland.fun`): из него собираются `apiBase`, `gameUpdatesBase`, `launcherUpdatesBase` |
+| `BACKEND_HOST` | поддомен бэкенда (`api.arbuzikland.fun`): из него собираются `apiBase`, `gameUpdatesBase` |
 | `apiBase` | API сайта (`https://api.arbuzikland.fun/api`), только HTTPS |
 | `server.host`, `server.port` | адрес Minecraft-сервера (quick play при запуске). Тот же адрес — в `guard-mod/.../ArbuzikGuard.java` (`SERVER_ADDRESS`) |
 | `microsoftClientId` | ID приложения Azure для входа по лицензии; берётся из `ARBUZIK_MS_CLIENT_ID`, пусто — кнопки нет |
 | `gameUpdatesBase` | где лежит `manifest.json` клиента |
-| `manifestPublicKey` | публичный Ed25519-ключ (вывод `npm run keygen`); при сборке берётся из `ARBUZIK_MANIFEST_PUBLIC_KEY`, без него `dist:*` остановится |
+| `manifestPublicKey` | публичный Ed25519-ключ боевого сервера (`MANIFEST_PUBLIC_KEY` из `backend/.env`); переменная `ARBUZIK_MANIFEST_PUBLIC_KEY` при сборке его заменяет |
 | `downloadHosts` | хосты, с которых можно качать файлы игры |
 | `externalHosts` | хосты, которые можно открывать в браузере |
 | `socials` | соцсети. **Пустой `url` → карточка «скоро»**. `kind: 'copy'` — копирование ника (Discord `duorii`) |
 | `memory` | границы ползунка ОЗУ |
 
 Тексты вкладки «Фишки сервера» — в `launcher/src/renderer/pages/Features.tsx`, переводы интерфейса RU/EN —
-в `launcher/src/renderer/lib/i18n.tsx`. Адрес обновлений лаунчера — `publish.url` в `launcher/electron-builder.yml`.
+в `launcher/src/renderer/lib/i18n.tsx`. Откуда лаунчер обновляется — `publish` в `launcher/electron-builder.yml`.
 
 ## Ключи и секреты
 
@@ -203,16 +203,17 @@ npm run dist:linux    # → AppImage
 npm run dist:mac      # → dmg (arm64 + x64), нужна машина с macOS
 ```
 
-**Подпись кода (Windows).** Без неё SmartScreen пугает игроков, а автообновление **не установится**:
-`electron-updater` сверяет подпись установщика с `win.signtoolOptions.publisherName` из `electron-builder.yml`.
+**Подпись кода (Windows).** Сертификата пока нет: SmartScreen предупреждает игроков, а обновления проверяются только
+по SHA-512 из релиза GitHub. С сертификатом `electron-updater` сможет сверять и подпись:
 
 1. Купите сертификат подписи кода (OV или EV) у CA (Sectigo, DigiCert, Certum…).
-2. Впишите **точный CN** сертификата в `publisherName` в `electron-builder.yml`.
+2. Впишите **точный CN** сертификата в `win.signtoolOptions.publisherName` и поставьте `verifyUpdateCodeSignature: true`
+   в `electron-builder.yml`.
 3. Сборка с файлом сертификата: `set CSC_LINK=C:\path\cert.pfx` и `set CSC_KEY_PASSWORD=…`, затем `npm run dist:win`.
    Для EV-токена/облачного HSM используйте `signtoolOptions.sign` (свой скрипт) или Azure Trusted Signing (`azureSignOptions`).
 
-**Тестовый установщик** (новости зашиты, без подписи): `npm run dist:win:demo`
-→ `release/ArbuzikLandClient-Demo-Setup-<версия>.exe`. На Linux для сборки exe нужен wine (`wine64` + `wine32:i386`).
+**Тестовый установщик** «Arbuzik Land Test» (игра на localhost, новости зашиты): `npm run dist:win:demo`
+→ `release/ArbuzikLandTest-Setup.exe`. Это отдельная программа со своей папкой игры `.arbuzikland-test`. На Linux для сборки exe нужен wine (`wine64` + `wine32:i386`).
 
 macOS: нужны Apple Developer ID и нотаризация (`APPLE_ID`, `APPLE_APP_SPECIFIC_PASSWORD`, `APPLE_TEAM_ID`).
 
@@ -278,13 +279,13 @@ curl -X POST https://api.arbuzikland.fun/api/admin/wipe -H "X-Admin-Token: $ADMI
 
 ## Выпуск обновления лаунчера
 
-1. Поднимите `version` в `launcher/package.json` (semver: 1.0.0 → 1.0.1).
-2. `npm run dist:win` (подписанная сборка, см. выше).
-3. Загрузите из `launcher/release/` в `https://api.arbuzikland.fun/launcher/`:
-   `ArbuzikLandClient-Setup-<версия>.exe`, `ArbuzikLandClient-Setup-<версия>.exe.blockmap` и **последним** `latest.yml`.
-4. Лаунчеры проверяют обновления при запуске и каждые 30 минут, качают тихо и показывают
+1. Слейте изменения в `main`: GitHub Actions сам соберёт версию `1.3.<номер сборки>` и выложит два релиза.
+   `v1.3.<N>` (последний) — лаунчер игроков, его берут сайт и автообновление. `test` (пре-релиз) — «Arbuzik Land Test».
+2. **Изменился мод** (`client-mod/`, `guard-mod/`) — игроки получат его только после обновления клиента на сервере:
+   возьмите jar из релиза `v1.3.<N>` и повторите шаги из раздела выше.
+3. Лаунчеры проверяют обновления при запуске и каждые 30 минут, качают тихо и показывают
    «Доступно обновление — Перезапустить». Если игра запущена, обновление установится при выходе.
-5. Опишите изменения: `POST /api/admin/changelog {"version":"1.0.1","changes":["…"]}` — они появятся во вкладке «Новости».
+4. Опишите изменения: `POST /api/admin/changelog {"version":"1.0.1","changes":["…"]}` — они появятся во вкладке «Новости».
 
 ## Minecraft-сервер: Paper + AuthMe + ArbuzikGuard
 

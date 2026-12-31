@@ -5,11 +5,10 @@ import { log } from './log';
 import { instanceSlot } from './instance';
 
 /**
- * Автообновление лаунчера: боевая сборка — generic provider (electron-builder.yml → publish.url),
- * тестовая — GitHub Releases (electron-builder.demo.yml).
+ * Автообновление лаунчера: боевая сборка — последний релиз GitHub (electron-builder.yml → publish),
+ * тестовая — пре-релиз с тегом test (electron-builder.demo.yml).
  * Проверка при запуске и каждые 30 минут, тихая загрузка, затем окно «Доступно обновление».
- * На Windows electron-updater сверяет подпись установщика с publisherName из конфига сборки:
- * неподписанное или подписанное чужим сертификатом обновление НЕ будет установлено.
+ * Файл сверяется по SHA-512 из latest.yml того же релиза.
  */
 let state: UpdateState = { status: 'idle' };
 let win: BrowserWindow | null = null;

@@ -1,6 +1,11 @@
-# Тестовая сборка (игра на localhost, автообновление с GitHub Releases): ARBUZIK_DEMO_BUILD=1 — см. package.json → dist:win:demo
-appId: fun.arbuzikland.client
-productName: Arbuzik Land Client
+# Тестовая сборка «Arbuzik Land Test» (игра на localhost) — отдельная программа: свой ID, ярлык, настройки и папка игры,
+# поэтому стоит рядом с лаунчером игроков и не обновляется до него. Сборка: package.json → dist:win:demo
+appId: fun.arbuzikland.client.test
+productName: Arbuzik Land Test
+# От имени в package.json зависит папка настроек и кеш обновлений.
+extraMetadata:
+  name: arbuzik-land-test
+  productName: Arbuzik Land Test
 copyright: © 2023–2026 Arbuzik Land · _ontopia_
 directories:
   output: release
@@ -9,7 +14,7 @@ files:
   - dist/**/*
   - package.json
   - "!**/*.map"
-# Наши Fabric-моды (arbuzik-client), CI кладёт их в launcher/resources/mods перед сборкой.
+# Наши Fabric-моды (лаунчер игроков берёт их с сервера вместе с клиентом игры), CI кладёт их в launcher/resources/mods перед сборкой.
 extraResources:
   - from: resources/mods
     to: mods
@@ -23,21 +28,18 @@ electronFuses:
   enableEmbeddedAsarIntegrityValidation: true
   onlyLoadAppFromAsar: true
 
-# Автообновление тестовой сборки: GitHub Releases этого (публичного) репозитория.
-# CI на каждый пуш в main собирает exe и выкладывает релиз v1.2.<номер сборки> с latest.yml;
-# лаунчер при каждом запуске (и раз в 30 минут) смотрит последний релиз и обновляется сам.
+# Автообновление: CI на каждый пуш в main заменяет файлы в пре-релизе с постоянным тегом test.
+# Пре-релиз не бывает «последним релизом», поэтому ни сайт, ни лаунчер игроков его не видят.
 publish:
-  provider: github
-  owner: Duorii
-  repo: arbuzikland_launcher
-  releaseType: release
+  provider: generic
+  url: https://github.com/Duorii/arbuzikland_launcher/releases/download/test/
 
 win:
   target:
     - target: nsis
       arch: [x64]
   icon: build/icon.png
-  artifactName: ArbuzikLandClient-Demo-Setup-${version}.${ext}
+  artifactName: ArbuzikLandTest-Setup.${ext}
   # Тестовая сборка без сертификата: подпись кода не проверяется, целостность обновления
   # проверяет electron-updater по SHA-512 из latest.yml (оба файла — из релиза GitHub по HTTPS).
   verifyUpdateCodeSignature: false
@@ -48,7 +50,8 @@ nsis:
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: always
   createStartMenuShortcut: true
-  shortcutName: Arbuzik Land
+  shortcutName: Arbuzik Land Test
+  differentialPackage: false # имя файла постоянное, сравнивать не с чем
   deleteAppDataOnUninstall: false
   license: build/license_ru.txt
 

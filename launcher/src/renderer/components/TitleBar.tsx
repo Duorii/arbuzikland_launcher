@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { WindowState } from '../../shared/ipc';
+import { CONFIG } from '../../shared/config';
 import { bridge } from '../lib/bridge';
 import { useI18n } from '../lib/i18n';
 import { IconClose, IconExpand, IconMin, IconShrink, Watermelon } from './Icons';
@@ -21,7 +22,7 @@ export function TitleBar({ instance = 1 }: { instance?: number }) {
     <header className={`titlebar${win.fullscreen ? ' titlebar--fs' : ''}`} onDoubleClick={() => bridge().app.toggleMaximize()}>
       <div className="titlebar__brand">
         <Watermelon />
-        Arbuzik Land Client
+        {CONFIG.clientName}
         {instance > 1 && (
           <span className="titlebar__badge" title={t('win.instanceHint')}>
             {t('win.instance', { n: instance })}

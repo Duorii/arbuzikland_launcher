@@ -1,10 +1,11 @@
 import { app } from 'electron';
 import path from 'node:path';
+import { CONFIG } from '../shared/config';
 import { instanceSlot } from './instance';
 
-/** Папка игры: %APPDATA%/.arbuzikland (Windows), ~/.config/.arbuzikland (Linux), ~/Library/Application Support/.arbuzikland (macOS). */
+/** Папка игры (у тестовой сборки .arbuzikland-test): %APPDATA%/.arbuzikland (Windows), ~/.config/.arbuzikland (Linux), ~/Library/Application Support/.arbuzikland (macOS). */
 export function gameDir(): string {
-  return path.join(app.getPath('appData'), '.arbuzikland');
+  return path.join(app.getPath('appData'), CONFIG.gameFolder);
 }
 
 export function launcherDataDir(): string {
