@@ -1,5 +1,5 @@
 # Тестовая сборка «Arbuzik Land Test» (игра на localhost) — отдельная программа: свой ID, ярлык, настройки и папка игры,
-# поэтому стоит рядом с лаунчером игроков и не обновляется до него. Сборка: package.json → dist:win:demo
+# поэтому стоит рядом с лаунчером игроков. Сборка: package.json → dist:win:demo
 appId: fun.arbuzikland.client.test
 productName: Arbuzik Land Test
 # От имени в package.json зависит папка настроек и кеш обновлений.
@@ -14,7 +14,7 @@ files:
   - dist/**/*
   - package.json
   - "!**/*.map"
-# Наши Fabric-моды (лаунчер игроков берёт их с сервера вместе с клиентом игры), CI кладёт их в launcher/resources/mods перед сборкой.
+# Наши Fabric-моды (лаунчер игроков берёт их с сервера вместе с клиентом игры): положите в launcher/resources/mods перед сборкой.
 extraResources:
   - from: resources/mods
     to: mods
@@ -28,11 +28,8 @@ electronFuses:
   enableEmbeddedAsarIntegrityValidation: true
   onlyLoadAppFromAsar: true
 
-# Автообновление: CI на каждый пуш в main заменяет файлы в пре-релизе с постоянным тегом test.
-# Пре-релиз не бывает «последним релизом», поэтому ни сайт, ни лаунчер игроков его не видят.
-publish:
-  provider: generic
-  url: https://github.com/Duorii/arbuzikland_launcher/releases/download/test/
+# Собирается вручную и сама не обновляется.
+publish: null
 
 win:
   target:
@@ -40,9 +37,6 @@ win:
       arch: [x64]
   icon: build/icon.png
   artifactName: ArbuzikLandTest-Setup.${ext}
-  # Тестовая сборка без сертификата: подпись кода не проверяется, целостность обновления
-  # проверяет electron-updater по SHA-512 из latest.yml (оба файла — из релиза GitHub по HTTPS).
-  verifyUpdateCodeSignature: false
 
 nsis:
   oneClick: false
@@ -51,7 +45,7 @@ nsis:
   createDesktopShortcut: always
   createStartMenuShortcut: true
   shortcutName: Arbuzik Land Test
-  differentialPackage: false # имя файла постоянное, сравнивать не с чем
+  differentialPackage: false
   deleteAppDataOnUninstall: false
   license: build/license_ru.txt
 

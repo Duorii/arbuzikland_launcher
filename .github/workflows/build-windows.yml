@@ -1,19 +1,17 @@
-# Сборка Windows-установщиков Arbuzik Land на серверах GitHub.
+# Сборка Windows-установщика Arbuzik Land на серверах GitHub.
 #
-# Две программы, они ставятся рядом и друг другу не мешают:
-#   client = «Arbuzik Land Client» для игроков: play.arbuzikland.fun, аккаунты и подписанные файлы игры
-#            с api.arbuzikland.fun. Релиз v<версия>, помечен последним: его берут сайт и автообновление.
-#   test   = «Arbuzik Land Test» для разработки: сам ставит Minecraft с модами и подключается к localhost:25565.
-#            Пре-релиз с постоянным тегом test, сайт и лаунчер игроков его не видят.
+# «Arbuzik Land Client» для игроков: play.arbuzikland.fun, аккаунты и подписанные файлы игры
+# с api.arbuzikland.fun. Релиз v<версия> помечен последним: его берут сайт и автообновление.
+# Тестовый лаунчер для localhost CI не собирает, при нужде — npm run dist:win:demo на своём ПК.
 #
 # ВНИМАНИЕ: слияние в main (launcher/, моды) сразу выпускает новую версию игрокам.
-# Pull request только собирает: оба exe внизу страницы запуска, в блоке Artifacts.
+# Pull request только собирает: exe внизу страницы запуска, в блоке Artifacts.
 #
 # Моды лаунчер игроков качает с сервера, а не из установщика. Изменился мод — обновите клиент на сервере
 # (docs/OPEN-FOR-PLAYERS.md, шаг 6); jar лежат в релизе v<версия>.
 #
 # Код закрыт, установщики открыты: если задан секрет DOWNLOADS_TOKEN, релизы дополнительно выкладываются
-#   в публичный репозиторий DOWNLOADS_REPO (только exe, без кода), и лаунчеры берут обновления оттуда.
+#   в публичный репозиторий DOWNLOADS_REPO (только exe, без кода), и лаунчер берёт обновления оттуда.
 #   После этого репозиторий с кодом можно сделать приватным. Шаги: docs/PROTECTION.md.
 #
 # Подпись кода (по желанию): секреты CSC_LINK (сертификат .pfx в base64) и CSC_KEY_PASSWORD.
@@ -83,14 +81,10 @@ jobs:
           retention-days: 90
 
   build:
-    name: ${{ matrix.variant }}
+    name: Установщик
     needs: mods
     runs-on: windows-latest
     timeout-minutes: 40
-    strategy:
-      fail-fast: false
-      matrix:
-        variant: [client, test]
     defaults:
       run:
         working-directory: launcher
@@ -108,12 +102,12 @@ jobs:
       - name: Установить зависимости
         run: npm ci --no-audit --no-fund
 
-      # Тестовая сборка вшивает их в установщик, у лаунчера игроков они прикладываются к релизу для сервера.
+      # Прикладываются к релизу: сервер раздаёт их вместе с клиентом игры.
       - name: Взять моды
         uses: actions/download-artifact@v4
         with:
           name: arbuzik-mods
-          path: launcher/resources/mods
+          path: launcher/release-mods
 
       - name: Номер версии
         shell: bash
@@ -128,19 +122,19 @@ jobs:
         env:
           CSC_LINK: ${{ secrets.CSC_LINK }}
           CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
-          ARBUZIK_MS_CLIENT_ID: ${{ matrix.variant == 'client' && vars.MS_CLIENT_ID || '' }}
-          ARBUZIK_UPDATES_REPO: ${{ env.HAS_DOWNLOADS == 'true' && env.DOWNLOADS_REPO || '' }}
+          ARBUZIK_MS_CLIENT_ID: ${{ vars.MS_CLIENT_ID }}
+          UPDATES_REPO: ${{ env.HAS_DOWNLOADS == 'true' && env.DOWNLOADS_REPO || '' }}
         run: |
           if [ -z "$CSC_LINK" ]; then
             unset CSC_LINK CSC_KEY_PASSWORD
             export CSC_IDENTITY_AUTO_DISCOVERY=false
           fi
-          npm run ${{ matrix.variant == 'client' && 'dist:win' || 'dist:win:demo' }}
+          npm run dist:win -- ${UPDATES_REPO:+"-c.publish.owner=${UPDATES_REPO%/*}" "-c.publish.repo=${UPDATES_REPO#*/}"}
 
       - name: Выложить exe как артефакт запуска
         uses: actions/upload-artifact@v4
         with:
-          name: ArbuzikLand-${{ matrix.variant }}-windows
+          name: ArbuzikLandClient-windows
           path: |
             launcher/release/*.exe
             launcher/release/*.blockmap
@@ -156,12 +150,11 @@ jobs:
         with:
           repository: ${{ env.DOWNLOADS_REPO }}
           token: ${{ secrets.DOWNLOADS_TOKEN }}
-          tag_name: ${{ matrix.variant == 'client' && format('v{0}', env.VERSION) || 'test' }}
+          tag_name: v${{ env.VERSION }}
           target_commitish: main
-          name: ${{ matrix.variant == 'client' && format('Arbuzik Land Client {0}', env.VERSION) || 'Arbuzik Land Test (для разработки)' }}
-          body: ${{ matrix.variant == 'client' && 'Установщик лаунчера Arbuzik Land для Windows 10 и 11. Сайт — https://arbuzikland.fun' || 'Для проверки на своём сервере, игрокам не нужен.' }}
-          prerelease: ${{ matrix.variant == 'test' }}
-          make_latest: ${{ matrix.variant == 'client' }}
+          name: Arbuzik Land Client ${{ env.VERSION }}
+          body: Установщик лаунчера Arbuzik Land для Windows 10 и 11. Сайт — https://arbuzikland.fun
+          make_latest: true
           files: |
             launcher/release/*.exe
             launcher/release/*.blockmap
@@ -170,7 +163,7 @@ jobs:
       # Один шаг создаёт релиз со всеми файлами сразу (electron-builder при параллельной загрузке
       # ловит 422 «Published releases must have a valid tag»). latest.yml обязателен для автообновления.
       - name: Выпустить лаунчер игроков
-        if: env.RELEASE == 'true' && matrix.variant == 'client'
+        if: env.RELEASE == 'true'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ env.VERSION }}
@@ -181,18 +174,4 @@ jobs:
             launcher/release/*.exe
             launcher/release/*.blockmap
             launcher/release/latest.yml
-            launcher/resources/mods/*.jar
-
-      - name: Обновить тестовую сборку
-        if: env.RELEASE == 'true' && matrix.variant == 'test'
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: test
-          target_commitish: ${{ github.sha }}
-          name: Arbuzik Land Test (для разработки)
-          body: Сборка ${{ env.VERSION }}. Подключается к localhost:25565, игрокам не нужна.
-          prerelease: true
-          make_latest: false
-          files: |
-            launcher/release/*.exe
-            launcher/release/latest.yml
+            launcher/release-mods/*.jar

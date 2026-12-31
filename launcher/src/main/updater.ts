@@ -1,12 +1,13 @@
 import { app, type BrowserWindow } from 'electron';
 import { autoUpdater } from 'electron-updater';
 import type { UpdateState } from '../shared/ipc';
+import { CONFIG } from '../shared/config';
 import { log } from './log';
 import { instanceSlot } from './instance';
 
 /**
- * Автообновление лаунчера: боевая сборка — последний релиз GitHub (electron-builder.yml → publish),
- * тестовая — пре-релиз с тегом test (electron-builder.demo.yml).
+ * Автообновление лаунчера: последний релиз GitHub (electron-builder.yml → publish).
+ * Тестовая сборка (localhost) собирается вручную и не обновляется.
  * Проверка при запуске и каждые 30 минут, тихая загрузка, затем окно «Доступно обновление».
  * Файл сверяется по SHA-512 из latest.yml того же релиза.
  */
@@ -24,8 +25,8 @@ export function getUpdateState(): UpdateState {
 
 export function initUpdater(w: BrowserWindow): void {
   win = w;
-  if (!app.isPackaged) {
-    log.info('Автообновление отключено (запуск из исходников)');
+  if (!app.isPackaged || CONFIG.demoMode) {
+    log.info('Автообновление отключено (исходники или тестовая сборка)');
     return;
   }
   // Обновляет только основное окно: два установщика разом подрались бы за одни файлы.
