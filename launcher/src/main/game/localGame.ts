@@ -8,6 +8,7 @@ import type { Settings } from '../../shared/ipc';
 import { assertHttps } from '../auth/http';
 import { gameLogFile, safeJoin } from '../paths';
 import { log } from '../log';
+import { firstRunOptions } from './launch';
 import { otherGamesRunning } from './running';
 import type { DownloadTask } from './downloader';
 import type { GameSession } from '../auth/backend';
@@ -406,6 +407,7 @@ export function launchLocal(o: {
   const sep = process.platform === 'win32' ? ';' : ':';
   const nativesDir = path.join(root, 'natives');
   fs.mkdirSync(nativesDir, { recursive: true });
+  firstRunOptions(root, settings.lang);
   // Пока идёт игра из другого окна лаунчера, кеш занят ею — не трогаем.
   if (otherGamesRunning() === 0) fs.rmSync(path.join(root, '.fabric', 'processedMods'), { recursive: true, force: true });
   const uuid = offlineUuid(o.session.name);

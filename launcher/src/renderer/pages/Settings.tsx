@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { AppInfo, PlayState, Settings as S, UpdateState } from '../../shared/ipc';
+import { CONFIG } from '../../shared/config';
 import { bridge } from '../lib/bridge';
 import { useI18n } from '../lib/i18n';
 import { Modal } from '../components/Modal';
@@ -213,7 +214,7 @@ export function Settings({ settings, onChange, info, play, onRepair }: { setting
             </span>
           </div>
           <p className="muted small" style={{ marginBottom: 0 }}>
-            {t('settings.about')}: Arbuzik Land Client · {t('settings.version', { v: info.version })} · {info.platform}-{info.arch}
+            {t('settings.about')}: {CONFIG.clientName} · {t('settings.version', { v: info.version })} · {info.platform}-{info.arch}
             {info.demoMode && <> · {t('settings.demo')}</>}
             <br />
             <span className="selectable">{info.gameDir}</span>

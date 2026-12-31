@@ -62,7 +62,7 @@ sudo -u arbuzik npm ci && sudo -u arbuzik npm run build
 sudo -u arbuzik cp .env.example .env
 sudo -u arbuzik npm run keygen -- --write      # все ключи → .env
 sudo -u arbuzik npm run seed                   # по желанию: демо-новости
-sudo mkdir -p /srv/arbuzik/client-dist /srv/arbuzik/launcher /srv/arbuzik/skins
+sudo mkdir -p /srv/arbuzik/client-dist /srv/arbuzik/skins
 
 sudo cp ../deploy/systemd/arbuzik-backend.service /etc/systemd/system/
 sudo systemctl enable --now arbuzik-backend
@@ -100,7 +100,7 @@ UUID игрока такой же, какой даёт сервер без ли�
 
 Проверка: `curl https://api.arbuzikland.fun/api/site/nick/Steve` отдаёт `{"ok":true,"valid":true,"available":true}`.
 
-Сохраните из `.env` значения **`MANIFEST_PUBLIC_KEY`** (для лаунчера) и **`SERVER_API_SECRET`** (для плагина).
+Сохраните из `.env` значения **`MANIFEST_PUBLIC_KEY`** (для лаунчера, шаг 6) и **`SERVER_API_SECRET`** (для плагина).
 `MANIFEST_PRIVATE_KEY` никому не показывайте.
 
 ## 3. Мод и плагин
@@ -145,15 +145,17 @@ FastLogin, ProtocolLib и authlib-injector не нужны. За Velocity/Bungee
 
 ## 6. Лаунчер для игроков
 
-1. GitHub → Settings → Secrets and variables → Actions → вкладка **Variables** → New repository variable:
-   `MANIFEST_PUBLIC_KEY` = значение из `.env`. Это публичный ключ, его можно не прятать.
-2. Actions → **«Сборка лаунчера (Windows)»** → Run workflow → `full`. Без переменной из п. 1 сборка
-   остановится с понятной ошибкой: лаунчер с ключом-заглушкой не запустит игру ни у кого.
-3. Для релиза: поднимите `version` в `launcher/package.json`, `git tag v1.0.1 && git push origin v1.0.1` —
-   exe появится в Releases. Дайте игрокам ссылку на него (и на сайте — кнопку «Скачать лаунчер»).
-4. Для автообновления загрузите `*.exe`, `*.blockmap` и последним `latest.yml` в `/srv/arbuzik/launcher/`.
-   Без сертификата подписи кода exe работает, но Windows SmartScreen предупредит игрока, а автообновление
-   не установится — тогда новые версии игроки качают вручную.
+Каждое слияние в `main` само выпускает **Arbuzik Land Client** (релиз `v1.3.<N>`): play.arbuzikland.fun, аккаунты
+и файлы игры с api.arbuzikland.fun.
+
+- Сайт и автообновление берут последний релиз. Старые тестовые лаунчеры (`Demo`, 1.2.x) обновятся до него сами.
+- Публичный ключ манифеста лежит в `launcher/src/shared/config.ts` → `manifestPublicKey` и должен совпадать
+  с `MANIFEST_PUBLIC_KEY` на сервере. Перевыпустили ключи — поменяйте его и выпустите лаунчер.
+- Проверить до выпуска: у pull request внизу страницы сборки (Actions → «Сборка лаунчера (Windows)» → Artifacts)
+  лежит установщик.
+- Моды лаунчер игроков берёт с сервера. Изменился `client-mod/` или `guard-mod/` — скачайте jar из релиза
+  в `backend/client-overrides/mods/` и повторите шаг 4, иначе игроки останутся со старым модом.
+- Без сертификата подписи кода Windows SmartScreen предупредит при первой установке: «Подробнее» → «Выполнить в любом случае».
 
 ## 7. Вход через Microsoft (по желанию)
 

@@ -21,7 +21,7 @@
    `arbuzikland-downloads`, Permissions → Contents → **Read and write**.
 3. В `arbuzikland_launcher`: Settings → Secrets and variables → Actions → New repository secret,
    имя `DOWNLOADS_TOKEN`, значение — токен.
-4. Actions → «Сборка лаунчера (Windows)» → Run workflow (ветка `main`, demo). В `arbuzikland-downloads` появится релиз.
+4. Actions → «Сборка лаунчера (Windows)» → Run workflow (ветка `main`). В `arbuzikland-downloads` появится релиз.
    Тот же релиз выйдет и в старом репозитории: из него установленные лаунчеры получат версию, которая дальше
    обновляется из нового места.
 5. Подождать, пока лаунчеры обновятся (проверка при запуске и раз в 30 минут). Кто не успеет, скачает установщик с сайта заново.

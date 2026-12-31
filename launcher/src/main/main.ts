@@ -1,4 +1,5 @@
 import { app, BrowserWindow, Menu } from 'electron';
+import { CONFIG } from '../shared/config';
 import { createWindow, hardenSession } from './window';
 import { registerIpc } from './ipc';
 import { initUpdater } from './updater';
@@ -8,7 +9,7 @@ import { log } from './log';
 import { claimInstanceSlot, instanceSlot } from './instance';
 import { initTray, showAfterGame } from './tray';
 
-app.setAppUserModelId('fun.arbuzikland.client');
+app.setAppUserModelId(CONFIG.appId);
 // Глобальные запреты до создания окон.
 app.enableSandbox();
 Menu.setApplicationMenu(null);
@@ -25,7 +26,7 @@ if (!claimInstanceSlot()) {
   });
 
   void app.whenReady().then(() => {
-    log.info(`Arbuzik Land Client ${app.getVersion()} (${process.platform}-${process.arch}) старт, окно №${instanceSlot()}`);
+    log.info(`${CONFIG.clientName} ${app.getVersion()} (${process.platform}-${process.arch}) старт, окно №${instanceSlot()}`);
     hardenSession();
     win = createWindow();
     registerIpc(win);

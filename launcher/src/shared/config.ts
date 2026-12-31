@@ -11,12 +11,15 @@
 const BACKEND_HOST = 'api.arbuzikland.fun';
 const BACKEND = `https://${BACKEND_HOST}`;
 
-/** Плейсхолдер ключа манифеста: с ним лаунчер не сможет проверить файлы игры и не запустит её. */
-export const MANIFEST_KEY_PLACEHOLDER = 'MCowBQYDK2VwAyEAREPLACE_WITH_OUTPUT_OF_npm_run_keygen_______=';
+/** Тестовая сборка для сервера на этом же ПК — отдельная программа рядом с лаунчером игроков. */
+const TEST = process.env.ARBUZIK_DEMO === '1';
 
 export const CONFIG = {
   projectName: 'Arbuzik Land',
-  clientName: 'Arbuzik Land Client',
+  clientName: TEST ? 'Arbuzik Land Test' : 'Arbuzik Land Client',
+  /** ID программы в Windows и папка игры: у тестовой сборки свои, чтобы она не мешала лаунчеру игроков. */
+  appId: TEST ? 'fun.arbuzikland.client.test' : 'fun.arbuzikland.client',
+  gameFolder: TEST ? '.arbuzikland-test' : '.arbuzikland',
   author: '_ontopia_',
   since: 2023,
   minecraftVersion: '1.21.11',
@@ -26,7 +29,7 @@ export const CONFIG = {
    * (localAccounts, см. auth/localBackend.ts), а игра ставится НАПРЯМУЮ
    * с Mojang/Fabric/Modrinth и запускается офлайн с подключением к localhost:25565 (см. game/localGame.ts).
    */
-  demoMode: process.env.ARBUZIK_DEMO === '1',
+  demoMode: TEST,
 
   /** Аккаунты тестовой сборки: плагин ArbuzikGuard, local-accounts в его config.yml. */
   localAccounts: 'http://127.0.0.1:25580',
@@ -51,16 +54,14 @@ export const CONFIG = {
 
   /** Сервер обновлений клиента игры. Внутри: manifest.json и файлы. */
   gameUpdatesBase: `${BACKEND}/client/`,
-  /** Сервер обновлений самого лаунчера (electron-updater, generic provider) — см. electron-builder.yml. */
-  launcherUpdatesBase: `${BACKEND}/launcher/`,
 
   /**
    * Публичный ключ Ed25519 для проверки подписи manifest.json (SPKI, base64 DER).
-   * Генерируется командой `npm run keygen` в backend/ (MANIFEST_PUBLIC_KEY). Приватная часть — только в backend/.env.
-   * Подставляется при сборке из переменной окружения ARBUZIK_MANIFEST_PUBLIC_KEY
-   * (в GitHub Actions — переменная репозитория MANIFEST_PUBLIC_KEY), либо впишите значение сюда вместо плейсхолдера.
+   * Это MANIFEST_PUBLIC_KEY из backend/.env на боевом сервере, он не секретный. Приватная часть — только там.
+   * Сменили ключи на сервере — поменяйте здесь и выпустите лаунчер: старые версии новый манифест не примут.
+   * Для проверки с другим бэкендом ключ можно задать переменной окружения ARBUZIK_MANIFEST_PUBLIC_KEY.
    */
-  manifestPublicKey: process.env.ARBUZIK_MANIFEST_PUBLIC_KEY || MANIFEST_KEY_PLACEHOLDER,
+  manifestPublicKey: process.env.ARBUZIK_MANIFEST_PUBLIC_KEY || 'MCowBQYDK2VwAyEAmapw+eLXZ8yrifemLOGwEGVdhVfH3Q0/xfEf64p/6As=',
 
   /** Хосты, с которых лаунчеру разрешено качать файлы игры (всё — только по HTTPS). */
   downloadHosts: [

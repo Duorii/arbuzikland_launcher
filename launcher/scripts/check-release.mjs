@@ -25,13 +25,13 @@ if (fromEnv) {
   const src = fs.readFileSync(new URL('../src/shared/config.ts', import.meta.url), 'utf8');
   const line = src.split('\n').find((l) => l.trim().startsWith('manifestPublicKey:')) ?? '';
   const literal = line.match(/['"`]([A-Za-z0-9+/=]+)['"`]/)?.[1];
-  if (!literal || line.includes('MANIFEST_KEY_PLACEHOLDER')) {
+  if (!literal) {
     fail(
       'Не задан публичный ключ манифеста.\n' +
         '  1) cd backend && npm run keygen -- --write   (один раз, на своей машине)\n' +
         '  2) возьмите значение MANIFEST_PUBLIC_KEY из backend/.env\n' +
         '  3) соберите так: ARBUZIK_MANIFEST_PUBLIC_KEY=<ключ> npm run dist:win\n' +
-        '     или в GitHub: Settings → Secrets and variables → Actions → Variables → MANIFEST_PUBLIC_KEY',
+        '     или впишите его в launcher/src/shared/config.ts → manifestPublicKey',
     );
   }
   validate(literal, 'config.ts');

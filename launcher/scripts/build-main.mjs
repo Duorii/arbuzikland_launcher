@@ -16,8 +16,8 @@ const common = {
     // Публичный ключ манифеста вшивается при сборке (см. config.ts → manifestPublicKey).
     'process.env.ARBUZIK_MS_CLIENT_ID': JSON.stringify(process.env.ARBUZIK_MS_CLIENT_ID ?? ''),
     'process.env.ARBUZIK_MANIFEST_PUBLIC_KEY': JSON.stringify(process.env.ARBUZIK_MANIFEST_PUBLIC_KEY ?? ''),
-    // Демо-сборка для показа: ARBUZIK_DEMO_BUILD=1 npm run dist:win → мок-данные зашиты в exe.
-    ...(process.env.ARBUZIK_DEMO_BUILD === '1' ? { 'process.env.ARBUZIK_DEMO': '"1"' } : {}),
+    // Тестовая или боевая — решается при сборке: в готовом exe переменной окружения это не переключить.
+    ...(watch ? {} : { 'process.env.ARBUZIK_DEMO': JSON.stringify(process.env.ARBUZIK_DEMO ?? '') }),
   },
   logLevel: 'info',
 };

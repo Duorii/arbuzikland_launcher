@@ -1,6 +1,7 @@
 import { Menu, Tray, app, nativeImage, type BrowserWindow, type NativeImage } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
+import { CONFIG } from '../shared/config';
 import { gameService } from './game/service';
 import { clearTrayMark, instanceSlot, setTrayMark, sharedDataDir } from './instance';
 import { log } from './log';
@@ -70,7 +71,7 @@ function updateMark(): void {
 function refresh(): void {
   if (!tray) return;
   const t = text();
-  const parts = ['Arbuzik Land'];
+  const parts: string[] = [CONFIG.demoMode ? CONFIG.clientName : CONFIG.projectName];
   if (instanceSlot() > 1) parts.push(t.window(instanceSlot()));
   if (gameService.isRunning()) parts.push(t.playing);
   tray.setToolTip(parts.join(' · '));
