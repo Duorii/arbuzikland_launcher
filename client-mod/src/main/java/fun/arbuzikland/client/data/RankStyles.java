@@ -10,16 +10,16 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
-/** Кому какая походка и круг чар положены: из пакета arbuzik:ranks. Решает сервер, мод только рисует. */
+/** Кому какая походка, частицы и круг чар положены: из пакета arbuzik:ranks. Решает сервер, мод только рисует. */
 public final class RankStyles {
     private RankStyles() {}
 
-    /** Походка ранга. */
+    /** Ранг, под который нарисованы походка и частицы за спиной. */
     public enum Gait { NONE, VOIN, RYCAR, KOLDUN, CHARODEY }
 
-    public record Style(Gait gait, boolean circle) {}
+    public record Style(Gait gait, Gait trail, boolean circle) {}
 
-    private static final Style PLAIN = new Style(Gait.NONE, false);
+    private static final Style PLAIN = new Style(Gait.NONE, Gait.NONE, false);
     private static volatile Map<String, Style> players = Map.of();
 
     public static Style of(String name) {
@@ -38,8 +38,9 @@ public final class RankStyles {
                 JsonObject p = e.getValue().getAsJsonObject();
                 Set<String> styles = new HashSet<>();
                 if (p.has("styles")) for (JsonElement s : p.getAsJsonArray("styles")) styles.add(s.getAsString());
-                Gait gait = styles.contains("walk") ? gait(p.has("rank") ? p.get("rank").getAsString() : "", styles) : Gait.NONE;
-                next.put(e.getKey(), new Style(gait, styles.contains("circle")));
+                Gait look = look(p.has("rank") ? p.get("rank").getAsString() : "", styles);
+                next.put(e.getKey(), new Style(styles.contains("walk") ? look : Gait.NONE,
+                        styles.contains("trail") ? look : Gait.NONE, styles.contains("circle")));
             }
             players = Map.copyOf(next);
         } catch (RuntimeException e) {
@@ -47,8 +48,8 @@ public final class RankStyles {
         }
     }
 
-    /** Походка по рангу; у персонала без купленного ранга — по старшему из выданных прав. */
-    private static Gait gait(String rank, Set<String> styles) {
+    /** Вид по рангу; у персонала без купленного ранга — по старшему из выданных прав. */
+    private static Gait look(String rank, Set<String> styles) {
         return switch (rank) {
             case "voin" -> Gait.VOIN;
             case "rycar" -> Gait.RYCAR;

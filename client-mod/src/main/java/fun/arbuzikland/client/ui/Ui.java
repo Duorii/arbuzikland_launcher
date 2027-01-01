@@ -110,7 +110,8 @@ public final class Ui {
         float a = rankBadgeAspect(name);
         if (a <= 0) return 0;
         float w = h * a;
-        image(rankBadge(name), x - w * align, cy - h / 2, w, h, 0xFFFFFFFF);
+        Identifier live = fun.arbuzikland.client.render.RankBadgeAnim.texture(name);
+        image(live != null ? live : rankBadge(name), x - w * align, cy - h / 2, w, h, 0xFFFFFFFF);
         return w;
     }
 
