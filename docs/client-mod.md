@@ -290,3 +290,12 @@ xvfb-run -a -s "-screen 0 1920x1080x24" ./gradlew runClientGameTest   # скри
   (`localGame.ts → installBundledMods`) и удаляет старые версии.
 - **Боевая сборка (full):** положите jar из artifact `arbuzik-client-mod` в `backend/client-overrides/mods/`
   рядом с arbuzik-guard перед `npm run client:prepare` — он попадёт в подписанный манифест.
+- **Другие лаунчеры:** `python3 downloads/source/pack.py <jar мода> <сайт>/site/download` собирает архив, `.mrpack` и установщик.
+
+Сервер пускает только одну версию мода (HandShaker + ArbuzikGate), поэтому при каждом выпуске:
+
+1. поднимите `mod_version` в `client-mod/gradle.properties`: с тем же номером сервер не отличит старый мод от нового;
+2. выложите новые файлы на сайт (`pack.py`, версия в `site/js/config.js`);
+3. замените jar в `backend/client-overrides/mods/`, затем `client:prepare` и `client:sign`;
+4. последним поменяйте номер на сервере: `client-version` в `plugins/ArbuzikGate/config.yml` и
+   `plugins/HandShaker/mod-lists/mods-required.yml`, и перезапустите сервер.

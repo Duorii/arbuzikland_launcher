@@ -302,7 +302,7 @@ curl -X POST https://api.arbuzikland.fun/api/admin/wipe -H "X-Admin-Token: $ADMI
 ```bash
 cd server-plugin && ./gradlew build     # → build/libs/ArbuzikGuard-1.3.0.jar
 cd guard-mod && ./gradlew build         # → build/libs/arbuzik-guard-1.0.0.jar → в backend/client-overrides/mods/
-cd client-mod && ./gradlew build        # → build/libs/arbuzik-client-0.1.0.jar → туда же
+cd client-mod && ./gradlew build        # → build/libs/arbuzik-client-<версия>.jar → туда же
 ```
 
 Перед сборкой мода сверьте версии в `guard-mod/gradle.properties` (`yarn_mappings`, `loader_version`,
