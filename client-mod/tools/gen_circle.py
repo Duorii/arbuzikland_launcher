@@ -1,106 +1,67 @@
 #!/usr/bin/env python3
-"""Картинки круга чар Чародея: textures/entity/circle/{ring,rune,spark}.png.
+"""Круг чар Чародея: textures/entity/circle/{circle,circle_far,spark}.png из рисунка Виталия tools/src/magic_circle.png.
 
-Бирюзовая руна — как на плашке ранга, снаружи арбуз: полосатая корка и розовая мякоть с семечками.
-Рисуется крупно и ужимается до 128 px, под линиями — мягкое свечение. Запуск: python3 tools/gen_circle.py
+Рисунок делится на четыре кольца, которые в игре крутятся отдельно (границы — в MagicCircle.java, RINGS). У рисунка
+центры колец чуть расходятся, поэтому каждое ставится ровно по центру, иначе при вращении оно бы «билось». Тонкие линии
+утолщаются и получают свечение; circle_far — мелкая копия с линиями потолще, чтобы издалека круг не рябил.
+Запуск: python3 tools/gen_circle.py
 """
-import math
 import os
 
-from PIL import Image, ImageDraw, ImageFilter
+import numpy as np
+from PIL import Image, ImageFilter
 
-OUT = os.path.join(os.path.dirname(__file__), "..", "src/main/resources/assets/arbuzik-client/textures/entity/circle")
-TEAL, TEAL_HI, TEAL_LO = (47, 224, 200), (200, 255, 246), (14, 104, 100)
-MELON, SEED = (255, 84, 112), (255, 240, 205)
-N, K = 128, 8  # итоговый размер и запас на сглаживание
-S = N * K
-C = S / 2
+HERE = os.path.dirname(__file__)
+OUT = os.path.join(HERE, "..", "src/main/resources/assets/arbuzik-client/textures/entity/circle")
+HALF = 640  # половина стороны картинки в пикселях рисунка
+# внутренний и внешний радиус кольца, его центр на рисунке
+RINGS = [(0, 198, 624, 620), (198, 379, 622.25, 622), (379, 494, 625, 621), (494, 640, 623, 622.5)]
+VIOLET = (150, 58, 255)
 
+src = np.asarray(Image.open(os.path.join(HERE, "src/magic_circle.png")).convert("RGBA")).astype(float)
+src[src[..., 3] < 16] = 0  # почти прозрачный мусор вокруг линий
+pre = src.copy()
+pre[..., :3] *= src[..., 3:] / 255
+pre = Image.fromarray(pre.round().astype("uint8"), "RGBA")
 
-def layer():
-    im = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-    return im, ImageDraw.Draw(im)
-
-
-def box(r):
-    return [C - r * K, C - r * K, C + r * K, C + r * K]
-
-
-def at(r, t):
-    """Точка на радиусе r (в итоговых пикселях) под углом t."""
-    return C + math.cos(t) * r * K, C + math.sin(t) * r * K
-
-
-def finish(im, glow):
-    """Ужать и подложить свечение цвета линий."""
-    small = im.resize((N, N), Image.LANCZOS)
-    halo = small.filter(ImageFilter.GaussianBlur(2.6))
-    halo.putalpha(halo.getchannel("A").point(lambda a: min(255, int(a * glow))))
-    # цвет под прозрачными пикселями — бирюзовый, иначе по краям линий видна тёмная кайма
-    base = Image.new("RGBA", (N, N), (*TEAL, 0))
-    base.putalpha(halo.getchannel("A"))
-    return Image.alpha_composite(base, small)
+n = HALF * 2
+yy, xx = np.mgrid[0:n, 0:n] + 0.5 - HALF
+r = np.hypot(xx, yy)
+whole = np.zeros((n, n, 4))
+for r0, r1, cx, cy in RINGS:
+    moved = pre.transform((n, n), Image.AFFINE, (1, 0, cx - HALF + 0.5, 0, 1, cy - HALF + 0.5), Image.BILINEAR)
+    band = (r >= r0) & (r < r1)
+    whole[band] = np.asarray(moved)[band]
+whole = Image.fromarray(whole.astype("uint8"), "RGBA")
 
 
-def ring():
-    im, d = layer()
-    d.ellipse(box(61), fill=(*TEAL_HI, 255))
-    d.ellipse(box(59), fill=(*TEAL, 245))
-    for i in range(18):  # полосатая корка
-        t = 360 * i / 18
-        d.pieslice(box(59), t, t + 9, fill=(*TEAL_LO, 245))
-    d.ellipse(box(53), fill=(*TEAL_HI, 255))
-    d.ellipse(box(51.6), fill=(*MELON, 225))
-    d.ellipse(box(42), fill=(*TEAL, 255))
-    d.ellipse(box(40.4), fill=(*TEAL, 30))
-    for i in range(12):  # семечки: капельки носиком к центру
-        t = math.tau * i / 12
-        pts = [at(43.6, t)]
-        for j in range(13):
-            b = -math.pi / 2 + math.pi * j / 12
-            x, y = at(48.2, t)
-            pts.append((x + math.cos(t + b) * 1.9 * K, y + math.sin(t + b) * 1.9 * K))
-        d.polygon(pts, fill=(*SEED, 255))
-    return finish(im, 0.9)
-
-
-def outline(d, pts, rgb, w, a=255):
-    pts = pts + pts[:2]
-    d.line(pts, fill=(*rgb, a), width=int(w * K), joint="curve")
-
-
-def rune():
-    im, d = layer()
-    for k in (0, 1):  # восьмиконечная звезда
-        outline(d, [at(60, math.tau * (i * 2 + k) / 8) for i in range(4)], TEAL, 2.0)
-    d.ellipse(box(41), outline=(*TEAL, 190), width=int(1.3 * K))
-    diamond = lambda r: [at(r, math.tau * i / 4) for i in range(4)]
-    d.polygon(diamond(25), fill=(*TEAL, 50))
-    outline(d, diamond(25), TEAL_HI, 2.8)  # ромб в ромбе, как на плашке
-    d.polygon(diamond(12), fill=(*MELON, 235))
-    for i in range(4):  # лучи со стрелками
-        t = math.tau * i / 4
-        d.line([at(25, t), at(38, t)], fill=(*TEAL_HI, 255), width=int(2.6 * K))
-        x, y = at(38, t)
-        for s in (-1, 1):
-            d.line([(x, y), (x - math.cos(t + s * 0.8) * 8 * K, y - math.sin(t + s * 0.8) * 8 * K)],
-                   fill=(*TEAL_HI, 255), width=int(2.4 * K))
-    for i in range(8):  # точки на концах звезды
-        x, y = at(50, math.tau * (i + 0.5) / 8)
-        d.ellipse([x - 2.2 * K, y - 2.2 * K, x + 2.2 * K, y + 2.2 * K], fill=(*MELON, 255))
-    return finish(im, 1.1)
+def save(name, size, thick, glow):
+    bold = whole.filter(ImageFilter.MaxFilter(thick)).filter(ImageFilter.GaussianBlur(thick / 4))
+    lines = np.asarray(bold.resize((size, size), Image.BOX)).astype(float) / 255
+    halo = np.asarray(bold.filter(ImageFilter.GaussianBlur(11)).resize((size, size), Image.BOX)).astype(float)[..., 3] / 255
+    halo = np.clip(halo * glow, 0, 0.62)
+    a = lines[..., 3]
+    full = a + halo * (1 - a)
+    rgb = lines[..., :3] + np.array(VIOLET) / 255 * (halo * (1 - a))[..., None]
+    rgb = np.where(full[..., None] > 0.004, rgb / np.maximum(full, 0.004)[..., None], np.array(VIOLET) / 255)
+    out = np.dstack([np.clip(rgb, 0, 1), np.clip(full, 0, 1)])
+    Image.fromarray((out * 255).round().astype("uint8"), "RGBA").save(os.path.join(OUT, name + ".png"), optimize=True)
 
 
 def spark():
-    im = Image.new("RGBA", (5, 5), (*TEAL, 0))
+    im = Image.new("RGBA", (5, 5), (*VIOLET, 0))
     for x in range(5):
         for y in range(5):
             d = abs(x - 2) + abs(y - 2)
             if d <= 2:
-                im.putpixel((x, y), (*(TEAL_HI if d < 2 else TEAL), (255, 230, 130)[d]))
-    return im
+                im.putpixel((x, y), (*((240, 220, 255) if d < 2 else VIOLET), (255, 230, 130)[d]))
+    im.save(os.path.join(OUT, "spark.png"), optimize=True)
 
 
 os.makedirs(OUT, exist_ok=True)
-for name, im in (("ring", ring()), ("rune", rune()), ("spark", spark())):
-    im.save(os.path.join(OUT, name + ".png"), optimize=True)
+save("circle", 512, 5, 1.6)
+save("circle_far", 160, 11, 1.2)
+spark()
+for name in ("circle", "circle_far"):
+    with open(os.path.join(OUT, name + ".png.mcmeta"), "w") as f:
+        f.write('{ "texture": { "blur": true, "clamp": true } }\n')

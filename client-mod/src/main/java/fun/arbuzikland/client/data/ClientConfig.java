@@ -24,8 +24,8 @@ public final class ClientConfig {
     /** Автокачество: при низком FPS меню само уменьшает снег и частицы. */
     public boolean fxAuto = true;
 
-    /** Походки рангов и круг чар Чародея — у всех игроков, которых видно. */
-    public boolean fxRankWalk = true, fxRankCircle = true;
+    /** Походки рангов, круг чар Чародея и частицы за спиной — у всех игроков, которых видно. */
+    public boolean fxRankWalk = true, fxRankCircle = true, fxRankTrail = true;
 
     /** Показывать броню друзей кожаной (выключатель в окне друзей). */
     public boolean friendArmor = true;
