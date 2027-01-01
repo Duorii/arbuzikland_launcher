@@ -1,6 +1,7 @@
 package fun.arbuzikland.client;
 
 import fun.arbuzikland.client.data.ClientConfig;
+import fun.arbuzikland.client.data.RankStyles;
 import fun.arbuzikland.client.data.ServerState;
 import fun.arbuzikland.client.data.SessionStats;
 import fun.arbuzikland.client.data.HudState;
@@ -21,7 +22,9 @@ import fun.arbuzikland.client.net.NavGlyphsPayload;
 import fun.arbuzikland.client.net.HoloNeonPayload;
 import fun.arbuzikland.client.net.MusicGlyphsPayload;
 import fun.arbuzikland.client.net.MenuStatePayload;
+import fun.arbuzikland.client.net.RanksPayload;
 import fun.arbuzikland.client.net.RestartPayload;
+import fun.arbuzikland.client.render.MagicCircle;
 import fun.arbuzikland.client.hud.RestartToast;
 import fun.arbuzikland.client.hud.CombatHud;
 import fun.arbuzikland.client.net.PvpPayload;
@@ -115,6 +118,11 @@ public final class ArbuzikClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(PvpPayload.ID, (payload, context) -> CombatHud.apply(payload.json()));
         CombatHud.register();
 
+        // ранги (ArbuzikLand_Ranks): у кого какая походка и круг чар
+        PayloadTypeRegistry.playS2C().register(RanksPayload.ID, RanksPayload.CODEC);
+        ClientPlayNetworking.registerGlobalReceiver(RanksPayload.ID, (payload, context) -> RankStyles.apply(payload.json()));
+        MagicCircle.register();
+
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
             SessionStats.onJoin();
             ServerState.refreshAsync();
@@ -124,6 +132,7 @@ public final class ArbuzikClient implements ClientModInitializer {
             HudState.onDisconnect();
             RestartToast.onDisconnect();
             CombatHud.onDisconnect();
+            RankStyles.onDisconnect();
         });
 
         LOG.info("Arbuzik Land Client {} — арбузы на месте 🍉", VERSION);

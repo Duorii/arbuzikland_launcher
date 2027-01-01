@@ -25,7 +25,7 @@ import java.util.Map;
 
 /**
  * Отдельное окно «Эффекты» (Esc → «Эффекты»): переключатели анимаций, снега, частиц, летающих арбузов,
- * параллакса и снега в TAB. Каждый щелчок сразу сохраняется в config/arbuzik-client.json.
+ * параллакса, снега в TAB, походок рангов и круга чар. Каждый щелчок сразу сохраняется в config/arbuzik-client.json.
  */
 public class EffectsScreen extends Screen {
     private static final Identifier I_SPARKLES = Identifier.of(ArbuzikClient.MOD_ID, "textures/gui/icon/sparkles.png");
@@ -39,6 +39,8 @@ public class EffectsScreen extends Screen {
             {"fx_tabsnow", "Снег в TAB", "снежинки в списке игроков"},
             {"fx_blur", "Размытие фона", "красиво, но нагружает видеокарту"},
             {"fx_auto", "Автокачество", "меньше эффектов, если FPS проседает"},
+            {"fx_rankwalk", "Походки рангов", "своя ходьба и бег у рангов"},
+            {"fx_rankcircle", "Круг чар", "под ногами у Чародеев"},
     };
 
     private final Screen parent;
@@ -82,6 +84,8 @@ public class EffectsScreen extends Screen {
             case "fx_parallax" -> c.fxParallax;
             case "fx_blur" -> c.fxBlur;
             case "fx_auto" -> c.fxAuto;
+            case "fx_rankwalk" -> c.fxRankWalk;
+            case "fx_rankcircle" -> c.fxRankCircle;
             default -> c.fxTabSnow;
         };
     }
@@ -96,6 +100,8 @@ public class EffectsScreen extends Screen {
             case "fx_parallax" -> c.fxParallax = v;
             case "fx_blur" -> c.fxBlur = v;
             case "fx_auto" -> c.fxAuto = v;
+            case "fx_rankwalk" -> c.fxRankWalk = v;
+            case "fx_rankcircle" -> c.fxRankCircle = v;
             default -> c.fxTabSnow = v;
         }
         ClientConfig.save();
