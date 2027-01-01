@@ -213,10 +213,7 @@ public class RankStylesVideo implements FabricClientGameTest {
      */
     private void server(String addr) {
         ctx.waitTicks(100);
-        ctx.runOnClient(mc -> ConnectScreen.connect(new TitleScreen(), mc, ServerAddress.parse(addr),
-                new ServerInfo("Arbuzik Land", addr, ServerInfo.ServerType.OTHER), false, null));
-        ctx.waitFor(mc -> mc.world != null && mc.player != null && mc.currentScreen == null, 20 * 60);
-        ctx.waitFor(mc -> !RankStyles.isEmpty(), 20 * 60);
+        join(addr);
         ctx.runOnClient(mc -> mc.options.setPerspective(Perspective.THIRD_PERSON_BACK));
         ctx.waitFor(mc -> {
             RankStyles.Style s = RankStyles.of(mc.player.getGameProfile().name());
@@ -225,6 +222,36 @@ public class RankStylesVideo implements FabricClientGameTest {
         ctx.getInput().holdKeyFor(o -> o.forwardKey, 30);
         ctx.waitTicks(20);
         shot("server");
+        circle(false, "круг");
+        ctx.waitTicks(30);
+        shot("server-off");
+        leave();
+        join(addr); // выбор переживает перезаход
+        ctx.waitFor(mc -> RankStyles.of(mc.player.getGameProfile().name()).gait() == RankStyles.Gait.CHARODEY, 20 * 60);
+        ctx.waitTicks(20);
+        ctx.runOnClient(mc -> {
+            if (RankStyles.of(mc.player.getGameProfile().name()).circle()) throw new AssertionError("круг вернулся сам");
+        });
+        circle(true, "circle");
+        leave();
+    }
+
+    private void join(String addr) {
+        ctx.runOnClient(mc -> ConnectScreen.connect(new TitleScreen(), mc, ServerAddress.parse(addr),
+                new ServerInfo("Arbuzik Land", addr, ServerInfo.ServerType.OTHER), false, null));
+        ctx.waitFor(mc -> mc.world != null && mc.player != null && mc.currentScreen == null, 20 * 60);
+        ctx.waitFor(mc -> !RankStyles.isEmpty(), 20 * 60);
+    }
+
+    private void circle(boolean shown, String command) {
+        ctx.runOnClient(mc -> mc.player.networkHandler.sendChatCommand(command));
+        ctx.waitFor(mc -> {
+            RankStyles.Style s = RankStyles.of(mc.player.getGameProfile().name());
+            return s.circle() == shown && s.gait() == RankStyles.Gait.CHARODEY && s.trail() == RankStyles.Gait.CHARODEY;
+        }, 20 * 30);
+    }
+
+    private void leave() {
         ctx.runOnClient(mc -> {
             mc.world.disconnect(Text.literal("конец проверки"));
             mc.disconnect(new TitleScreen(), false);
