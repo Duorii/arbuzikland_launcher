@@ -19,8 +19,11 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityPose;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
+import net.minecraft.text.Style;
+import net.minecraft.text.StyleSpriteSource;
 import net.minecraft.text.Text;
 import net.minecraft.util.Hand;
+import net.minecraft.util.Identifier;
 import net.minecraft.util.math.Vec3d;
 
 import java.util.ArrayList;
@@ -119,6 +122,31 @@ public class RankStylesVideo implements FabricClientGameTest {
             column = false;
             ctx.runOnClient(this::place);
             ctx.runOnClient(mc -> mc.options.getFov().setValue(70));
+            // частицы за спиной и живые плашки в чате
+            view(sp, 4, 1.0, -4.6, 0, 12);
+            move(40, 0.2806, true);
+            shot("trail-run");
+            move(30, 0, false);
+            shot("trail-stand");
+            ctx.runOnClient(mc -> {
+                mc.options.hudHidden = false;
+                Style ranks = Style.EMPTY.withFont(new StyleSpriteSource.Font(Identifier.of("arbuzik", "ranks")));
+                for (String s : new String[]{"\ue022", "\ue023", "\ue024"}) {
+                    mc.inGameHud.getChatHud().addMessage(Text.literal(s).setStyle(ranks)
+                            .append(Text.literal(" Ник: привет!").setStyle(Style.EMPTY.withFont(StyleSpriteSource.DEFAULT))));
+                }
+            });
+            for (int i = 0; i < 4; i++) {
+                try {
+                    Thread.sleep(600); // плашки живут по настоящему времени
+                } catch (InterruptedException e) {
+                    throw new RuntimeException(e);
+                }
+                ctx.waitTick();
+                shot("badge-" + i);
+            }
+            ctx.runOnClient(mc -> mc.options.hudHidden = true);
+
             // круг: крадётся — гаснет
             view(sp, 4, 2.6, 4.2, 180, 32);
             move(25, 0, false);
@@ -176,7 +204,7 @@ public class RankStylesVideo implements FabricClientGameTest {
         ctx.runOnClient(mc -> mc.options.setPerspective(Perspective.THIRD_PERSON_BACK));
         ctx.waitFor(mc -> {
             RankStyles.Style s = RankStyles.of(mc.player.getGameProfile().name());
-            return s.circle() && s.gait() == RankStyles.Gait.CHARODEY;
+            return s.circle() && s.gait() == RankStyles.Gait.CHARODEY && s.trail() == RankStyles.Gait.CHARODEY;
         }, 20 * 60);
         ctx.getInput().holdKeyFor(o -> o.forwardKey, 30);
         ctx.waitTicks(20);

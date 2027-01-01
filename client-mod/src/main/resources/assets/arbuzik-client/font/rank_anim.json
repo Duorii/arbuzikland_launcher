@@ -1,0 +1,436 @@
+{
+ "providers": [
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/rank_anim/scroll_00.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue000"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/rank_anim/scroll_01.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue001"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/rank_anim/scroll_02.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue002"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/rank_anim/scroll_03.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue003"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/rank_anim/scroll_04.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue004"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/rank_anim/scroll_05.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue005"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/rank_anim/scroll_06.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue006"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/rank_anim/scroll_07.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue007"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/rank_anim/scroll_08.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue008"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/rank_anim/scroll_09.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue009"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/rank_anim/scroll_10.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue00a"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/rank_anim/scroll_11.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue00b"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/rank_anim/scroll_12.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue00c"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/rank_anim/scroll_13.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue00d"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/rank_anim/scroll_14.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue00e"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/rank_anim/scroll_15.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue00f"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/rank_anim/scroll_16.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue010"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/rank_anim/scroll_17.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue011"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/rank_anim/scroll_18.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue012"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/rank_anim/scroll_19.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue013"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/rank_anim/scroll_20.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue014"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/rank_anim/scroll_21.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue015"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/rank_anim/scroll_22.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue016"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/rank_anim/scroll_23.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue017"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/rank_anim/rune_00.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue100"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/rank_anim/rune_01.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue101"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/rank_anim/rune_02.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue102"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/rank_anim/rune_03.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue103"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/rank_anim/rune_04.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue104"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/rank_anim/rune_05.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue105"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/rank_anim/rune_06.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue106"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/rank_anim/rune_07.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue107"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/rank_anim/rune_08.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue108"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/rank_anim/rune_09.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue109"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/rank_anim/rune_10.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue10a"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/rank_anim/rune_11.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue10b"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/rank_anim/rune_12.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue10c"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/rank_anim/rune_13.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue10d"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/rank_anim/rune_14.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue10e"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/rank_anim/rune_15.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue10f"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/rank_anim/rune_16.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue110"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/rank_anim/rune_17.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue111"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/rank_anim/rune_18.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue112"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/rank_anim/rune_19.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue113"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/rank_anim/rune_20.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue114"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/rank_anim/rune_21.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue115"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/rank_anim/rune_22.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue116"
+   ]
+  },
+  {
+   "type": "bitmap",
+   "file": "arbuzik-client:font/rank_anim/rune_23.png",
+   "height": 9,
+   "ascent": 8,
+   "chars": [
+    "\ue117"
+   ]
+  }
+ ]
+}

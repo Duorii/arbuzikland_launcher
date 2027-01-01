@@ -16,7 +16,8 @@
     "PlayerEntityRendererMixin",
     "PressableWidgetMixin",
     "ScreenMixin",
-    "SliderWidgetMixin"
+    "SliderWidgetMixin",
+    "TextRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1
