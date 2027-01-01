@@ -94,7 +94,7 @@ test('полный сценарий входа и защиты', async () => {
   const mac = (p: string, key = guardKey) => crypto.createHmac('sha256', Buffer.from(key, 'hex')).update(p).digest('hex');
   const verify = (payload: string, m = mac(payload), nonce = 'n-1') => json('POST', '/api/internal/guard/verify', { uuid, nonce, payload, mac: m }, sec);
 
-  const good = report([modA, modB], ['minecraft', 'fabricloader', 'java', 'sodium', 'arbuzik-guard', 'fabric-api']);
+  const good = report([modA, modB], ['mixinextras', 'com_github_llamalad7_mixinextras', 'minecraft', 'fabricloader', 'java', 'sodium', 'arbuzik-guard', 'fabric-api']);
   assert.equal((await verify(good)).body.valid, true);
   assert.equal((await verify(good)).body.identity, true);
   const forged = await verify(good, mac(good, '00'.repeat(32)));

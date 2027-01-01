@@ -15,8 +15,8 @@ import { loadGuardReference } from '../lib/manifest.js';
  * Плагин присылает отчёт мода как есть; ключ guardKey никогда не покидает бэкенд.
  */
 
-/** Моды, которые Fabric Loader добавляет сам (не из папки mods). */
-const BUILTIN_IDS = new Set(['minecraft', 'java', 'fabricloader', 'mixinextras']);
+/** Моды, которые Fabric Loader добавляет сам (не из папки mods), и их вторые имена (provides). */
+const BUILTIN_IDS = new Set(['minecraft', 'java', 'fabricloader', 'mixinextras', 'com_github_llamalad7_mixinextras']);
 
 export interface GuardReport {
   v: number;
