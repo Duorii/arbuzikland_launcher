@@ -4,8 +4,7 @@
     python3 downloads/source/pack.py client-mod/build/libs/arbuzik-client-0.2.0.jar ../arbuzikland-website/site/download
 
 Остальные моды качаются с Modrinth по хешам из списка ниже. Нужен JDK 21 (javac).
-После выпуска: версия в site/js/config.js, в ArbuzikGate (config.yml → client-version)
-и в plugins/HandShaker/mod-lists/mods-required.yml на сервере.
+После выпуска: версия в site/js/config.js и в plugins/ArbuzikGate/config.yml (client-version) на сервере.
 """
 import hashlib, io, json, pathlib, re, subprocess, sys, tempfile, urllib.request, zipfile
 
