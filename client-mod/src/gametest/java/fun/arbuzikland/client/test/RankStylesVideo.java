@@ -45,7 +45,7 @@ public class RankStylesVideo implements FabricClientGameTest {
     private Vec3d cam = Vec3d.ZERO;
     /** Строй: в шеренгу (видно спереди) или в колонну (видно сбоку). */
     private boolean column = false;
-    private int frame = 0;
+    private int frame = 0, closeFrom;
     private boolean video;
 
     @Override
@@ -158,6 +158,22 @@ public class RankStylesVideo implements FabricClientGameTest {
             sp.getServer().runCommand("time set 18000");
             move(25, 0, false);
             shot("circle-night");
+
+            // круг крупно: раскрытие и вращение
+            sp.getServer().runCommand("time set 13500");
+            view(sp, 5.7, 2.0, 2.6, 180, 42);
+            ctx.runOnClient(mc -> actors.forEach(a -> a.setPose(EntityPose.CROUCHING)));
+            move(8, 0, false);
+            ctx.runOnClient(mc -> actors.forEach(a -> a.setPose(EntityPose.STANDING)));
+            closeFrom = frame;
+            move(12, 0, false);
+            shot("circle-open");
+            move(video ? 110 : 20, 0, false);
+            shot("circle-close");
+            System.out.println("ARBUZIK_CLOSE_FROM " + closeFrom);
+            view(sp, 5.7, 3.0, 14, 180, 12);
+            move(3, 0, false);
+            shot("circle-far");
 
             // свой круг от первого лица
             ctx.runOnClient(mc -> RankStyles.apply("{\"players\":{\"" + mc.player.getGameProfile().name()

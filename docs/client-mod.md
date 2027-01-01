@@ -99,7 +99,8 @@ Plugin channel `arbuzik:menu_state`, полезная нагрузка — од�
 Шлёт плагин ArbuzikLand_Ranks при каждом изменении, всегда полный список тех, кто в игре (VarInt + UTF-8 JSON):
 `{"v":1,"players":{"Ник":{"rank":"charodey","styles":["walk","trail","animated","circle"],…}}}`. Мод берёт `rank`
 и `styles` (`data/RankStyles`): `walk` — своя ходьба и бег по рангу (`render/RankGait`, `BipedEntityModelMixin`),
-`circle` — круг чар под ногами (`render/MagicCircle`, картинки рисует `tools/gen_circle.py`). `trail` — частицы
+`circle` — круг чар под ногами (`render/MagicCircle`, картинку готовит `tools/gen_circle.py` из рисунка
+`tools/src/magic_circle.png`; она одна, а четыре кольца вырезаются по радиусам и крутятся отдельно). `trail` — частицы
 за спиной (`render/RankTrail`, `tools/gen_trail.py`). Переливающиеся плашки Колдуна и Чародея от пакета не зависят: мод
 подставляет кадры вместо символов U+E023 и U+E024 шрифта `arbuzik:ranks` (`render/RankBadgeAnim`, `TextRendererMixin`), поэтому
 они живые везде, где есть плашка. Кадры — `tools/gen_rank_anim.py`, перезапускать после перерисовки плашек. Выключаются
